@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <Version>1.0.0</Version>
+    <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>claudenete.ico</ApplicationIcon>
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- O Windows Forms só entra pelo ícone da bandeja; sem isto os nomes dele brigam com os do WPF. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Resource Include="..\sons\*.wav" LinkBase="sons" />
+    <Resource Include="claudenete.ico" />
+    <None Include="..\personagem\pronto\busto.zip" Link="busto.zip" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- O busto não vai para o git (uns 195 MB): sai do Blender em uns dois minutos. -->
+  <Target Name="ConferirBusto" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('..\personagem\pronto\busto.zip')" Text="Falta o busto 3D. Rode antes: python personagem/busto/gerar.py" />
+  </Target>
+
+</Project>

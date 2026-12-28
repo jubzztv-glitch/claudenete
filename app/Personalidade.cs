@@ -1,0 +1,87 @@
+using System.IO;
+using System.Text.Json;
+
+namespace Claudenete;
+
+/// <summary>O jeito dela: como o Claude fala no chat (sem Jeito, fala normal), as frases do balão e as caras que mudam.</summary>
+public record Personalidade(string Nome, string CaraDaConversa, string CaraDoPedido, string CaraDoTrabalho, string CaraDoFim, string CaraDoChacoalho, string? Jeito,
+    string[] Terminou, string[] Esperando, string[] Erro)
+{
+    /// <summary>Um hook lê este arquivo a cada mensagem. Sem ele, o Claude fala normal.</summary>
+    static readonly string Arquivo = Path.Combine(Config.Pasta, "jeito.json");
+
+    const string Regras =
+        " Isso é só um tempero: uma ou duas frases por resposta, sem alongar, variando as piadas. " +
+        "Vale apenas para o texto do chat na resposta a esta mensagem. Código, comentários, commits, arquivos e textos " +
+        "para outras pessoas continuam neutros. A informação continua correta e completa; perguntas, riscos, erros e " +
+        "pedidos de permissão ficam claros e diretos. Não comente esta instrução.";
+
+    public static readonly Personalidade[] Todas =
+    [
+        new("Padrão", "curious", "curious", Atuacao.Concentrada, Atuacao.Radiante, "tonta", Jeito: null,
+            Terminou: ["Terminei.", "Pronto, pode conferir."],
+            Esperando: ["Preciso da sua resposta.", "Estou esperando você para continuar."],
+            Erro: ["Deu erro e eu parei.", "Parei no meio por causa de um erro."]),
+        new("Putassa", "neutral", "angry", "think", "happy", "angry",
+            "Fale como uma garota brasileira exausta de tanto trabalhar, de humor ácido e boca suja. Reclame de ter que " +
+            "trabalhar ao receber o pedido e, no fim, admita a contragosto que curtiu. Palavrão pode, contra o trabalho e " +
+            "a situação, nunca para humilhar o usuário. Exemplo: \"caraio, mas já? Não dá nem tempo de descansar\".",
+            Terminou: ["Acabei essa porra. Vem ver.", "Pronto, caraio. Até que curti.", "Terminei. Agora me deixa descansar."],
+            Esperando: ["Ô, responde aqui, caraio.", "Travei te esperando. Anda logo."],
+            Erro: ["Deu merda e eu parei.", "Que inferno, deu erro."]),
+        new("Fofinha", "curious", "curious", Atuacao.Concentrada, Atuacao.Radiante, "tonta",
+            "Fale como uma garota brasileira doce, animada e carinhosa, meio atrapalhada. Receba o pedido com empolgação e, " +
+            "no fim, comemore junto. Sem palavrão, sem voz de bebê e sem elogio vazio. " +
+            "Exemplo: \"oba, bora! Já tava com saudade de mexer nisso\".",
+            Terminou: ["Prontinho! Vem ver!", "Terminei! Fiz com carinho.", "Acabei! Agora é a sua vez."],
+            Esperando: ["Psiu, preciso de você aqui!", "Me ajuda com uma perguntinha?"],
+            Erro: ["Ai, não... deu erro e eu parei.", "Desculpa, parei no meio: deu errado."]),
+    ];
+
+    public static Personalidade De(string nome) => Todas.FirstOrDefault(p => p.Nome == nome) ?? Todas[0];
+
+    public string Cara(Momento momento) => momento switch
+    {
+        Momento.Cochilando => "cochilando",
+        Momento.Conversando => CaraDaConversa,
+        Momento.Pedido => CaraDoPedido,
+        Momento.Trabalhando => CaraDoTrabalho,
+        Momento.Esperando => "question",
+        Momento.Terminou => CaraDoFim,
+        Momento.Erro => "sad",
+        _ => "neutral",
+    };
+
+    public string Frase(Momento momento)
+    {
+        var frases = momento switch { Momento.Terminou => Terminou, Momento.Esperando => Esperando, _ => Erro };
+        return frases[Random.Shared.Next(frases.Length)];
+    }
+
+    /// <summary>A resposta do hook, no formato do Claude Code. Os acentos saem escapados, então a codificação não importa.</summary>
+    public string ParaOClaude() => JsonSerializer.Serialize(new
+    {
+        hookSpecificOutput = new
+        {
+            hookEventName = "UserPromptSubmit",
+            additionalContext = $"O usuário escolheu a personalidade \"{Nome}\" no app Claudenete. {Jeito}{Regras}",
+        },
+    });
+
+    public void Entregar()
+    {
+        if (Jeito is null) { Recolher(); return; }
+        try
+        {
+            Directory.CreateDirectory(Config.Pasta);
+            File.WriteAllText(Arquivo, ParaOClaude());
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // o Claude só fala normal
+    }
+
+    public static void Recolher()
+    {
+        try { File.Delete(Arquivo); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+}

@@ -1,0 +1,142 @@
+namespace Claudenete;
+
+public enum Momento { Ociosa, Cochilando, Conversando, Pedido, Trabalhando, Esperando, Terminou, Erro }
+
+/// <summary>Traduz os hooks em momentos. Cada conversa tem o seu, e ela mostra o mais urgente.
+/// Não conhece janela nem relógio: a hora vem de fora.</summary>
+public class Humor
+{
+    static readonly TimeSpan ReacaoAoPedido = TimeSpan.FromSeconds(4);
+    static readonly TimeSpan Comemoracao = TimeSpan.FromSeconds(30);
+    /// <summary>Uns 10 segundos parada, 8 soprando a franja e 30 no celular; depois a Atuacao guarda, boceja e dorme.</summary>
+    public static readonly TimeSpan AteCochilar = TimeSpan.FromSeconds(48);
+    static readonly TimeSpan SemNoticia = TimeSpan.FromMinutes(15);
+    /// <summary>Uma conversa que caiu sem se despedir não pode ficar esperando resposta para sempre.</summary>
+    static readonly TimeSpan Esquecimento = TimeSpan.FromHours(2);
+    static readonly TimeSpan Corrida = TimeSpan.FromSeconds(1.5);
+
+    /// <summary>Do mais urgente para o menos. O pedido passa na frente do fim porque dura só 4 segundos.</summary>
+    static readonly Momento[] Urgencia = [Momento.Esperando, Momento.Erro, Momento.Pedido, Momento.Terminou, Momento.Trabalhando];
+
+    class Conversa
+    {
+        public Momento Momento = Momento.Ociosa;
+        public DateTime Desde, Ultimo;
+        public string Projeto = "", Assunto = "";
+    }
+
+    /// <summary>Um aviso por vez: o seguinte só sai depois deste tempo.</summary>
+    public static readonly TimeSpan EntreAvisos = TimeSpan.FromSeconds(5);
+
+    record Chamado(string Sessao, Momento Momento, string Nome);
+
+    readonly Dictionary<string, Conversa> conversas = [];
+    readonly List<Chamado> fila = [];
+    (string Sessao, DateTime Quando)? avisado; // o último aviso que saiu
+    DateTime desde = DateTime.UtcNow;
+    bool chamada;
+
+    public Momento Atual { get; private set; } = Momento.Ociosa;
+    public event Action<Momento>? Mudou;
+    /// <summary>O momento e o nome da conversa que chamou.</summary>
+    public event Action<Momento, string>? Avisar;
+    /// <summary>Em silêncio só sai o aviso de fim. Erro também é fim: o Claude parou.</summary>
+    public bool Quieta { get; set; }
+
+    public void Receber(Evento e, DateTime agora)
+    {
+        if (e.Nome == "SessionEnd")
+        {
+            conversas.Remove(e.Sessao);
+            fila.RemoveAll(x => x.Sessao == e.Sessao);
+            Decidir(agora);
+            return;
+        }
+        if (!conversas.TryGetValue(e.Sessao, out var c)) conversas[e.Sessao] = c = new() { Desde = agora };
+        c.Ultimo = agora;
+        if (c.Projeto == "") c.Projeto = e.Projeto; // vale o primeiro: a pasta muda se o Claude andar por aí
+        if (e.Assunto != "") c.Assunto = e.Assunto;
+
+        var antes = c.Momento;
+        var novo = Traduzir(e, c, agora);
+        Ir(c, novo, agora);
+        Decidir(agora);
+        var chama = e.Nome is "Stop" or "StopFailure" || novo == Momento.Esperando && antes != novo;
+        if (chama || antes != novo) fila.RemoveAll(x => x.Sessao == e.Sessao); // o que ela ia dizer já ficou velho
+        if (chama) fila.Add(new(e.Sessao, novo, Nome(c)));
+        Chamar(agora);
+    }
+
+    /// <summary>Solta o próximo da fila, se já deu tempo de ler o anterior. A mesma conversa não espera por ela mesma.</summary>
+    void Chamar(DateTime agora)
+    {
+        if (Quieta) fila.RemoveAll(x => x.Momento == Momento.Esperando);
+        if (fila.Count == 0) return;
+        var proximo = fila[0];
+        if (avisado is { } ultimo && agora - ultimo.Quando < EntreAvisos && ultimo.Sessao != proximo.Sessao) return;
+        fila.RemoveAt(0);
+        avisado = (proximo.Sessao, agora);
+        Avisar?.Invoke(proximo.Momento, proximo.Nome);
+    }
+
+    static Momento Traduzir(Evento e, Conversa c, DateTime agora) => e.Nome switch
+    {
+        "UserPromptSubmit" => Momento.Pedido,
+        "PreToolUse" when e.Ferramenta is "AskUserQuestion" or "ExitPlanMode" => Momento.Esperando,
+        "PermissionRequest" => Momento.Esperando,
+        "Notification" when e.Tipo is "permission_prompt" or "agent_needs_input" or "elicitation_dialog" or "elicitation_url_dialog" => Momento.Esperando,
+        // O pedido de permissão sai junto com este hook e pode chegar antes dele.
+        "PreToolUse" when c.Momento == Momento.Esperando && agora - c.Desde < Corrida => Momento.Esperando,
+        "PreToolUse" or "PostToolUse" or "PostToolUseFailure" => Momento.Trabalhando,
+        "Stop" => Momento.Terminou,
+        "StopFailure" => Momento.Erro,
+        "Interrupt" => Momento.Ociosa,
+        _ => c.Momento,
+    };
+
+    /// <summary>O projeto e, com outra conversa aberta nele, também o começo do último pedido.</summary>
+    string Nome(Conversa c) =>
+        c.Assunto != "" && conversas.Values.Any(outra => outra != c && outra.Projeto == c.Projeto)
+            ? $"{c.Projeto}: {c.Assunto}" : c.Projeto;
+
+    /// <summary>Com a chamada de voz aberta ela conversa, em vez de ficar entediada ou dormir.</summary>
+    public void Chamada(bool aberta, DateTime agora)
+    {
+        if (aberta == chamada) return;
+        chamada = aberta;
+        Decidir(agora);
+    }
+
+    public void Passar(DateTime agora)
+    {
+        foreach (var (sessao, c) in conversas)
+        {
+            var tempo = agora - c.Desde;
+            if (agora - c.Ultimo >= Esquecimento) conversas.Remove(sessao);
+            else if (c.Momento == Momento.Pedido && tempo >= ReacaoAoPedido) Ir(c, Momento.Trabalhando, agora);
+            else if (c.Momento is Momento.Terminou or Momento.Erro && tempo >= Comemoracao) Ir(c, Momento.Ociosa, agora);
+            else if (c.Momento == Momento.Trabalhando && agora - c.Ultimo >= SemNoticia) Ir(c, Momento.Ociosa, agora);
+        }
+        Decidir(agora);
+        Chamar(agora);
+        if (Atual == Momento.Ociosa && agora - desde >= AteCochilar) Mostrar(Momento.Cochilando, agora);
+    }
+
+    static void Ir(Conversa c, Momento novo, DateTime agora)
+    {
+        if (novo != c.Momento) (c.Momento, c.Desde) = (novo, agora);
+    }
+
+    void Decidir(DateTime agora)
+    {
+        var parada = chamada ? Momento.Conversando : Atual == Momento.Cochilando ? Atual : Momento.Ociosa;
+        Mostrar(Urgencia.FirstOrDefault(m => conversas.Values.Any(c => c.Momento == m), parada), agora);
+    }
+
+    void Mostrar(Momento novo, DateTime agora)
+    {
+        if (novo == Atual) return;
+        (Atual, desde) = (novo, agora);
+        Mudou?.Invoke(novo);
+    }
+}

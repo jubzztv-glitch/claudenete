@@ -1,0 +1,14 @@
+{
+  "name": "claudenete",
+  "description": "A Claudenete, um rosto para o Claude Code no Windows.",
+  "owner": {
+    "name": "Jubs"
+  },
+  "plugins": [
+    {
+      "name": "claudenete",
+      "source": "./plugin/claudenete",
+      "description": "Dá um rosto ao Claude Code: ela mostra o que o Claude está fazendo e avisa quando ele termina. Só para Windows."
+    }
+  ]
+}

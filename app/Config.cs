@@ -1,0 +1,36 @@
+using System.IO;
+using System.Text.Json;
+
+namespace Claudenete;
+
+/// <summary>O que ela lembra entre uma abertura e outra. Posição em pixels da tela.</summary>
+public class Config
+{
+    public static readonly string Pasta = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Claudenete");
+    static readonly string Arquivo = Path.Combine(Pasta, "config.json");
+
+    public int? X { get; set; }
+    public int? Y { get; set; }
+    public double Largura { get; set; } = 340; // esta não é em pixels: acompanha a escala do monitor
+    public string Som { get; set; } = Aviso.Padrao;
+    public int Volume { get; set; } = Aviso.VolumePadrao; // de 0 a 100
+    public string Personalidade { get; set; } = "";
+    public bool Silencioso { get; set; }
+
+    public static Config Ler()
+    {
+        try { return JsonSerializer.Deserialize<Config>(File.ReadAllText(Arquivo)) ?? new(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return new(); }
+    }
+
+    public void Salvar()
+    {
+        try
+        {
+            Directory.CreateDirectory(Pasta);
+            File.WriteAllText(Arquivo, JsonSerializer.Serialize(this));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // só perde a lembrança
+    }
+}

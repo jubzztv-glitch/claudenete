@@ -1,0 +1,216 @@
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
+
+namespace Claudenete;
+
+/// <summary>Ela, flutuando sem moldura.</summary>
+public partial class Personagem : Window
+{
+    const int Margem = 24;
+    const double Menor = 180, Maior = 700, Proporcao = 976.0 / 1024; // a do busto
+
+    readonly Palco palco = new();
+    readonly DispatcherTimer some = new() { Interval = TimeSpan.FromMilliseconds(700) };
+    readonly DispatcherTimer acalma = new() { Interval = TimeSpan.FromSeconds(3) };
+    readonly Chacoalho chacoalho = new();
+    readonly Config config;
+    Personalidade jeito = Personalidade.Todas[0];
+    Momento momento = Momento.Ociosa;
+    bool esticando, arrastando;
+
+    /// <summary>Fechar só esconde na bandeja, a não ser que o app esteja mesmo saindo.</summary>
+    public bool PodeFechar { get; set; }
+    public event Action? PediuSilencio;
+
+    /// <summary>A mão dela encostou na tela, no toc-toc.</summary>
+    public event Action? Bateu;
+
+    public Personagem(Config config)
+    {
+        this.config = config;
+        InitializeComponent();
+        Width = Math.Clamp(config.Largura, Menor, Maior);
+        Height = Width * Proporcao;
+        Cara.Source = palco.Tela;
+        palco.Bateu += () => Bateu?.Invoke();
+        MouseLeftButtonDown += Arrastar;
+        MouseWheel += Rodar;
+        CriarBordas();
+        MouseEnter += (_, _) => { some.Stop(); MostrarBotoes(true); };
+        MouseLeave += (_, _) => some.Start(); // a espera deixa cruzar o vão transparente até os botões
+        some.Tick += (_, _) => { some.Stop(); if (!esticando && !Janelinha.IsOpen) MostrarBotoes(false); };
+        acalma.Tick += (_, _) => { acalma.Stop(); TrocarCara(); };
+        LocationChanged += (_, _) => { FecharOpcoes(); Sentir(); };
+        SizeChanged += (_, _) => FecharOpcoes();
+        Deactivated += (_, _) => FecharOpcoes();
+        Janelinha.Closed += (_, _) => { if (!IsMouseOver) some.Start(); };
+        IsVisibleChanged += (_, _) => { FecharOpcoes(); if (IsVisible) Posicionar(); Atuar(); };
+        StateChanged += (_, _) => Atuar();
+        Closed += (_, _) => palco.Dispose();
+    }
+
+    /// <summary>A sequência e a cara que estão na tela, para conferir de fora.</summary>
+    public string NaTela => palco.Agora;
+
+    /// <summary>A boca passa a seguir esta voz.</summary>
+    public void Falar(Voz voz) => palco.Voz = voz.Colher;
+
+    public void Mostrar(Momento novo)
+    {
+        momento = novo;
+        TrocarCara();
+    }
+
+    public void Vestir(Personalidade nova)
+    {
+        jeito = nova;
+        TrocarCara();
+    }
+
+    /// <summary>Bate na tela por dentro. Falso se ela estiver escondida ou minimizada.</summary>
+    public bool Bater() => palco.Bater();
+
+    void TrocarCara()
+    {
+        var sacudida = acalma.IsEnabled;
+        palco.Pedir(sacudida ? jeito.CaraDoChacoalho : jeito.Cara(momento), momento == Momento.Ociosa && !sacudida);
+    }
+
+    /// <summary>Escondida ou minimizada, ela para e não gasta nada.</summary>
+    void Atuar() => palco.Tocar(IsVisible && WindowState != WindowState.Minimized);
+
+    public void MostrarSilencio(bool sim)
+    {
+        BotaoSilenciar.Content = sim ? "\uE74F" : "\uE767";
+        var texto = sim ? "Voltar a avisar tudo" : "Silenciar (só avisa quando terminar)";
+        BotaoSilenciar.ToolTip = texto;
+        AutomationProperties.SetName(BotaoSilenciar, texto);
+    }
+
+    void Posicionar()
+    {
+        if (config is { X: { } x, Y: { } y }) Tela.Mover(this, x, y);
+        if (config.X is not null && Tela.Visivel(Tela.Onde(this))) return;
+        var area = Tela.AreaPreferida();
+        Tela.Mover(this, area.X, area.Y); // entra no monitor antes de medir: a escala dele muda o tamanho
+        var tamanho = Tela.Onde(this).Size;
+        Tela.Mover(this, area.Right - tamanho.Width - Margem, area.Bottom - tamanho.Height);
+    }
+
+    /// <summary>As oito partes da moldura que esticam. Lado: -1, 0 ou 1 na horizontal e na vertical.</summary>
+    void CriarBordas()
+    {
+        const int grossura = 12, canto = 26;
+        for (var ladoX = -1; ladoX <= 1; ladoX++)
+        for (var ladoY = -1; ladoY <= 1; ladoY++)
+        {
+            if (ladoX == 0 && ladoY == 0) continue;
+            var (x, y) = (ladoX, ladoY);
+            var eCanto = x != 0 && y != 0;
+            var borda = new Thumb
+            {
+                Style = (Style)FindResource("Borda"),
+                Cursor = eCanto ? (x == y ? Cursors.SizeNWSE : Cursors.SizeNESW) : x != 0 ? Cursors.SizeWE : Cursors.SizeNS,
+                HorizontalAlignment = x < 0 ? HorizontalAlignment.Left : x > 0 ? HorizontalAlignment.Right : HorizontalAlignment.Stretch,
+                VerticalAlignment = y < 0 ? VerticalAlignment.Top : y > 0 ? VerticalAlignment.Bottom : VerticalAlignment.Stretch,
+                Width = eCanto ? canto : x != 0 ? grossura : double.NaN,
+                Height = eCanto ? canto : y != 0 ? grossura : double.NaN,
+                Margin = eCanto ? default : x != 0 ? new Thickness(0, canto, 0, canto) : new Thickness(canto, 0, canto, 0),
+            };
+            // Conta a partir de onde ele pegou, porque a borda anda junto com o mouse.
+            var (mouse, inicio) = (default(System.Drawing.Point), default(System.Drawing.Rectangle));
+            borda.DragStarted += (_, _) => (esticando, mouse, inicio) = (true, System.Windows.Forms.Cursor.Position, Tela.Onde(this));
+            borda.DragDelta += (_, _) =>
+            {
+                var agora = System.Windows.Forms.Cursor.Position;
+                var andou = (x * (agora.X - mouse.X) + y * (agora.Y - mouse.Y) / Proporcao) / (eCanto ? 2 : 1);
+                Redimensionar(inicio, inicio.Width + andou, x, y);
+            };
+            borda.DragCompleted += (_, _) => { esticando = false; Lembrar(); if (!IsMouseOver) some.Start(); };
+            Moldura.Children.Add(borda);
+        }
+    }
+
+    /// <summary>O lado oposto ao puxado fica parado e a proporção é sempre a mesma, então nunca distorce.</summary>
+    void Redimensionar(System.Drawing.Rectangle de, double desejada, int ladoX, int ladoY)
+    {
+        var escala = Tela.Onde(this).Width / ActualWidth;
+        var teto = Math.Min(Maior * escala, Tela.AreaDe(de).Height / Proporcao);
+        var largura = (int)Math.Round(Math.Clamp(desejada, Menor * escala, teto));
+        var altura = (int)Math.Round(largura * Proporcao);
+        var x = ladoX > 0 ? de.X : ladoX < 0 ? de.Right - largura : de.X + (de.Width - largura) / 2;
+        var y = ladoY > 0 ? de.Y : de.Bottom - altura;
+        Tela.Ajustar(this, new(x, y, largura, altura));
+        config.Largura = largura / escala;
+    }
+
+    void Rodar(object sender, MouseWheelEventArgs e)
+    {
+        var onde = Tela.Onde(this);
+        Redimensionar(onde, onde.Width * Math.Pow(1.08, e.Delta / 120.0), 0, 0);
+        Lembrar();
+    }
+
+    void Arrastar(object sender, MouseButtonEventArgs e)
+    {
+        FecharOpcoes();
+        var mouse = System.Windows.Forms.Cursor.Position;
+        chacoalho.Pegar(mouse.X, mouse.Y);
+        arrastando = true;
+        DragMove(); // só volta quando ele solta
+        arrastando = false;
+        Lembrar();
+    }
+
+    /// <summary>A cara de chacoalhada dura até 3 segundos depois da última sacudida.</summary>
+    void Sentir()
+    {
+        var mouse = System.Windows.Forms.Cursor.Position;
+        if (!arrastando || !chacoalho.Mover(mouse.X, mouse.Y, DateTime.UtcNow)) return;
+        acalma.Stop();
+        acalma.Start();
+        TrocarCara();
+    }
+
+    void Lembrar()
+    {
+        var onde = Tela.Onde(this);
+        (config.X, config.Y) = (onde.X, onde.Y);
+        config.Salvar();
+    }
+
+    void MostrarBotoes(bool sim)
+    {
+        foreach (var parte in new UIElement[] { Botoes, Moldura })
+        {
+            parte.IsHitTestVisible = sim;
+            parte.BeginAnimation(OpacityProperty, new DoubleAnimation(sim ? 1 : 0, TimeSpan.FromMilliseconds(150)));
+        }
+    }
+
+    // O StaysOpen="False" do WPF não serve: sem foco na janela, o menu fecha assim que abre.
+    void AlternarOpcoes(object sender, RoutedEventArgs e)
+    {
+        Janelinha.HorizontalOffset = (Botoes.ActualWidth - Menu.Width) / 2;
+        Janelinha.IsOpen = !Janelinha.IsOpen;
+    }
+
+    void FecharOpcoes() => Janelinha.IsOpen = false;
+
+    void Silenciar(object sender, RoutedEventArgs e) => PediuSilencio?.Invoke();
+    void Minimizar(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    void Esconder(object sender, RoutedEventArgs e) => Hide();
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (PodeFechar) return;
+        e.Cancel = true;
+        Dispatcher.BeginInvoke(Hide); // o WPF não deixa esconder no meio do fechamento
+    }
+}

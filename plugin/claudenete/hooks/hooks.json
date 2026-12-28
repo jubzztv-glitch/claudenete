@@ -1,0 +1,194 @@
+{
+  "description": "Conta ao app Claudenete o que o Claude está fazendo. Com o app fechado, termina em silêncio.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cmd",
+            "args": [
+              "/d",
+              "/s",
+              "/c",
+              "%SystemRoot%\\System32\\curl.exe -s -o nul --noproxy * --connect-timeout 1 -m 2 -H X-Claudenete:1 --data-binary @- http://127.0.0.1:48217/evento >nul 2>nul & exit /b 0"
+            ],
+            "async": true,
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "cmd",
+            "args": [
+              "/d",
+              "/s",
+              "/c",
+              "cd /d %APPDATA%\\Claudenete 2>nul && type jeito.json 2>nul & exit /b 0"
+            ],
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cmd",
+            "args": [
+              "/d",
+              "/s",
+              "/c",
+              "%SystemRoot%\\System32\\curl.exe -s -o nul --noproxy * --connect-timeout 1 -m 2 -H X-Claudenete:1 --data-binary @- http://127.0.0.1:48217/evento >nul 2>nul & exit /b 0"
+            ],
+            "async": true,
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cmd",
+            "args": [
+              "/d",
+              "/s",
+              "/c",
+              "%SystemRoot%\\System32\\curl.exe -s -o nul --noproxy * --connect-timeout 1 -m 2 -H X-Claudenete:1 --data-binary @- http://127.0.0.1:48217/evento >nul 2>nul & exit /b 0"
+            ],
+            "async": true,
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cmd",
+            "args": [
+              "/d",
+              "/s",
+              "/c",
+              "%SystemRoot%\\System32\\curl.exe -s -o nul --noproxy * --connect-timeout 1 -m 2 -H X-Claudenete:1 --data-binary @- http://127.0.0.1:48217/evento >nul 2>nul & exit /b 0"
+            ],
+            "async": true,
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cmd",
+            "args": [
+              "/d",
+              "/s",
+              "/c",
+              "%SystemRoot%\\System32\\curl.exe -s -o nul --noproxy * --connect-timeout 1 -m 2 -H X-Claudenete:1 --data-binary @- http://127.0.0.1:48217/evento >nul 2>nul & exit /b 0"
+            ],
+            "async": true,
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cmd",
+            "args": [
+              "/d",
+              "/s",
+              "/c",
+              "%SystemRoot%\\System32\\curl.exe -s -o nul --noproxy * --connect-timeout 1 -m 2 -H X-Claudenete:1 --data-binary @- http://127.0.0.1:48217/evento >nul 2>nul & exit /b 0"
+            ],
+            "async": true,
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cmd",
+            "args": [
+              "/d",
+              "/s",
+              "/c",
+              "%SystemRoot%\\System32\\curl.exe -s -o nul --noproxy * --connect-timeout 1 -m 2 -H X-Claudenete:1 --data-binary @- http://127.0.0.1:48217/evento >nul 2>nul & exit /b 0"
+            ],
+            "async": true,
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cmd",
+            "args": [
+              "/d",
+              "/s",
+              "/c",
+              "%SystemRoot%\\System32\\curl.exe -s -o nul --noproxy * --connect-timeout 1 -m 2 -H X-Claudenete:1 --data-binary @- http://127.0.0.1:48217/evento >nul 2>nul & exit /b 0"
+            ],
+            "async": true,
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cmd",
+            "args": [
+              "/d",
+              "/s",
+              "/c",
+              "start /b %SystemRoot%\\System32\\curl.exe -s -o nul --noproxy * --connect-timeout 1 -m 2 -H X-Claudenete:1 --data-binary @- http://127.0.0.1:48217/evento >nul 2>nul & exit /b 0"
+            ],
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cmd",
+            "args": [
+              "/d",
+              "/s",
+              "/c",
+              "start /b %SystemRoot%\\System32\\curl.exe -s -o nul --noproxy * --connect-timeout 1 -m 2 -H X-Claudenete:1 --data-binary @- http://127.0.0.1:48217/evento >nul 2>nul & exit /b 0"
+            ],
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

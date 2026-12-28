@@ -1,0 +1,19 @@
+<Window x:Class="Claudenete.Balao"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Aviso da Claudenete" SizeToContent="WidthAndHeight" MaxWidth="320"
+        WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ShowInTaskbar="False" ShowActivated="False" WindowStartupLocation="Manual">
+    <StackPanel>
+        <Border Background="#FFFDF8" BorderBrush="#123A40" BorderThickness="2.5" CornerRadius="16" Padding="16,10">
+            <StackPanel>
+                <TextBlock x:Name="Conversa" FontFamily="Segoe UI" FontSize="12" Foreground="#4A6B70"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="Texto" FontFamily="Segoe UI" FontSize="16" FontWeight="SemiBold" Foreground="#123A40"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+        <Path Data="M0,0 L10,13 L20,0" Fill="#FFFDF8" Stroke="#123A40" StrokeThickness="2.5"
+              HorizontalAlignment="Center" Margin="0,-2.5,0,0" />
+    </StackPanel>
+</Window>

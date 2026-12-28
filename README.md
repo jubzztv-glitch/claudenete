@@ -1,0 +1,101 @@
+# Claudenete
+
+**Um rosto para o Claude Code.** Ela fica no canto da sua tela, mostra o que o Claude está fazendo e chama você quando ele termina ou precisa de uma resposta.
+
+![A Claudenete trabalhando no notebook, mexendo no celular, tomando café e batendo na tela](capa.png)
+
+*An animated desktop companion for Claude Code on Windows. The app and this page are in Brazilian Portuguese.*
+
+## A ideia
+
+O Claude Code trabalha sozinho por minutos, e a gente vai fazer outra coisa: joga, lê, abre outra janela. Aí ele termina, ou para no meio esperando um "sim", e ninguém percebe.
+
+A Claudenete resolve isso com uma pessoa em vez de uma notificação. Uma olhada no segundo monitor já conta como está o trabalho.
+
+## Para que serve
+
+- **Ver o que o Claude está fazendo:** ela recebe o pedido, digita no notebook enquanto ele trabalha, estranha quando ele espera você, comemora quando termina e fica triste quando dá erro.
+- **Saber a hora de voltar:** um som e um balão avisam que acabou ou que falta uma resposta sua. No toc-toc, ela bate na sua tela.
+- **Acompanhar várias conversas:** ela mostra a mais urgente, o balão diz de qual projeto é, e os avisos saem um de cada vez.
+- **Jogar em paz:** no modo silencioso, ela só avisa quando o Claude termina ou para por causa de um erro.
+- **Escolher o jeito dela:** padrão, fofinha ou putassa (boca suja, para adultos). As duas últimas também mudam como o Claude fala no chat.
+- **Fazer companhia:** ela pisca, toma café, mexe no celular, boceja, cochila e fica tonta se você a chacoalhar. Na chamada de voz, a boca acompanha a fala do Claude.
+
+## Como instalar
+
+Você precisa de **Windows 10 ou 11 de 64 bits** e do **Claude Code** já funcionando. Não precisa de outro login, chave ou programa.
+
+**No terminal**, dentro do Claude Code:
+
+```
+/plugin marketplace add jubzztv-glitch/claudenete
+/plugin install claudenete@claudenete
+```
+
+**No VS Code:**
+
+1. Digite `/plugins` na caixa de mensagem.
+2. Na aba **Marketplaces**, adicione `jubzztv-glitch/claudenete`.
+3. Na aba **Plugins**, instale a **claudenete**.
+
+Depois, nos dois casos, comece uma conversa nova e digite:
+
+```
+/claudenete:abrir
+```
+
+Na primeira vez, o Claude pergunta se pode baixar o app (cerca de 260 MB) e instala na sua pasta de usuário, sem pedir administrador. Nas próximas, o mesmo comando só abre.
+
+> O app não tem assinatura digital, então o Windows ou o antivírus pode desconfiar. O instalador confere se o arquivo baixado é exatamente o publicado aqui e recusa se não for. Se preferir, o código está todo aqui para você compilar.
+
+## Como usar
+
+| Para | Faça |
+|---|---|
+| Mudar de lugar | Arraste |
+| Mudar de tamanho | Roda do mouse, ou puxe a moldura azul |
+| Trocar personalidade, som e volume | Menu de 3 pontinhos |
+| Silenciar, esconder ou sair | Ícone na bandeja do Windows, botão direito |
+| Deixá-la tonta | Segure e chacoalhe |
+
+Fechar a janela só a esconde na bandeja. Com ela fechada de vez, o Claude Code segue normal.
+
+## Privacidade
+
+- O plugin conta ao app o que acontece no Claude Code, incluindo o texto dos seus pedidos. Isso vai só para `127.0.0.1`, ou seja, **não sai do seu computador**.
+- O app não acessa a internet, não pede conta e não guarda suas conversas. Ele grava apenas as suas preferências, em `%APPDATA%\Claudenete`.
+- A internet só é usada para baixar o plugin e o app, daqui do GitHub.
+- Na chamada de voz, ele lê o volume do som do Claude para mexer a boca. Não grava áudio.
+- As personalidades fofinha e putassa acrescentam uma instrução curta a cada mensagem, o que gasta um pouco do seu limite. A padrão não gasta nada.
+
+## Como remover
+
+1. Saia dela pelo ícone da bandeja.
+2. No terminal, dentro do Claude Code: `/plugin uninstall claudenete@claudenete`. No VS Code, use a tela do `/plugins`.
+3. Apague as pastas `%LOCALAPPDATA%\Programs\Claudenete` e `%APPDATA%\Claudenete`.
+
+## Para quem programa
+
+| Pasta | O que tem |
+|---|---|
+| `app/` | O app, em C# com WPF |
+| `plugin/` | O plugin: hooks, comando de abrir e instalador |
+| `personagem/busto/` | A personagem em 3D, feita inteira por script no Blender |
+| `sons/` | Os sons, também feitos por script |
+| `testes/` | Os testes, cada um com `dotnet run testes/<nome>.cs` |
+
+Para compilar, você precisa do .NET 10 SDK, do Blender 5.3 e do Python 3.11 ou mais novo com `numpy` e `pillow`:
+
+```
+python personagem/busto/gerar.py
+dotnet build app -c Release
+```
+
+O primeiro comando gera as animações e leva alguns minutos. Se o Blender não estiver na pasta padrão, aponte para ele com a variável `BLENDER_EXE`. Os comentários dos scripts citam desenhos de `docs/referencias/` e `personagem/expressoes/`, que não estão aqui e não são necessários para compilar.
+
+## Licença
+
+- **Código:** [MIT](LICENSE). Pode usar, mudar e distribuir.
+- **Personagem:** [direitos reservados](PERSONAGEM.md). Pode usar a Claudenete no app, mas não vender nem reaproveitar a imagem dela em outra coisa.
+
+Projeto de fã, independente. Não é feito, apoiado nem revisado pela Anthropic. Claude é marca da Anthropic.

@@ -1,0 +1,67 @@
+<Window x:Class="Claudenete.Personagem"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:eu="clr-namespace:Claudenete"
+        Title="Claudenete" Icon="claudenete.ico"
+        WindowStyle="None" ResizeMode="CanMinimize" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ShowActivated="False" WindowStartupLocation="Manual">
+    <Window.Resources>
+        <Style x:Key="Botao" TargetType="Button">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Margin" Value="2,0" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Fundo" CornerRadius="17" Background="#01000000">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Fundo" Property="Background" Value="#E8703A" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Borda" TargetType="Thumb">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Border Background="#01000000" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Grid>
+        <Image x:Name="Cara" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+        <!-- O fundo quase invisível faz o mouse contar como "em cima" também nos vãos em volta dela. -->
+        <Grid x:Name="Moldura" Opacity="0" IsHitTestVisible="False">
+            <Border CornerRadius="18" BorderThickness="3" BorderBrush="#4DB8FF" Background="#01000000" />
+        </Grid>
+        <Border x:Name="Botoes" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,14"
+                Padding="4" CornerRadius="21" Background="#E0123A40" Opacity="0" IsHitTestVisible="False">
+            <StackPanel Orientation="Horizontal">
+                <Button x:Name="BotaoSilenciar" Style="{StaticResource Botao}" Click="Silenciar" />
+                <Button Style="{StaticResource Botao}" Click="AlternarOpcoes" Content="&#xE712;" ToolTip="Opções"
+                        AutomationProperties.Name="Opções" />
+                <Button Style="{StaticResource Botao}" Click="Minimizar" Content="&#xE921;" ToolTip="Minimizar"
+                        AutomationProperties.Name="Minimizar" />
+                <Button Style="{StaticResource Botao}" Click="Esconder" Content="&#xE8BB;" ToolTip="Fechar (fica na bandeja)"
+                        AutomationProperties.Name="Fechar" />
+            </StackPanel>
+        </Border>
+        <Popup x:Name="Janelinha" PlacementTarget="{Binding ElementName=Botoes}" Placement="Top" VerticalOffset="-8"
+               AllowsTransparency="True" PopupAnimation="Fade">
+            <eu:Opcoes x:Name="Menu" x:FieldModifier="public" />
+        </Popup>
+    </Grid>
+</Window>
