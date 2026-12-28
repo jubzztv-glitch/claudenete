@@ -2,6 +2,9 @@ namespace Claudenete;
 
 public enum Momento { Ociosa, Cochilando, Conversando, Pedido, Trabalhando, Esperando, Terminou, Erro }
 
+/// <summary>Uma conversa que ela acompanha, para mostrar no painel.</summary>
+public record Aberta(string Sessao, string Projeto, string Assunto, string Pasta, Momento Momento, DateTime Desde);
+
 /// <summary>Traduz os hooks em momentos. Cada conversa tem o seu, e ela mostra o mais urgente.
 /// Não conhece janela nem relógio: a hora vem de fora.</summary>
 public class Humor
@@ -22,7 +25,7 @@ public class Humor
     {
         public Momento Momento = Momento.Ociosa;
         public DateTime Desde, Ultimo;
-        public string Projeto = "", Assunto = "";
+        public string Projeto = "", Assunto = "", Pasta = "";
     }
 
     /// <summary>Um aviso por vez: o seguinte só sai depois deste tempo.</summary>
@@ -54,7 +57,7 @@ public class Humor
         }
         if (!conversas.TryGetValue(e.Sessao, out var c)) conversas[e.Sessao] = c = new() { Desde = agora };
         c.Ultimo = agora;
-        if (c.Projeto == "") c.Projeto = e.Projeto; // vale o primeiro: a pasta muda se o Claude andar por aí
+        if (c.Projeto == "") (c.Projeto, c.Pasta) = (e.Projeto, e.Pasta); // vale o primeiro: a pasta muda se o Claude andar por aí
         if (e.Assunto != "") c.Assunto = e.Assunto;
 
         var antes = c.Momento;
@@ -78,6 +81,16 @@ public class Humor
         avisado = (proximo.Sessao, agora);
         Avisar?.Invoke(proximo.Momento, proximo.Nome);
     }
+
+    /// <summary>Todas as conversas abertas: primeiro as que pedem atenção, por último as paradas.</summary>
+    public List<Aberta> Abertas() =>
+        [.. conversas.OrderBy(x => Array.IndexOf(Urgencia, x.Value.Momento) is var i and >= 0 ? i : int.MaxValue).ThenByDescending(x => x.Value.Desde)
+            .Select(x => new Aberta(x.Key, x.Value.Projeto, x.Value.Assunto, x.Value.Pasta, x.Value.Momento, x.Value.Desde))];
+
+    /// <summary>Quantas conversas estão no meio de um trabalho, e se alguma espera resposta.</summary>
+    public (int Quantas, bool Espera) Andamento() =>
+        (conversas.Values.Count(c => c.Momento is Momento.Pedido or Momento.Trabalhando or Momento.Esperando),
+            conversas.Values.Any(c => c.Momento == Momento.Esperando));
 
     static Momento Traduzir(Evento e, Conversa c, DateTime agora) => e.Nome switch
     {

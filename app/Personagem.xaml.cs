@@ -12,20 +12,28 @@ namespace Claudenete;
 public partial class Personagem : Window
 {
     const int Margem = 24;
-    const double Menor = 180, Maior = 700, Proporcao = 976.0 / 1024; // a do busto
+    const double Menor = 205, Maior = 700, Proporcao = 976.0 / 1024; // no menor cabem os botões; a proporção é a do busto
 
     readonly Palco palco = new();
     readonly DispatcherTimer some = new() { Interval = TimeSpan.FromMilliseconds(700) };
     readonly DispatcherTimer acalma = new() { Interval = TimeSpan.FromSeconds(3) };
+    readonly DispatcherTimer pensa = new() { Interval = TimeSpan.FromMilliseconds(400) };
     readonly Chacoalho chacoalho = new();
     readonly Config config;
     Personalidade jeito = Personalidade.Todas[0];
     Momento momento = Momento.Ociosa;
     bool esticando, arrastando;
+    int ponto;
 
     /// <summary>Fechar só esconde na bandeja, a não ser que o app esteja mesmo saindo.</summary>
     public bool PodeFechar { get; set; }
     public event Action? PediuSilencio;
+
+    /// <summary>Não deu para abrir o projeto; vai o que dizer.</summary>
+    public event Action<string>? NaoAbriu;
+
+    /// <summary>As conversas que ela acompanha agora.</summary>
+    public Func<List<Aberta>> Abertas { get; set; } = () => [];
 
     /// <summary>A mão dela encostou na tela, no toc-toc.</summary>
     public event Action? Bateu;
@@ -43,12 +51,16 @@ public partial class Personagem : Window
         CriarBordas();
         MouseEnter += (_, _) => { some.Stop(); MostrarBotoes(true); };
         MouseLeave += (_, _) => some.Start(); // a espera deixa cruzar o vão transparente até os botões
-        some.Tick += (_, _) => { some.Stop(); if (!esticando && !Janelinha.IsOpen) MostrarBotoes(false); };
+        some.Tick += (_, _) => { some.Stop(); if (!esticando && !Janelinha.IsOpen && !JanelinhaProjetos.IsOpen && !JanelinhaPainel.IsOpen) MostrarBotoes(false); };
         acalma.Tick += (_, _) => { acalma.Stop(); TrocarCara(); };
         LocationChanged += (_, _) => { FecharOpcoes(); Sentir(); };
         SizeChanged += (_, _) => FecharOpcoes();
         Deactivated += (_, _) => FecharOpcoes();
-        Janelinha.Closed += (_, _) => { if (!IsMouseOver) some.Start(); };
+        foreach (var janelinha in new[] { Janelinha, JanelinhaProjetos, JanelinhaPainel })
+            janelinha.Closed += (_, _) => { if (!IsMouseOver) some.Start(); };
+        Projetos.Escolheu += AbrirProjeto;
+        Conversas.Escolheu += IrPara;
+        pensa.Tick += (_, _) => Pensar();
         IsVisibleChanged += (_, _) => { FecharOpcoes(); if (IsVisible) Posicionar(); Atuar(); };
         StateChanged += (_, _) => Atuar();
         Closed += (_, _) => palco.Dispose();
@@ -196,11 +208,80 @@ public partial class Personagem : Window
     // O StaysOpen="False" do WPF não serve: sem foco na janela, o menu fecha assim que abre.
     void AlternarOpcoes(object sender, RoutedEventArgs e)
     {
+        var abrir = !Janelinha.IsOpen;
+        FecharOpcoes();
         Janelinha.HorizontalOffset = (Botoes.ActualWidth - Menu.Width) / 2;
-        Janelinha.IsOpen = !Janelinha.IsOpen;
+        Janelinha.IsOpen = abrir;
     }
 
-    void FecharOpcoes() => Janelinha.IsOpen = false;
+    async void AlternarProjetos(object sender, RoutedEventArgs e)
+    {
+        var abrir = !JanelinhaProjetos.IsOpen;
+        FecharOpcoes();
+        if (!abrir) return;
+        var (destinos, projetos) = await Task.Run(() => (Destino.Achar(), Projeto.Listar()));
+        if (!IsVisible || Janelinha.IsOpen || JanelinhaPainel.IsOpen) return; // ele já foi fazer outra coisa
+        Projetos.Encher(destinos, projetos, config);
+        JanelinhaProjetos.HorizontalOffset = (Botoes.ActualWidth - Projetos.Width) / 2;
+        JanelinhaProjetos.IsOpen = true;
+    }
+
+    void AbrirProjeto(Destino destino, string pasta)
+    {
+        FecharOpcoes();
+        try { destino.Abrir(pasta); }
+        catch (Exception erro) when (erro is Win32Exception or InvalidOperationException or System.IO.IOException)
+        {
+            NaoAbriu?.Invoke($"Não consegui abrir no {destino.Nome}: {erro.Message}");
+        }
+    }
+
+    /// <summary>O balãozinho ao lado da cabeça: aparece enquanto há trabalho, com a conta quando é mais de um.</summary>
+    public void Ocupar(int quantas, bool espera)
+    {
+        if (JanelinhaPainel.IsOpen) EncherPainel();
+        var sim = quantas > 0 || JanelinhaPainel.IsOpen; // a lista aberta não pode perder o apoio
+        Pensamento.Visibility = sim ? Visibility.Visible : Visibility.Collapsed;
+        Conta.Visibility = quantas > 1 ? Visibility.Visible : Visibility.Collapsed;
+        Quantas.Text = $"{quantas}";
+        Pergunta.Visibility = espera ? Visibility.Visible : Visibility.Collapsed;
+        Pontos.Visibility = espera ? Visibility.Collapsed : Visibility.Visible;
+        AutomationProperties.SetName(Pensamento, $"Ver as conversas do Claude: {quantas} em andamento");
+        pensa.IsEnabled = quantas > 0 && !espera && IsVisible && WindowState != WindowState.Minimized;
+    }
+
+    /// <summary>Os três pontos se revezam. Em passos, porque uma animação contínua redesenharia a janela inteira sem parar.</summary>
+    void Pensar()
+    {
+        ponto = (ponto + 1) % Pontos.Children.Count;
+        for (var i = 0; i < Pontos.Children.Count; i++) Pontos.Children[i].Opacity = i == ponto ? 1 : 0.35;
+    }
+
+    void AlternarPainel(object sender, RoutedEventArgs e)
+    {
+        var abrir = !JanelinhaPainel.IsOpen;
+        FecharOpcoes();
+        if (!abrir) return;
+        EncherPainel();
+        JanelinhaPainel.IsOpen = true;
+    }
+
+    void EncherPainel() => Conversas.Encher(Abertas(), Sessao.Ler(), DateTime.UtcNow);
+
+    void IrPara(Aberta aberta)
+    {
+        FecharOpcoes();
+        try
+        {
+            if (!Sessao.Mostrar(Sessao.Ler().GetValueOrDefault(aberta.Sessao), aberta.Pasta)) NaoAbriu?.Invoke($"Não achei a janela de {aberta.Projeto}.");
+        }
+        catch (Exception erro) when (erro is Win32Exception or InvalidOperationException or System.IO.IOException)
+        {
+            NaoAbriu?.Invoke($"Não consegui abrir {aberta.Projeto}: {erro.Message}");
+        }
+    }
+
+    void FecharOpcoes() => Janelinha.IsOpen = JanelinhaProjetos.IsOpen = JanelinhaPainel.IsOpen = false;
 
     void Silenciar(object sender, RoutedEventArgs e) => PediuSilencio?.Invoke();
     void Minimizar(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

@@ -17,6 +17,7 @@ public class Config
     public int Volume { get; set; } = Aviso.VolumePadrao; // de 0 a 100
     public string Personalidade { get; set; } = "";
     public bool Silencioso { get; set; }
+    public string AbrirEm { get; set; } = ""; // o último lugar escolhido para abrir projetos
 
     public static Config Ler()
     {

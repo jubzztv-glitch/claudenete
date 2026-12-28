@@ -1,0 +1,18 @@
+<UserControl x:Class="Claudenete.Lista"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="300" FontFamily="Segoe UI" FontSize="14" Foreground="White">
+    <Border CornerRadius="18" Padding="13" Background="#F2123A40" BorderBrush="#4DB8FF" BorderThickness="1.5">
+        <StackPanel>
+            <StackPanel x:Name="Onde">
+                <TextBlock Style="{StaticResource Titulo}" Text="Abrir em" />
+                <UniformGrid x:Name="Destinos" Rows="1" />
+            </StackPanel>
+            <TextBlock Style="{StaticResource Titulo}" Text="Projetos" Margin="4,12,0,6" />
+            <ScrollViewer x:Name="Rolagem" MaxHeight="262" VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel x:Name="Projetos" />
+            </ScrollViewer>
+            <TextBlock x:Name="Recado" Margin="4,0,4,4" TextWrapping="Wrap" Visibility="Collapsed" />
+        </StackPanel>
+    </Border>
+</UserControl>

@@ -13,6 +13,21 @@ $exe = Join-Path $casa 'Claudenete.exe'
 $marca = Join-Path $casa 'versao.txt'  # escrita por ultimo: sem ela, a instalacao parou no meio
 $instalada = if ((Test-Path $marca) -and (Test-Path $exe)) { (Get-Content $marca -Raw).Trim() }
 
+# Se a pessoa apagar o da area de trabalho, uma atualizacao nao traz de volta.
+function Add-Atalhos {
+    $iniciar = Join-Path ([Environment]::GetFolderPath('Programs')) 'Claudenete.lnk'
+    $lugares = @($iniciar)
+    if (-not (Test-Path $iniciar)) { $lugares += Join-Path ([Environment]::GetFolderPath('Desktop')) 'Claudenete.lnk' }
+    $shell = New-Object -ComObject WScript.Shell
+    foreach ($lugar in $lugares) {
+        $atalho = $shell.CreateShortcut($lugar)
+        $atalho.TargetPath = $exe
+        $atalho.WorkingDirectory = $casa
+        $atalho.Description = 'Claudenete, um rosto para o Claude Code'
+        $atalho.Save()
+    }
+}
+
 function Install-Pacote {
     if (-not $info.sha256) { return 'NAO_PUBLICADA' }
     if (Get-Process Claudenete -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }) { return 'FECHE_ANTES' }
@@ -36,8 +51,16 @@ function Install-Pacote {
     if (Test-Path $nova) { Remove-Item $nova -Recurse -Force }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [IO.Compression.ZipFile]::ExtractToDirectory($zip, $nova)
-    if (Test-Path $casa) { Remove-Item $casa -Recurse -Force }
-    Move-Item $nova $casa
+    # Troca so o que esta dentro: um programa aberto por ela pode estar com a pasta em uso. As tentativas dao tempo
+    # de o Windows soltar os arquivos de quem acabou de fechar.
+    [void](New-Item $casa -ItemType Directory -Force)
+    if (Test-Path $marca) { Remove-Item $marca }
+    for ($vez = 1; ; $vez++) {
+        try { Get-ChildItem $casa -Force | Remove-Item -Recurse -Force; break }
+        catch { if ($vez -ge 10) { throw }; Start-Sleep -Milliseconds 500 }
+    }
+    Get-ChildItem $nova -Force | Move-Item -Destination $casa
+    Remove-Item $nova
     Set-Content $marca $info.versao -Encoding ASCII
     if (-not $Pacote) { Remove-Item $zip }
 }
@@ -47,6 +70,7 @@ try {
         $problema = Install-Pacote
         if ($problema) { $problema; exit }
         $instalada = $info.versao
+        try { Add-Atalhos } catch { "SEM_ATALHO $($_.Exception.Message)" }  # o app funciona sem ele
     }
     if (-not $instalada) { "FALTA_INSTALAR $($info.mb) MB em $casa"; exit }
     Start-Process $exe -WorkingDirectory $casa

@@ -2,7 +2,7 @@
 
     python plugin/empacotar.py
 
-Sai em plugin/pronto, fora do git, e anota tamanho e SHA-256 em plugin/claudenete/pacote.json. A versão vem do
+Sai em plugin/pronto, fora do git, e anota tamanho, SHA-256 e endereço em plugin/claudenete/pacote.json. A versão vem do
 app/Claudenete.csproj. Compila numa pasta temporária, então a Claudenete pode ficar aberta.
 """
 import hashlib, json, os, re, shutil, subprocess, tempfile, zipfile
@@ -41,6 +41,7 @@ with destino.open("rb") as f:
     soma = hashlib.file_digest(f, "sha256").hexdigest()
 ficha = raiz / "plugin" / "claudenete" / "pacote.json"
 dados = json.loads(ficha.read_text(encoding="utf-8"))
-dados |= {"versao": versao, "mb": round(destino.stat().st_size / 1e6), "sha256": soma}
+dados |= {"versao": versao, "mb": round(destino.stat().st_size / 1e6), "sha256": soma,
+          "url": f"https://github.com/jubzztv-glitch/claudenete/releases/download/v{versao}/{destino.name}"}
 ficha.write_text(json.dumps(dados, indent=2) + "\n", encoding="utf-8", newline="\n")
 print(destino, dados)

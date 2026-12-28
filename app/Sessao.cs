@@ -1,0 +1,118 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+
+namespace Claudenete;
+
+/// <summary>Uma sessão aberta do Claude Code, do registro que ele mesmo mantém: em que processo e programa ela roda.</summary>
+public partial record Sessao(string Id, int Processo, string Pasta, string Programa, string Titulo)
+{
+    public static Dictionary<string, Sessao> Ler(string raiz)
+    {
+        var achadas = new Dictionary<string, Sessao>();
+        try
+        {
+            foreach (var arquivo in Directory.EnumerateFiles(raiz, "*.json")) // ao lado há chaves (.key), que não interessam
+                if (LerUma(arquivo) is { } sessao) achadas[sessao.Id] = sessao;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return achadas;
+    }
+
+    /// <summary>As deste computador. O registro de uma que caiu fica para trás, então confere se o processo existe.</summary>
+    public static Dictionary<string, Sessao> Ler()
+    {
+        var todas = Ler(Path.Combine(Projeto.PastaDoClaude, "sessions"));
+        foreach (var (id, sessao) in todas)
+            if (!Vive(sessao.Processo)) todas.Remove(id);
+        return todas;
+    }
+
+    static bool Vive(int processo)
+    {
+        try { using var p = Process.GetProcessById(processo); return p.ProcessName is "claude" or "node" or "bun"; }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return false; }
+    }
+
+    static Sessao? LerUma(string arquivo)
+    {
+        try
+        {
+            using var aberto = new FileStream(arquivo, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var json = JsonDocument.Parse(aberto);
+            if (json.RootElement is not { ValueKind: JsonValueKind.Object } raiz) return null;
+            string Texto(string campo) => raiz.TryGetProperty(campo, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
+            return Texto("sessionId") is { Length: > 0 } id && raiz.TryGetProperty("pid", out var pid) && pid.TryGetInt32(out var processo)
+                ? new(id, processo, Projeto.Arrumar(Texto("cwd")) ?? "", Texto("entrypoint"), Texto("name")) : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return null; }
+    }
+
+    /// <summary>Traz para a frente a janela onde a conversa está. Falso se não achou nenhuma.</summary>
+    public static bool Mostrar(Sessao? sessao, string pasta)
+    {
+        if (sessao is { Pasta.Length: > 0 }) pasta = sessao.Pasta;
+        if (sessao?.Programa == "claude-desktop")
+        {
+            Process.Start(new ProcessStartInfo("claude://code/main-window") { UseShellExecute = true })?.Dispose();
+            return true;
+        }
+        if (sessao is not null && sessao.Programa != "claude-vscode" && Focar(JanelaDoTerminal(sessao.Processo))) return true;
+        if (sessao is not null && sessao.Programa != "claude-vscode" && Ancestral(sessao.Processo) is { } dono && dono.Nome != "Code") return Focar(dono.Janela);
+        // O VS Code com a pasta já aberta só traz a janela dela.
+        if (pasta == "" || !Directory.Exists(pasta) || Destino.Achar().Find(d => d.Nome == "VS Code") is not { } code) return false;
+        code.Abrir(pasta);
+        return true;
+    }
+
+    /// <summary>O terminal novo do Windows não é pai do processo; quem sabe dele é o console.</summary>
+    static nint JanelaDoTerminal(int processo)
+    {
+        const uint donoDeTodos = 3;
+        if (!AttachConsole(processo)) return 0;
+        try { return GetConsoleWindow() is var console and not 0 ? GetAncestor(console, donoDeTodos) : 0; }
+        finally { FreeConsole(); }
+    }
+
+    /// <summary>O primeiro programa com janela, subindo de quem abriu o processo.</summary>
+    static (string Nome, nint Janela)? Ancestral(int processo)
+    {
+        const int longe = 12;
+        try
+        {
+            for (var i = 0; i < longe && processo > 0; i++)
+            {
+                using var p = Process.GetProcessById(processo);
+                if (p.MainWindowHandle != 0) return (p.ProcessName, p.MainWindowHandle);
+                if (p.ProcessName == "Code") return ("Code", 0);
+                if (NtQueryInformationProcess(p.Handle, 0, out var dados, Marshal.SizeOf<Dados>(), out _) != 0) return null;
+                processo = (int)dados.Pai;
+            }
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or Win32Exception) { } // já fechou, ou não é nosso
+        return null;
+    }
+
+    static bool Focar(nint janela)
+    {
+        const int restaurar = 9;
+        if (janela == 0 || !IsWindowVisible(janela)) return false;
+        if (IsIconic(janela)) ShowWindow(janela, restaurar);
+        return SetForegroundWindow(janela);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct Dados { public nint Saida, Peb, Afinidade, Prioridade, Id, Pai; }
+
+    [LibraryImport("ntdll.dll")] private static partial int NtQueryInformationProcess(nint processo, int oQue, out Dados dados, int tamanho, out int lido);
+    [LibraryImport("kernel32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static partial bool AttachConsole(int processo);
+    [LibraryImport("kernel32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static partial bool FreeConsole();
+    [LibraryImport("kernel32.dll")] private static partial nint GetConsoleWindow();
+    [LibraryImport("user32.dll")] private static partial nint GetAncestor(nint janela, uint qual);
+    [LibraryImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static partial bool IsWindowVisible(nint janela);
+    [LibraryImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static partial bool IsIconic(nint janela);
+    [LibraryImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static partial bool ShowWindow(nint janela, int como);
+    [LibraryImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static partial bool SetForegroundWindow(nint janela);
+}

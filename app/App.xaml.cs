@@ -35,8 +35,13 @@ public partial class App : Application
         }
         ThreadPool.RegisterWaitForSingleObject(chamado, (_, _) => Dispatcher.BeginInvoke(Mostrar), null, Timeout.Infinite, false);
 
+        Destino.EsquecerConversa();
+        // O que ela abre herda a pasta atual, e travaria a dela na próxima atualização.
+        Environment.CurrentDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         personagem = new Personagem(config);
         personagem.PediuSilencio += () => Silenciar(!config.Silencioso);
+        personagem.Abertas = humor.Abertas;
+        personagem.NaoAbriu += texto => balao.Dizer(texto, personagem);
         personagem.IsVisibleChanged += (_, _) => itemMostrar.Text = personagem.IsVisible ? "Esconder" : "Mostrar";
         personagem.LocationChanged += (_, _) => balao.Acompanhar(personagem);
         personagem.SizeChanged += (_, _) => balao.Acompanhar(personagem);
@@ -55,20 +60,26 @@ public partial class App : Application
         humor.Mudou += personagem.Mostrar;
         humor.Avisar += Avisar;
         var relogio = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
-        relogio.Tick += (_, _) => { humor.Chamada(voz.Aberta, DateTime.UtcNow); humor.Passar(DateTime.UtcNow); };
+        relogio.Tick += (_, _) => { humor.Chamada(voz.Aberta, DateTime.UtcNow); humor.Passar(DateTime.UtcNow); Ocupar(); };
         relogio.Start();
 
         Mostrar();
         try
         {
             escuta = new Escuta(
-                evento => Dispatcher.BeginInvoke(() => humor.Receber(evento, DateTime.UtcNow)),
+                evento => Dispatcher.BeginInvoke(() => { humor.Receber(evento, DateTime.UtcNow); Ocupar(); }),
                 () => Dispatcher.Invoke(() => $"{humor.Atual} {personagem.NaTela}"));
         }
         catch (Exception erro) when (erro is System.Net.HttpListenerException)
         {
             balao.Dizer($"Não consigo ouvir o Claude: a porta {Escuta.Porta} está ocupada.", personagem);
         }
+    }
+
+    void Ocupar()
+    {
+        var (quantas, espera) = humor.Andamento();
+        personagem.Ocupar(quantas, espera);
     }
 
     void MontarBandeja()

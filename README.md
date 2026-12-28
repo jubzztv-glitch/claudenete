@@ -16,10 +16,13 @@ A Claudenete resolve isso com uma pessoa em vez de uma notificação. Uma olhada
 
 - **Ver o que o Claude está fazendo:** ela recebe o pedido, digita no notebook enquanto ele trabalha, estranha quando ele espera você, comemora quando termina e fica triste quando dá erro.
 - **Saber a hora de voltar:** um som e um balão avisam que acabou ou que falta uma resposta sua. No toc-toc, ela bate na sua tela.
-- **Acompanhar várias conversas:** ela mostra a mais urgente, o balão diz de qual projeto é, e os avisos saem um de cada vez.
+- **Acompanhar várias conversas:** o balãozinho ao lado da cabeça mostra quantas estão em andamento, e vira um **?** quando alguma espera você. Clique nele para ver o que cada uma está fazendo e ir direto para a janela dela.
 - **Jogar em paz:** no modo silencioso, ela só avisa quando o Claude termina ou para por causa de um erro.
+- **Abrir seus projetos:** ela lista as pastas em que você já usou o Claude Code, e um clique abre no VS Code, no terminal ou no app do Claude.
 - **Escolher o jeito dela:** padrão, fofinha ou putassa (boca suja, para adultos). As duas últimas também mudam como o Claude fala no chat.
 - **Fazer companhia:** ela pisca, toma café, mexe no celular, boceja, cochila e fica tonta se você a chacoalhar. Na chamada de voz, a boca acompanha a fala do Claude.
+
+![O balãozinho com três conversas em andamento, a lista de conversas e a lista de projetos](conversas.png)
 
 ## Como instalar
 
@@ -44,14 +47,20 @@ Depois, nos dois casos, comece uma conversa nova e digite:
 /claudenete:abrir
 ```
 
-Na primeira vez, o Claude pergunta se pode baixar o app (cerca de 260 MB) e instala na sua pasta de usuário, sem pedir administrador. Nas próximas, o mesmo comando só abre.
+Na primeira vez, o Claude pergunta se pode baixar o app (cerca de 260 MB) e instala na sua pasta de usuário, sem pedir administrador. Depois disso, abra pelo atalho no menu Iniciar ou na área de trabalho, ou com o mesmo comando.
 
 > O app não tem assinatura digital, então o Windows ou o antivírus pode desconfiar. O instalador confere se o arquivo baixado é exatamente o publicado aqui e recusa se não for. Se preferir, o código está todo aqui para você compilar.
+
+### Como atualizar
+
+No terminal, fora do Claude Code, rode `claude plugin marketplace update claudenete` e depois `claude plugin update claudenete@claudenete`. No VS Code, use a tela do `/plugins`. Numa conversa nova, `/claudenete:abrir` avisa se há versão nova do app e pergunta se pode baixar.
 
 ## Como usar
 
 | Para | Faça |
 |---|---|
+| Ver as conversas em andamento | Clique no balãozinho ao lado da cabeça; ele aparece enquanto o Claude trabalha. Clique numa conversa para ir à janela dela |
+| Abrir um projeto | Passe o mouse nela, clique na pastinha, escolha onde abrir e clique no projeto |
 | Mudar de lugar | Arraste |
 | Mudar de tamanho | Roda do mouse, ou puxe a moldura azul |
 | Trocar personalidade, som e volume | Menu de 3 pontinhos |
@@ -64,6 +73,7 @@ Fechar a janela só a esconde na bandeja. Com ela fechada de vez, o Claude Code 
 
 - O plugin conta ao app o que acontece no Claude Code, incluindo o texto dos seus pedidos. Isso vai só para `127.0.0.1`, ou seja, **não sai do seu computador**.
 - O app não acessa a internet, não pede conta e não guarda suas conversas. Ele grava apenas as suas preferências, em `%APPDATA%\Claudenete`.
+- A lista de projetos vem do histórico que o próprio Claude Code guarda no seu computador (`~/.claude/projects`). Ela só lê de qual pasta é cada conversa. O título e a janela de cada uma vêm do registro de sessões abertas, na mesma pasta do Claude Code.
 - A internet só é usada para baixar o plugin e o app, daqui do GitHub.
 - Na chamada de voz, ele lê o volume do som do Claude para mexer a boca. Não grava áudio.
 - As personalidades fofinha e putassa acrescentam uma instrução curta a cada mensagem, o que gasta um pouco do seu limite. A padrão não gasta nada.
@@ -72,7 +82,7 @@ Fechar a janela só a esconde na bandeja. Com ela fechada de vez, o Claude Code 
 
 1. Saia dela pelo ícone da bandeja.
 2. No terminal, dentro do Claude Code: `/plugin uninstall claudenete@claudenete`. No VS Code, use a tela do `/plugins`.
-3. Apague as pastas `%LOCALAPPDATA%\Programs\Claudenete` e `%APPDATA%\Claudenete`.
+3. Apague as pastas `%LOCALAPPDATA%\Programs\Claudenete` e `%APPDATA%\Claudenete`, e os atalhos do menu Iniciar e da área de trabalho.
 
 ## Para quem programa
 

@@ -125,6 +125,30 @@ var silencio = saiu is [Momento.Terminou];
 if (!silencio) falhas++;
 Console.WriteLine($"{(silencio ? "ok   " : "FALHA")} em silêncio só avisa o fim, e sem esperar: {string.Join(", ", saiu)}");
 
+// O painel: quem pede atenção primeiro, e a conta do que está em andamento.
+{
+    var humor = new Humor();
+    var comeco = DateTime.UtcNow;
+    void Manda(string sessao, string nome, int segundo, string? ferramenta = null) =>
+        humor.Receber(new(nome, ferramenta, Sessao: sessao, Projeto: "p" + sessao, Pasta: @"C:\p" + sessao), comeco.AddSeconds(segundo));
+    void Confere(string nome, string esperado)
+    {
+        var (quantas, espera) = humor.Andamento();
+        var veio = $"{string.Join(" ", humor.Abertas().Select(a => $"{a.Projeto}:{a.Momento}"))} | {quantas}{(espera ? " espera" : "")}";
+        if (veio != esperado) falhas++;
+        Console.WriteLine($"{(veio == esperado ? "ok   " : "FALHA")} painel {nome}: {veio}");
+    }
+    Confere("vazio", " | 0");
+    Manda("a", "UserPromptSubmit", 0); Manda("b", "UserPromptSubmit", 1); Manda("b", "PreToolUse", 2, "Bash"); Manda("c", "UserPromptSubmit", 3);
+    Confere("três trabalhando", "pc:Pedido pa:Pedido pb:Trabalhando | 3");
+    Manda("a", "PermissionRequest", 4, "Bash"); Manda("c", "Interrupt", 5);
+    Confere("uma espera, uma parou", "pa:Esperando pb:Trabalhando pc:Ociosa | 2 espera");
+    Manda("a", "SessionEnd", 6); Manda("b", "Stop", 7);
+    Confere("nenhuma trabalhando", "pb:Terminou pc:Ociosa | 0");
+    humor.Passar(comeco.AddSeconds(60));
+    Confere("depois de comemorar", "pb:Ociosa pc:Ociosa | 0");
+}
+
 // A leitura do que o Claude Code manda.
 void Lendo(string nome, string json, Evento? esperado)
 {
@@ -133,9 +157,9 @@ void Lendo(string nome, string json, Evento? esperado)
     Console.WriteLine($"{(lido == esperado ? "ok   " : "FALHA")} {nome}: {lido}");
 }
 const string Guardada = @"C:\\Users\\eu\\.claude\\projects\\c--Users-eu-meu-jogo-2-\\x.jsonl";
-Lendo("projeto pela raiz", $$"""{"hook_event_name":"Stop","session_id":"s","cwd":"c:\\Users\\eu\\meu jogo 2é","transcript_path":"{{Guardada}}"}""", new("Stop", Sessao: "s", Projeto: "meu jogo 2é"));
-Lendo("projeto de uma pasta de dentro", $$"""{"hook_event_name":"Stop","session_id":"s","cwd":"C:\\Users\\eu\\meu jogo 2é\\src\\a","transcript_path":"{{Guardada}}"}""", new("Stop", Sessao: "s", Projeto: "meu jogo 2é"));
-Lendo("sem a conversa guardada, vale a pasta", """{"hook_event_name":"Stop","cwd":"C:\\x\\y\\"}""", new("Stop", Projeto: "y"));
+Lendo("projeto pela raiz", $$"""{"hook_event_name":"Stop","session_id":"s","cwd":"c:\\Users\\eu\\meu jogo 2é","transcript_path":"{{Guardada}}"}""", new("Stop", Sessao: "s", Projeto: "meu jogo 2é", Pasta: @"c:\Users\eu\meu jogo 2é"));
+Lendo("projeto de uma pasta de dentro", $$"""{"hook_event_name":"Stop","session_id":"s","cwd":"C:\\Users\\eu\\meu jogo 2é\\src\\a","transcript_path":"{{Guardada}}"}""", new("Stop", Sessao: "s", Projeto: "meu jogo 2é", Pasta: @"C:\Users\eu\meu jogo 2é"));
+Lendo("sem a conversa guardada, vale a pasta", """{"hook_event_name":"Stop","cwd":"C:\\x\\y\\"}""", new("Stop", Projeto: "y", Pasta: @"C:\x\y"));
 Lendo("pedido limpo e cortado", """{"hook_event_name":"UserPromptSubmit","prompt":"<ide_opened_file>abc\nd</ide_opened_file>\nBora  fazer a parte de separar as sessões do app"}""",
     new("UserPromptSubmit", Assunto: "Bora fazer a parte de separar as sessões…"));
 Lendo("não é hook", """{"a":1}""", null);
