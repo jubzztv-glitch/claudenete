@@ -26,49 +26,43 @@ A Claudenete resolve isso com uma pessoa em vez de uma notificação. Uma olhada
 
 ## Como instalar
 
-Você precisa de:
+Você precisa do **Windows 10 ou 11 de 64 bits** e do **Claude Code** já funcionando, no terminal, no VS Code ou no app do Claude. Não precisa do Git, de outro login nem de chave.
 
-- **Windows 10 ou 11 de 64 bits**;
-- **Claude Code** já funcionando, no terminal, no VS Code ou no app do Claude;
-- **[Git](https://git-scm.com/download/win)**, que o Claude Code usa para baixar o plugin. Pode aceitar todas as opções do instalador. Depois, feche e abra de novo o programa em que você usa o Claude Code.
+1. Abra o menu Iniciar, digite `PowerShell` e abra o **Windows PowerShell**.
+2. Cole esta linha e aperte Enter:
 
-Não precisa de outro login nem de chave.
+   ```powershell
+   irm https://raw.githubusercontent.com/jubzztv-glitch/claudenete/main/instalar.ps1 | iex
+   ```
 
-**No terminal**, dentro do Claude Code:
+3. Ele diz o que vai fazer e pergunta se pode. Digite `S` e aperte Enter.
+4. Quando ela aparecer na tela, comece uma conversa nova no Claude Code.
+
+[O instalador](instalar.ps1) coloca o plugin no Claude Code e baixa o app (cerca de 260 MB) para a sua pasta de usuário, sem pedir administrador. Depois, abra pelo atalho no menu Iniciar ou na área de trabalho, ou digite `/claudenete:abrir` no Claude Code.
+
+Ela também passa a abrir sozinha junto com o Windows e quando você começa uma conversa no Claude Code. Para desligar um ou os dois, use o menu de 3 pontinhos, em **Abrir junto com**.
+
+<details>
+<summary>Prefere instalar por dentro do Claude Code?</summary>
+
+No terminal:
 
 ```
-/plugin marketplace add jubzztv-glitch/claudenete
+/plugin marketplace add https://raw.githubusercontent.com/jubzztv-glitch/claudenete/main/claudenete.json
 /plugin install claudenete@claudenete
 ```
 
-**No VS Code:**
+No VS Code, digite `/plugins`, adicione esse mesmo endereço na aba **Marketplaces** e instale a **claudenete** na aba **Plugins**.
 
-1. Digite `/plugins` na caixa de mensagem.
-2. Na aba **Marketplaces**, adicione `jubzztv-glitch/claudenete`.
-3. Na aba **Plugins**, instale a **claudenete**.
+Depois, numa conversa nova, digite `/claudenete:abrir`. O Claude pergunta se pode baixar o app.
 
-**No app do Claude**, na parte de código, com uma conversa que roda no seu computador:
-
-1. Clique no **+** ao lado da caixa de mensagem e abra os plugins (**Adicionar plugins**, ou **Plugins** e **Gerenciar plugins**).
-2. Clique no botão **Adicionar** e escolha **Adicionar marketplace**. A busca de plugins não encontra este repositório.
-3. Cole `jubzztv-glitch/claudenete` e clique em **Sincronizar**.
-4. Procure a **claudenete** na lista e instale para o seu usuário.
-
-Depois, em qualquer um deles, comece uma conversa nova e digite:
-
-```
-/claudenete:abrir
-```
-
-Na primeira vez, o Claude pergunta se pode baixar o app (cerca de 260 MB) e instala na sua pasta de usuário, sem pedir administrador. Depois disso, abra pelo atalho no menu Iniciar ou na área de trabalho, ou com o mesmo comando.
-
-Ela também passa a abrir sozinha junto com o Windows e quando você começa uma conversa no Claude Code. Para desligar um ou os dois, use o menu de 3 pontinhos, em **Abrir junto com**.
+</details>
 
 > O app não tem assinatura digital, então o Windows ou o antivírus pode desconfiar. O instalador confere se o arquivo baixado é exatamente o publicado aqui e recusa se não for. Se preferir, o código está todo aqui para você compilar.
 
 ### Como atualizar
 
-No terminal, fora do Claude Code, rode `claude plugin marketplace update claudenete` e depois `claude plugin update claudenete@claudenete`. No VS Code, use a tela do `/plugins`. Numa conversa nova, `/claudenete:abrir` avisa se há versão nova do app e pergunta se pode baixar.
+Rode a mesma linha da instalação. Se ela estiver aberta e houver versão nova, o instalador pede para você fechá-la. Suas preferências continuam.
 
 ## Como usar
 

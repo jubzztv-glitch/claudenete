@@ -1,0 +1,18 @@
+{
+  "name": "claudenete",
+  "description": "A Claudenete, um rosto para o Claude Code no Windows.",
+  "owner": {
+    "name": "Jubs"
+  },
+  "plugins": [
+    {
+      "name": "claudenete",
+      "source": {
+        "source": "archive",
+        "sha256": "7bfec3771cd4ed6b11d55850316f1339cf42e8b01937a7a36539a11c855a5359",
+        "url": "https://github.com/jubzztv-glitch/claudenete/releases/download/v1.2.0/plugin-7bfec3771cd4.zip"
+      },
+      "description": "Dá um rosto ao Claude Code: ela mostra o que o Claude está fazendo e avisa quando ele termina. Só para Windows."
+    }
+  ]
+}

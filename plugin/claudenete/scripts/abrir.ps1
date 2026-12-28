@@ -2,6 +2,7 @@
 # (ver skills/abrir/SKILL.md). Sem acentos: o PowerShell 5.1 le este arquivo na codificacao do Windows.
 param(
     [switch]$Instalar,
+    [switch]$Progresso,  # mostra o andamento do download, para quem esta olhando
     [string]$Pacote  # um .zip deste PC, no lugar do download
 )
 $ErrorActionPreference = 'Stop'
@@ -38,7 +39,8 @@ function Install-Pacote {
         $zip = Join-Path $env:TEMP "Claudenete-$($info.sha256.Substring(0, 12)).zip"
         # Se cair no meio, a proxima tentativa continua de onde parou.
         if (-not (Test-Path $zip) -or (Get-FileHash $zip -Algorithm SHA256).Hash -ne $info.sha256) {
-            & "$env:SystemRoot\System32\curl.exe" -sS -L --fail --proto-redir '=https' -C - -o $zip $info.url
+            $jeito = if ($Progresso) { '--progress-bar' } else { '-sS' }
+            & "$env:SystemRoot\System32\curl.exe" $jeito -L --fail --proto-redir '=https' -C - -o $zip $info.url
             if ($LASTEXITCODE -ne 0) { return "DOWNLOAD_FALHOU codigo $LASTEXITCODE" }
         }
     }
@@ -66,14 +68,18 @@ function Install-Pacote {
 }
 
 try {
-    if ($Instalar) {
+    if ($Instalar -and ($Pacote -or $instalada -ne $info.versao)) {
         $problema = Install-Pacote
         if ($problema) { $problema; exit }
         $instalada = $info.versao
         try { Add-Atalhos } catch { "SEM_ATALHO $($_.Exception.Message)" }  # o app funciona sem ele
     }
     if (-not $instalada) { "FALTA_INSTALAR $($info.mb) MB em $casa"; exit }
-    Start-Process $exe -WorkingDirectory $casa
+    # Num PowerShell de administrador ela herdaria isso, e as aberturas seguintes, sem ele, nao a enxergariam. O explorer
+    # abre como a pessoa.
+    $eu = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+    if ($eu.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { & "$env:SystemRoot\explorer.exe" $exe }
+    else { Start-Process $exe -WorkingDirectory $casa }
     if ($instalada -ne $info.versao) { "ABRIU_ANTIGA $instalada, existe a $($info.versao), $($info.mb) MB" } else { "ABRIU $instalada" }
 }
 catch { "ERRO $($_.Exception.Message)" }
