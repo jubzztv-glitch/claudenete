@@ -5,25 +5,34 @@
     $lista = 'https://raw.githubusercontent.com/jubzztv-glitch/claudenete/main/claudenete.json'
     $plugin = 'claudenete@claudenete'
 
+    $minima = [version]'2.1.260'  # as mais antigas recusam os hooks do plugin
+
     # O instalado pela pessoa, o da extensão do VS Code e parecidos, e o do app do Claude (em três lugares, conforme a versão dele).
+    # Quem tem mais de um pode ter esquecido um velho para trás: vale o mais novo.
     function Find-Claude {
-        $comando = Get-Command claude -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($comando) { return $comando.Source }
+        $ErrorActionPreference = 'Continue'
         $lugares = @("$HOME\.local\bin\claude.exe") +
             ('.vscode', '.vscode-insiders', '.cursor', '.windsurf' | ForEach-Object { "$HOME\$_\extensions\anthropic.claude-code-*\resources\native-binary\claude.exe" }) +
             ("$env:LOCALAPPDATA\Claude-Data\claude_*", "$env:APPDATA\Claude", "$env:LOCALAPPDATA\Packages\Claude_*\LocalCache\Roaming\Claude" |
                 ForEach-Object { "$_\claude-code\*\claude.exe"; "$_\claude-code\*\*\claude.exe" })
+        $achados = @(Get-Command claude -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Source)
         foreach ($lugar in $lugares) {
-            $achado = Get-ChildItem $lugar -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
-            if ($achado) { return $achado.FullName }
+            $achados += Get-ChildItem $lugar -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1 -ExpandProperty FullName
         }
+        $achados | Where-Object { $_ } | Select-Object -Unique | ForEach-Object {
+            if ("$(& $_ --version 2>$null)" -match '^\s*(\d+\.\d+\.\d+)') { [pscustomobject]@{ Caminho = $_; Versao = [version]$Matches[1] } }
+        } | Sort-Object Versao | Select-Object -Last 1
     }
 
-    # Devolve o resultado que o Claude Code escreve na última linha. A mensagem de erro já vem nele.
+    # Sem --json, que só existe nas versões novas: o que vale é o código de saída.
     function Invoke-Plugin {
         $ErrorActionPreference = 'Continue'  # com Stop, o PowerShell 5.1 para no primeiro aviso escondido
-        $linhas = @(& $claude plugin @args --json 2>$null)
-        $linhas[-1] | ConvertFrom-Json
+        $texto = (& $claude plugin @args 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -notmatch '^(\s*|System\.Management\.Automation\.RemoteException)$' }) -join "`n"
+        [pscustomobject]@{ Deu = $LASTEXITCODE -eq 0; Texto = $texto.Trim() }
+    }
+
+    function Assert-Plugin($feito) {
+        if (-not $feito.Deu) { throw "O Claude Code não conseguiu instalar o plugin. Ele disse:`n$($feito.Texto)" }
     }
 
     function Install-Plugin {
@@ -32,16 +41,14 @@
         if ($conhecidos | Where-Object { $_.name -eq 'claudenete' }) {
             $feito = Invoke-Plugin marketplace update claudenete
             # Quem instalou do jeito antigo depende do Git para atualizar. Se ele falhar, começa de novo pelo endereço.
-            if ($feito.outcome -eq 'failed') { [void](Invoke-Plugin marketplace remove claudenete); $feito = $null }
+            if (-not $feito.Deu) { [void](Invoke-Plugin marketplace remove claudenete); $feito = $null }
         }
-        if (-not $feito) { $feito = Invoke-Plugin marketplace add $lista }
-        if ($feito.outcome -eq 'failed') { throw $feito.message }
-        foreach ($acao in 'install', 'update') {
-            $feito = Invoke-Plugin $acao $plugin
-            if ($feito.outcome -eq 'failed') { throw $feito.message }
-        }
+        if (-not $feito) { Assert-Plugin (Invoke-Plugin marketplace add $lista) }
+        foreach ($acao in 'install', 'update') { Assert-Plugin (Invoke-Plugin $acao $plugin) }
         $todos = & $claude plugin list --json | Out-String | ConvertFrom-Json
-        ($todos | Where-Object { $_.id -eq $plugin -and $_.installPath } | Select-Object -First 1).installPath
+        $pasta = ($todos | Where-Object { $_.id -eq $plugin -and $_.installPath } | Select-Object -First 1).installPath
+        if (-not $pasta) { throw 'O plugin foi instalado, mas não achei a pasta dele. Rode este comando de novo.' }
+        $pasta
     }
 
     $antes = [Console]::OutputEncoding
@@ -49,8 +56,16 @@
         [Console]::OutputEncoding = [Text.Encoding]::UTF8  # o Claude Code escreve assim, e a pasta da pessoa pode ter acento
         Write-Host "`nClaudenete, um rosto para o Claude Code`n" -ForegroundColor Cyan
         if (-not [Environment]::Is64BitOperatingSystem) { throw 'Ela precisa do Windows de 64 bits.' }
-        $claude = Find-Claude
-        if (-not $claude) { throw 'Não achei o Claude Code neste computador. Instale, abra uma conversa nele uma vez e rode este comando de novo.' }
+        $achado = Find-Claude
+        if (-not $achado) { throw 'Não achei o Claude Code neste computador. Instale, abra uma conversa nele uma vez e rode este comando de novo.' }
+        if ($achado.Versao -lt $minima) {
+            throw "O seu Claude Code é o $($achado.Versao), e ela precisa do $minima ou mais novo. Atualize e rode este comando de novo:`n" +
+                "  - no terminal: claude update`n" +
+                "  - no VS Code: aba Extensões, Claude Code, Atualizar`n" +
+                "  - no app do Claude: atualize o app e abra uma conversa do Claude Code nele`n" +
+                "Achei esse em $($achado.Caminho)"
+        }
+        $claude = $achado.Caminho
 
         Write-Host 'Este instalador vai:'
         Write-Host '  - colocar o plugin da Claudenete no seu Claude Code;'

@@ -26,7 +26,7 @@ A Claudenete resolve isso com uma pessoa em vez de uma notificação. Uma olhada
 
 ## Como instalar
 
-Você precisa do **Windows 10 ou 11 de 64 bits** e do **Claude Code** já funcionando, no terminal, no VS Code ou no app do Claude. Não precisa do Git, de outro login nem de chave.
+Você precisa do **Windows 10 ou 11 de 64 bits** e do **Claude Code** já funcionando, na versão 2.1.260 ou mais nova, no terminal, no VS Code ou no app do Claude. Não precisa do Git, de outro login nem de chave.
 
 1. Abra o menu Iniciar, digite `PowerShell` e abra o **Windows PowerShell**.
 2. Cole esta linha e aperte Enter:
@@ -59,6 +59,13 @@ Depois, numa conversa nova, digite `/claudenete:abrir`. O Claude pergunta se pod
 </details>
 
 > O app não tem assinatura digital, então o Windows ou o antivírus pode desconfiar. O instalador confere se o arquivo baixado é exatamente o publicado aqui e recusa se não for. Se preferir, o código está todo aqui para você compilar.
+
+### Se a instalação parar
+
+- **"O seu Claude Code é o ..., e ela precisa do ... ou mais novo":** atualize o Claude Code e rode a mesma linha de novo. No terminal, é `claude update`. No VS Code, atualize a extensão. No app do Claude, atualize o app e abra uma conversa do Claude Code nele.
+- **"Não achei o Claude Code":** abra uma conversa no Claude Code uma vez e rode a linha de novo.
+- **O download parou no meio:** rode a linha de novo. Ele continua de onde parou.
+- **Outro erro:** [conte o que apareceu](https://github.com/jubzztv-glitch/claudenete/issues), com a mensagem inteira.
 
 ### Como atualizar
 
