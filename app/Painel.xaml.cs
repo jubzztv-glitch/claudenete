@@ -24,8 +24,7 @@ public partial class Painel : UserControl
     /// <summary>Só refaz as linhas se algo mudou, para não atrapalhar um clique.</summary>
     public void Encher(List<Aberta> abertas, Dictionary<string, Sessao> sessoes, DateTime agora)
     {
-        // Janela fechada sem despedida: a conversa parada que não está mais no registro já acabou.
-        var linhas = abertas.Where(a => a.Momento != Momento.Ociosa || sessoes.Count == 0 || sessoes.ContainsKey(a.Sessao)).Select(a => (Aberta: a, Titulo: sessoes.GetValueOrDefault(a.Sessao)?.Titulo is { Length: > 0 } t ? t : a.Assunto,
+        var linhas = abertas.Where(a => !Sessao.Acabou(a, sessoes)).Select(a => (Aberta: a, Titulo: sessoes.GetValueOrDefault(a.Sessao)?.Titulo is { Length: > 0 } t ? t : a.Assunto,
             Estado: Estado(a, agora))).ToList();
         var novo = string.Join('\n', linhas.Select(l => $"{l.Aberta.Sessao} {l.Aberta.Projeto} {l.Titulo} {l.Estado}"));
         if (novo == mostrando) return;

@@ -50,6 +50,14 @@
                     </ControlTemplate>
                 </Slider.Template>
             </Slider>
+            <TextBlock Style="{StaticResource Titulo}" Text="Abrir junto com" Margin="4,12,0,6" />
+            <UniformGrid Columns="2">
+                <CheckBox x:Name="ComWindows" Style="{StaticResource Opcao}" Content="Windows" AutomationProperties.Name="Abrir junto com o Windows" />
+                <CheckBox x:Name="ComClaude" Style="{StaticResource Opcao}" Content="Claude" AutomationProperties.Name="Abrir junto com o Claude" />
+            </UniformGrid>
+            <TextBlock Style="{StaticResource Titulo}" Text="Silenciar sozinha" Margin="4,12,0,6" />
+            <CheckBox x:Name="EmJogo" Style="{StaticResource Opcao}" Content="Em jogo de tela cheia"
+                      ToolTip="Durante o jogo, só avisa quando o Claude terminar ou der erro" />
         </StackPanel>
     </Border>
 </UserControl>

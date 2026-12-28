@@ -11,7 +11,7 @@ namespace Claudenete;
 /// <summary>Ela, flutuando sem moldura.</summary>
 public partial class Personagem : Window
 {
-    const int Margem = 24;
+    const int Margem = 24, FolgaDoClique = 6;
     const double Menor = 205, Maior = 700, Proporcao = 976.0 / 1024; // no menor cabem os botões; a proporção é a do busto
 
     readonly Palco palco = new();
@@ -22,7 +22,8 @@ public partial class Personagem : Window
     readonly Config config;
     Personalidade jeito = Personalidade.Todas[0];
     Momento momento = Momento.Ociosa;
-    bool esticando, arrastando;
+    bool esticando, arrastando, andou;
+    System.Drawing.Point pegou;
     int ponto;
 
     /// <summary>Fechar só esconde na bandeja, a não ser que o app esteja mesmo saindo.</summary>
@@ -34,6 +35,9 @@ public partial class Personagem : Window
 
     /// <summary>As conversas que ela acompanha agora.</summary>
     public Func<List<Aberta>> Abertas { get; set; } = () => [];
+
+    /// <summary>A conversa que chamou por último.</summary>
+    public Func<string> QuemChamou { get; set; } = () => "";
 
     /// <summary>A mão dela encostou na tela, no toc-toc.</summary>
     public event Action? Bateu;
@@ -170,19 +174,32 @@ public partial class Personagem : Window
 
     void Arrastar(object sender, MouseButtonEventArgs e)
     {
+        var soFecha = Janelinha.IsOpen || JanelinhaProjetos.IsOpen || JanelinhaPainel.IsOpen;
         FecharOpcoes();
-        var mouse = System.Windows.Forms.Cursor.Position;
-        chacoalho.Pegar(mouse.X, mouse.Y);
-        arrastando = true;
+        pegou = System.Windows.Forms.Cursor.Position;
+        chacoalho.Pegar(pegou.X, pegou.Y);
+        (arrastando, andou) = (true, false);
         DragMove(); // só volta quando ele solta
         arrastando = false;
         Lembrar();
+        if (!andou && !soFecha) IrParaQuemChamou();
+    }
+
+    /// <summary>Um clique nela, sem arrastar. Se a que chamou já fechou, vale a mais urgente.</summary>
+    void IrParaQuemChamou()
+    {
+        var sessoes = Sessao.Ler();
+        var abertas = Abertas().Where(a => !Sessao.Acabou(a, sessoes)).ToList();
+        if ((abertas.Find(a => a.Sessao == QuemChamou()) ?? abertas.FirstOrDefault()) is { } aberta) IrPara(aberta);
+        else NaoAbriu?.Invoke("Nenhuma conversa aberta por enquanto.");
     }
 
     /// <summary>A cara de chacoalhada dura até 3 segundos depois da última sacudida.</summary>
     void Sentir()
     {
         var mouse = System.Windows.Forms.Cursor.Position;
+        // A mão treme um pouco no clique: só conta como arrastar depois de alguns pixels.
+        andou |= arrastando && Math.Max(Math.Abs(mouse.X - pegou.X), Math.Abs(mouse.Y - pegou.Y)) > FolgaDoClique;
         if (!arrastando || !chacoalho.Mover(mouse.X, mouse.Y, DateTime.UtcNow)) return;
         acalma.Stop();
         acalma.Start();

@@ -39,6 +39,8 @@ public class Humor
     DateTime desde = DateTime.UtcNow;
     bool chamada;
 
+    /// <summary>A conversa que chamou por último, mesmo que o silêncio tenha engolido o aviso.</summary>
+    public string UltimaQueChamou { get; private set; } = "";
     public Momento Atual { get; private set; } = Momento.Ociosa;
     public event Action<Momento>? Mudou;
     /// <summary>O momento e o nome da conversa que chamou.</summary>
@@ -73,12 +75,17 @@ public class Humor
     /// <summary>Solta o próximo da fila, se já deu tempo de ler o anterior. A mesma conversa não espera por ela mesma.</summary>
     void Chamar(DateTime agora)
     {
-        if (Quieta) fila.RemoveAll(x => x.Momento == Momento.Esperando);
+        if (Quieta)
+        {
+            if (fila.FindLast(x => x.Momento == Momento.Esperando) is { } engolido) UltimaQueChamou = engolido.Sessao;
+            fila.RemoveAll(x => x.Momento == Momento.Esperando);
+        }
         if (fila.Count == 0) return;
         var proximo = fila[0];
         if (avisado is { } ultimo && agora - ultimo.Quando < EntreAvisos && ultimo.Sessao != proximo.Sessao) return;
         fila.RemoveAt(0);
         avisado = (proximo.Sessao, agora);
+        UltimaQueChamou = proximo.Sessao;
         Avisar?.Invoke(proximo.Momento, proximo.Nome);
     }
 

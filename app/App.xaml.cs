@@ -29,7 +29,7 @@ public partial class App : Application
         unica = new Mutex(true, Nome, out var primeira);
         if (!primeira)
         {
-            chamado.Set(); // já está aberta: só pede para ela aparecer
+            if (!e.Args.Contains(Abertura.Discreta)) chamado.Set(); // já está aberta: só pede para ela aparecer
             Shutdown();
             return;
         }
@@ -41,6 +41,7 @@ public partial class App : Application
         personagem = new Personagem(config);
         personagem.PediuSilencio += () => Silenciar(!config.Silencioso);
         personagem.Abertas = humor.Abertas;
+        personagem.QuemChamou = () => humor.UltimaQueChamou;
         personagem.NaoAbriu += texto => balao.Dizer(texto, personagem);
         personagem.IsVisibleChanged += (_, _) => itemMostrar.Text = personagem.IsVisible ? "Esconder" : "Mostrar";
         personagem.LocationChanged += (_, _) => balao.Acompanhar(personagem);
@@ -53,6 +54,13 @@ public partial class App : Application
         personagem.Menu.Ligar(config);
         personagem.Menu.TrocouPersonalidade += AplicarPersonalidade;
         personagem.Menu.TrocouAviso += () => { AplicarAviso(); Chamar(); };
+        personagem.Menu.TrocouJogo += config.Salvar;
+        personagem.Menu.TrocouAbertura += () =>
+        {
+            config.Salvar();
+            if (!Abertura.Aplicar(config)) balao.Dizer("O Windows não me deixou mudar isso.", personagem);
+        };
+        Abertura.Aplicar(config);
         personagem.Bateu += aviso.Tocar;
 
         voz = new Voz();
@@ -60,7 +68,7 @@ public partial class App : Application
         humor.Mudou += personagem.Mostrar;
         humor.Avisar += Avisar;
         var relogio = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
-        relogio.Tick += (_, _) => { humor.Chamada(voz.Aberta, DateTime.UtcNow); humor.Passar(DateTime.UtcNow); Ocupar(); };
+        relogio.Tick += (_, _) => { Calar(); humor.Chamada(voz.Aberta, DateTime.UtcNow); humor.Passar(DateTime.UtcNow); Ocupar(); };
         relogio.Start();
 
         Mostrar();
@@ -115,11 +123,15 @@ public partial class App : Application
 
     void Silenciar(bool sim)
     {
-        config.Silencioso = humor.Quieta = sim;
+        config.Silencioso = sim;
         config.Salvar();
+        Calar();
         itemSilenciar.Checked = sim;
         personagem.MostrarSilencio(sim);
     }
+
+    /// <summary>O botão mostra só o silêncio que a pessoa escolheu; o do jogo vai embora sozinho.</summary>
+    void Calar() => humor.Quieta = config.Silencioso || config.SilenciarEmJogo && Jogo.NaFrente();
 
     void AplicarPersonalidade()
     {

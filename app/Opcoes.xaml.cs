@@ -10,7 +10,7 @@ public partial class Opcoes : UserControl
 {
     readonly DispatcherTimer assentar = new() { Interval = TimeSpan.FromMilliseconds(250) };
 
-    public event Action? TrocouPersonalidade, TrocouAviso;
+    public event Action? TrocouPersonalidade, TrocouAviso, TrocouAbertura, TrocouJogo;
 
     public Opcoes()
     {
@@ -35,6 +35,15 @@ public partial class Opcoes : UserControl
             assentar.Stop(); // o som só toca quando a barrinha para
             assentar.Start();
         };
+        Marcar(ComWindows, config.AbrirComWindows, sim => { config.AbrirComWindows = sim; TrocouAbertura?.Invoke(); });
+        Marcar(ComClaude, config.AbrirComClaude, sim => { config.AbrirComClaude = sim; TrocouAbertura?.Invoke(); });
+        Marcar(EmJogo, config.SilenciarEmJogo, sim => { config.SilenciarEmJogo = sim; TrocouJogo?.Invoke(); });
+    }
+
+    static void Marcar(CheckBox opcao, bool atual, Action<bool> trocar)
+    {
+        opcao.IsChecked = atual;
+        opcao.Click += (_, _) => trocar(opcao.IsChecked == true);
     }
 
     void Listar(UniformGrid onde, IEnumerable<string> nomes, string atual, Action<string> escolher)

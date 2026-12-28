@@ -30,6 +30,10 @@ public partial record Sessao(string Id, int Processo, string Pasta, string Progr
         return todas;
     }
 
+    /// <summary>Janela fechada sem despedida: a conversa parada que não está mais no registro já acabou.</summary>
+    public static bool Acabou(Aberta aberta, Dictionary<string, Sessao> sessoes) =>
+        aberta.Momento == Momento.Ociosa && sessoes.Count > 0 && !sessoes.ContainsKey(aberta.Sessao);
+
     static bool Vive(int processo)
     {
         try { using var p = Process.GetProcessById(processo); return p.ProcessName is "claude" or "node" or "bun"; }

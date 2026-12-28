@@ -25,7 +25,7 @@ Responda em uma ou duas frases, no idioma da pessoa, conforme a primeira palavra
 
 - `ABRIU`: ela está na tela e na bandeja do Windows. Depois de instalar, diga também que há um atalho no menu Iniciar e, na primeira vez, na área de trabalho.
 - `ABRIU_ANTIGA`: ela abriu, mas existe uma versão nova. Diga o tamanho e pergunte se a pessoa quer atualizar.
-- `FALTA_INSTALAR`: diga o tamanho do download, a pasta de instalação, que cria atalhos no menu Iniciar e na área de trabalho e que o programa não tem assinatura digital, e pergunte se pode baixar e instalar. **Espere o sim: nunca instale sem ele.**
+- `FALTA_INSTALAR`: diga o tamanho do download, a pasta de instalação, que cria atalhos no menu Iniciar e na área de trabalho, que ela passa a abrir junto com o Windows e com o Claude Code (dá para desligar no menu de 3 pontinhos dela) e que o programa não tem assinatura digital, e pergunte se pode baixar e instalar. **Espere o sim: nunca instale sem ele.**
 - `FECHE_ANTES`: peça para a pessoa sair da Claudenete pelo ícone da bandeja (botão direito, Sair) e avisar.
 - `NAO_PUBLICADA`: o download ainda não está disponível.
 - `DOWNLOAD_FALHOU`: ofereça tentar de novo; continua de onde parou.

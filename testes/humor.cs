@@ -149,6 +149,27 @@ Console.WriteLine($"{(silencio ? "ok   " : "FALHA")} em silêncio só avisa o fi
     Confere("depois de comemorar", "pb:Ociosa pc:Ociosa | 0");
 }
 
+// Um clique nela leva à conversa que chamou por último.
+{
+    var humor = new Humor();
+    var comeco = DateTime.UtcNow;
+    void Manda(string sessao, string nome, double segundo) => humor.Receber(new(nome, Sessao: sessao), comeco.AddSeconds(segundo));
+    void Confere(string nome, string esperado)
+    {
+        if (humor.UltimaQueChamou != esperado) falhas++;
+        Console.WriteLine($"{(humor.UltimaQueChamou == esperado ? "ok   " : "FALHA")} quem chamou, {nome}: {humor.UltimaQueChamou}");
+    }
+    Manda("a", "UserPromptSubmit", 0);
+    Confere("ninguém ainda", "");
+    Manda("a", "Stop", 1); Manda("b", "Stop", 2);
+    Confere("o aviso da segunda ainda está na fila", "a");
+    humor.Passar(comeco.AddSeconds(7));
+    Confere("saiu o da segunda", "b");
+    humor.Quieta = true;
+    Manda("a", "PermissionRequest", 20);
+    Confere("em silêncio, sem aviso", "a");
+}
+
 // A leitura do que o Claude Code manda.
 void Lendo(string nome, string json, Evento? esperado)
 {

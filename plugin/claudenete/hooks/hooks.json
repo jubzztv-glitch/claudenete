@@ -1,6 +1,25 @@
 {
   "description": "Conta ao app Claudenete o que o Claude está fazendo. Com o app fechado, termina em silêncio.",
   "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cmd",
+            "args": [
+              "/d",
+              "/s",
+              "/c",
+              "(cd /d %LOCALAPPDATA%\\Programs\\Claudenete 2>nul && if exist versao.txt cd /d %APPDATA%\\Claudenete 2>nul && if exist abrir.lnk (%SystemRoot%\\System32\\curl.exe -s -o nul --noproxy * --connect-timeout 1 -m 2 -H X-Claudenete:1 http://127.0.0.1:48217/estado || %SystemRoot%\\explorer.exe abrir.lnk)) >nul 2>nul & exit /b 0"
+            ],
+            "async": true,
+            "timeout": 5
+          }
+        ]
+      }
+    ],
     "UserPromptSubmit": [
       {
         "hooks": [
