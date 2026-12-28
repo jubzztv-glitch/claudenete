@@ -26,7 +26,13 @@ A Claudenete resolve isso com uma pessoa em vez de uma notificação. Uma olhada
 
 ## Como instalar
 
-Você precisa de **Windows 10 ou 11 de 64 bits** e do **Claude Code** já funcionando. Não precisa de outro login, chave ou programa.
+Você precisa de:
+
+- **Windows 10 ou 11 de 64 bits**;
+- **Claude Code** já funcionando, no terminal, no VS Code ou no app do Claude;
+- **[Git](https://git-scm.com/download/win)**, que o Claude Code usa para baixar o plugin. Pode aceitar todas as opções do instalador. Depois, feche e abra de novo o programa em que você usa o Claude Code.
+
+Não precisa de outro login nem de chave.
 
 **No terminal**, dentro do Claude Code:
 
@@ -41,7 +47,14 @@ Você precisa de **Windows 10 ou 11 de 64 bits** e do **Claude Code** já funcio
 2. Na aba **Marketplaces**, adicione `jubzztv-glitch/claudenete`.
 3. Na aba **Plugins**, instale a **claudenete**.
 
-Depois, nos dois casos, comece uma conversa nova e digite:
+**No app do Claude**, na parte de código, com uma conversa que roda no seu computador:
+
+1. Clique no **+** ao lado da caixa de mensagem e abra os plugins (**Adicionar plugins**, ou **Plugins** e **Gerenciar plugins**).
+2. Clique no botão **Adicionar** e escolha **Adicionar marketplace**. A busca de plugins não encontra este repositório.
+3. Cole `jubzztv-glitch/claudenete` e clique em **Sincronizar**.
+4. Procure a **claudenete** na lista e instale para o seu usuário.
+
+Depois, em qualquer um deles, comece uma conversa nova e digite:
 
 ```
 /claudenete:abrir
