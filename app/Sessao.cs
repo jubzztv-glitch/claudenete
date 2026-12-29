@@ -58,7 +58,8 @@ public partial record Sessao(string Id, int Processo, string Pasta, string Progr
                 ? new(id, processo, Projeto.Arrumar(Texto("cwd")) ?? "", Texto("entrypoint"), Texto("name"),
                     Texto("status") == "idle", raiz.TryGetProperty("statusUpdatedAt", out var mudou) && mudou.TryGetInt64(out var hora) ? DateTime.UnixEpoch.AddMilliseconds(hora) : default) : null;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return null; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException
+            or InvalidOperationException or ArgumentOutOfRangeException) { return null; } // um campo de outro tipo
     }
 
 #if !LINUX

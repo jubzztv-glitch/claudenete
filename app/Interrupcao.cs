@@ -21,15 +21,18 @@ public static class Interrupcao
     {
         if (conferindo || humor.EmAndamento() is not { Count: > 0 } andando) return;
         conferindo = true;
-        var paradas = await Task.Run(() =>
+        try
         {
-            var sessoes = Sessao.Ler();
-            return andando.Where(a => Houve(a.Transcricao, a.Pedido)
-                || sessoes.TryGetValue(a.Sessao, out var s) && Parou(s, a.Pedido, a.Ultimo, DateTime.UtcNow)).ToList();
-        });
-        conferindo = false;
-        // Enquanto lia, pode ter chegado um pedido novo.
-        foreach (var parada in paradas.Intersect(humor.EmAndamento())) humor.Receber(new("Interrupt", Sessao: parada.Sessao), DateTime.UtcNow);
+            var paradas = await Task.Run(() =>
+            {
+                var sessoes = Sessao.Ler();
+                return andando.Where(a => Houve(a.Transcricao, a.Pedido)
+                    || sessoes.TryGetValue(a.Sessao, out var s) && Parou(s, a.Pedido, a.Ultimo, DateTime.UtcNow)).ToList();
+            });
+            // Enquanto lia, pode ter chegado um pedido novo.
+            foreach (var parada in paradas.Intersect(humor.EmAndamento())) humor.Receber(new("Interrupt", Sessao: parada.Sessao), DateTime.UtcNow);
+        }
+        finally { conferindo = false; } // uma falha não pode impedir as próximas conferências
     }
 
     /// <summary>O registro diz que ela ficou parada depois do pedido, e já faz um tempo que nada chega.</summary>
@@ -67,6 +70,7 @@ public static class Interrupcao
             return (tipo == "user" && Dita(raiz), quando);
         }
         catch (JsonException) { return null; } // a primeira do pedaço vem cortada
+        catch (InvalidOperationException) { return (false, default); } // texto com um emoji pela metade: é mensagem, mas não a marca
     }
 
     static bool Dita(JsonElement raiz)

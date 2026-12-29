@@ -24,6 +24,11 @@ public static class Abertura
         }
     }
 
+    /// <summary>Quem a desliga nos aplicativos de sessão continua com ela desligada: o sistema anota isso no próprio atalho.
+    /// Desligar e ligar no menu dela refaz o atalho.</summary>
+    static bool DesligadaPeloSistema() =>
+        File.Exists(AoEntrar) && File.ReadLines(AoEntrar).Any(l => l.Replace(" ", "") is "Hidden=true" or "X-GNOME-Autostart-enabled=false");
+
     /// <summary>Falso se o sistema não deixou. Refeito a cada abertura, porque o programa pode ter mudado de pasta.</summary>
     public static bool Aplicar(Config config)
     {
@@ -31,8 +36,8 @@ public static class Abertura
         {
             // Num sistema novo a pasta ainda não existe, e apagar um arquivo dentro dela seria erro.
             Directory.CreateDirectory(Path.GetDirectoryName(AoEntrar)!);
-            File.Delete(AoEntrar);
-            if (config.AbrirComWindows)
+            if (!config.AbrirComWindows) File.Delete(AoEntrar);
+            else if (!DesligadaPeloSistema())
             {
                 File.WriteAllText(AoEntrar, $"""
                     [Desktop Entry]

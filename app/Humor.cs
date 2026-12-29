@@ -26,6 +26,7 @@ public class Humor
         public Momento Momento = Momento.Ociosa;
         public DateTime Desde, Ultimo, Pedido;
         public string Projeto = "", Assunto = "", Pasta = "", Transcricao = "";
+        public string? Espera; // a ferramenta que pediu a resposta
     }
 
     /// <summary>Um aviso por vez: o seguinte só sai depois deste tempo.</summary>
@@ -66,6 +67,8 @@ public class Humor
 
         var antes = c.Momento;
         var novo = Traduzir(e, c, agora);
+        if (novo != Momento.Esperando) c.Espera = null;
+        else if (Pergunta(e)) c.Espera = e.Ferramenta;
         Ir(c, novo, agora);
         Decidir(agora);
         var chama = e.Nome is "Stop" or "StopFailure" || novo == Momento.Esperando && antes != novo;
@@ -106,14 +109,17 @@ public class Humor
         [.. conversas.Where(x => x.Value.Momento is Momento.Pedido or Momento.Trabalhando or Momento.Esperando)
             .Select(x => (x.Key, x.Value.Transcricao, x.Value.Pedido, x.Value.Ultimo))];
 
+    static bool Pergunta(Evento e) => e.Nome == "PermissionRequest" || e.Nome == "PreToolUse" && e.Ferramenta is "AskUserQuestion" or "ExitPlanMode";
+
     static Momento Traduzir(Evento e, Conversa c, DateTime agora) => e.Nome switch
     {
         "UserPromptSubmit" => Momento.Pedido,
-        "PreToolUse" when e.Ferramenta is "AskUserQuestion" or "ExitPlanMode" => Momento.Esperando,
-        "PermissionRequest" => Momento.Esperando,
+        _ when Pergunta(e) => Momento.Esperando,
         "Notification" when e.Tipo is "permission_prompt" or "agent_needs_input" or "elicitation_dialog" or "elicitation_url_dialog" => Momento.Esperando,
         // O pedido de permissão sai junto com este hook e pode chegar antes dele.
         "PreToolUse" when c.Momento == Momento.Esperando && agora - c.Desde < Corrida => Momento.Esperando,
+        // Outra ferramenta, rodando ao mesmo tempo, terminou: a pergunta continua na tela.
+        "PostToolUse" or "PostToolUseFailure" when c.Momento == Momento.Esperando && c.Espera is { } quem && e.Ferramenta != quem => Momento.Esperando,
         "PreToolUse" or "PostToolUse" or "PostToolUseFailure" => Momento.Trabalhando,
         "Stop" => Momento.Terminou,
         "StopFailure" => Momento.Erro,

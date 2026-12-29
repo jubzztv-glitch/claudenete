@@ -158,7 +158,9 @@ pkill -TERM -f "^$casa/Claudenete"; for i in $(seq 20); do viva || break; sleep 
 ! viva && [ ! -e "$conf/jeito.json" ]; caso "sai limpa" $?
 saida=$(for e in UserPromptSubmit PreToolUse Stop Interrupt SessionEnd; do manda $e; done); [ -z "$saida" ]; caso "com ela fechada, os hooks terminam rápido e em silêncio" $? "$saida"
 manda SessionStart; espera Ociosa; caso "abre junto com o Claude" $? "$(estado)"
-pkill -TERM -f "^$casa/Claudenete"; sleep 2; claudenete; espera Ociosa; caso "o comando claudenete a abre do zero" $? "$(estado)"
+pkill -TERM -f "^$casa/Claudenete"; sleep 2; inicio=$HOME/.config/autostart/claudenete.desktop; echo X-GNOME-Autostart-enabled=false >> "$inicio"
+claudenete; espera Ociosa; caso "o comando claudenete a abre do zero" $? "$(estado)"
+grep -q '^X-GNOME-Autostart-enabled=false' "$inicio"; caso "desligada pelo sistema, continua desligada" $? "$(cat "$inicio" 2>&1)"
 pkill -TERM -f "^$casa/Claudenete"; sleep 2
 saida=$(timeout 120 bash "$repo/publico/instalar.sh" 2>&1); caso "reinstala por cima" $? "$saida"
 grep -q Fofinha "$conf/config.json"; caso "as preferências ficam" $?
