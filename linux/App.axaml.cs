@@ -1,0 +1,165 @@
+using System.Net;
+using System.Runtime.InteropServices;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Markup.Xaml;
+using Avalonia.Platform;
+using Avalonia.Threading;
+
+namespace Claudenete;
+
+/// <summary>Liga as partes: escuta os hooks, decide o momento, troca a cara e avisa.</summary>
+public partial class App : Application
+{
+    readonly Humor humor = new();
+    readonly Aviso aviso = new();
+    readonly List<IDisposable> sinais = [];
+    Config config = null!;
+    Balao balao = null!;
+    Personagem personagem = null!;
+    Personalidade jeito = null!;
+    Escuta? escuta;
+    NativeMenuItem itemMostrar = null!, itemSilenciar = null!;
+
+    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        base.OnFrameworkInitializationCompleted();
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime vida) Comecar(vida);
+    }
+
+    void Comecar(IClassicDesktopStyleApplicationLifetime vida)
+    {
+        config = Config.Ler();
+        balao = new();
+        personagem = new(config);
+        personagem.PediuSilencio += () => Silenciar(!config.Silencioso);
+        personagem.Abertas = humor.Abertas;
+        personagem.QuemChamou = () => humor.UltimaQueChamou;
+        personagem.NaoAbriu += texto => balao.Dizer(texto, personagem);
+        personagem.PropertyChanged += (_, e) => { if (e.Property == Visual.IsVisibleProperty) itemMostrar.Header = personagem.IsVisible ? "Esconder" : "Mostrar"; };
+        personagem.PositionChanged += (_, _) => balao.Acompanhar();
+        personagem.SizeChanged += (_, _) => balao.Acompanhar();
+        MontarBandeja();
+        Silenciar(config.Silencioso);
+        AplicarPersonalidade();
+        AplicarAviso();
+        personagem.Menu.Ligar(config);
+        personagem.Menu.TrocouPersonalidade += AplicarPersonalidade;
+        personagem.Menu.TrocouAviso += () => { AplicarAviso(); Chamar(); };
+        personagem.Menu.TrocouAbertura += () =>
+        {
+            config.Salvar();
+            if (!Abertura.Aplicar(config)) balao.Dizer("O sistema não me deixou mudar isso.", personagem);
+        };
+        Abertura.Aplicar(config);
+        personagem.Bateu += aviso.Tocar;
+
+        humor.Mudou += personagem.Mostrar;
+        humor.Avisar += Avisar;
+        var relogio = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        relogio.Tick += (_, _) => { humor.Passar(DateTime.UtcNow); Ocupar(); };
+        relogio.Start();
+
+        vida.Exit += (_, _) => { Personalidade.Recolher(); escuta?.Dispose(); };
+        foreach (var sinal in new[] { PosixSignal.SIGTERM, PosixSignal.SIGINT, PosixSignal.SIGHUP })
+            sinais.Add(PosixSignalRegistration.Create(sinal, s => { s.Cancel = true; Dispatcher.UIThread.Post(Sair); }));
+
+        Mostrar();
+        try
+        {
+            escuta = new Escuta(evento => Dispatcher.UIThread.Post(() => Receber(evento)),
+                () => Dispatcher.UIThread.Invoke(() => $"{humor.Atual} {personagem.NaTela}"));
+        }
+        catch (HttpListenerException)
+        {
+            balao.Dizer($"Não consigo ouvir o Claude: a porta {Escuta.Porta} está ocupada.", personagem);
+        }
+    }
+
+    void Receber(Evento evento)
+    {
+        if (evento.Nome == Programa.Aparecer) { Mostrar(); return; }
+        humor.Receber(evento, DateTime.UtcNow);
+        Ocupar();
+    }
+
+    void Ocupar()
+    {
+        var (quantas, espera) = humor.Andamento();
+        personagem.Ocupar(quantas, espera);
+    }
+
+    void MontarBandeja()
+    {
+        itemMostrar = new NativeMenuItem("Mostrar");
+        itemMostrar.Click += (_, _) => Alternar();
+        itemSilenciar = new NativeMenuItem("Silenciar") { ToggleType = NativeMenuItemToggleType.CheckBox };
+        itemSilenciar.Click += (_, _) => Silenciar(!config.Silencioso);
+        var sair = new NativeMenuItem("Sair");
+        sair.Click += (_, _) => Sair();
+        var bandeja = new TrayIcon
+        {
+            Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://Claudenete/claudenete.png"))),
+            ToolTipText = "Claudenete",
+            Menu = [itemMostrar, itemSilenciar, new NativeMenuItemSeparator(), sair],
+        };
+        bandeja.Clicked += (_, _) => Alternar();
+        TrayIcon.SetIcons(this, [bandeja]);
+    }
+
+    void Alternar()
+    {
+        if (personagem.IsVisible && personagem.WindowState != WindowState.Minimized) personagem.Hide();
+        else Mostrar();
+    }
+
+    void Mostrar()
+    {
+        personagem.Show();
+        personagem.WindowState = WindowState.Normal;
+    }
+
+    void Silenciar(bool sim)
+    {
+        config.Silencioso = humor.Quieta = itemSilenciar.IsChecked = sim;
+        config.Salvar();
+        personagem.MostrarSilencio(sim);
+    }
+
+    void AplicarPersonalidade()
+    {
+        jeito = Personalidade.De(config.Personalidade);
+        config.Personalidade = jeito.Nome;
+        config.Salvar();
+        jeito.Entregar();
+        personagem.Vestir(jeito);
+    }
+
+    void AplicarAviso()
+    {
+        config.Volume = Math.Clamp(config.Volume, 0, 100);
+        config.Som = aviso.Escolher(config.Som, config.Volume);
+        config.Salvar();
+    }
+
+    void Avisar(Momento momento, string conversa)
+    {
+        Chamar();
+        balao.Dizer(jeito.Frase(momento), personagem, conversa);
+    }
+
+    /// <summary>No toc-toc o som espera a mão dela encostar na tela. Sem ela à vista, toca na hora.</summary>
+    void Chamar()
+    {
+        if (config.Som != Aviso.TocToc || !personagem.Bater()) aviso.Tocar();
+    }
+
+    void Sair()
+    {
+        personagem.PodeFechar = true;
+        (ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
+    }
+}

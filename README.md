@@ -4,7 +4,7 @@
 
 ![A Claudenete trabalhando no notebook, mexendo no celular, tomando café e batendo na tela](capa.png)
 
-*An animated desktop companion for Claude Code on Windows. The app and this page are in Brazilian Portuguese.*
+*An animated desktop companion for Claude Code on Windows and Linux. The app and this page are in Brazilian Portuguese.*
 
 ## A ideia
 
@@ -25,6 +25,11 @@ A Claudenete resolve isso com uma pessoa em vez de uma notificação. Uma olhada
 ![O balãozinho com três conversas em andamento, a lista de conversas e a lista de projetos](conversas.png)
 
 ## Como instalar
+
+- [No Windows](#no-windows)
+- [No Linux](#no-linux), em teste
+
+### No Windows
 
 Você precisa do **Windows 10 ou 11 de 64 bits** e do **Claude Code** já funcionando, na versão 2.1.260 ou mais nova, no terminal, no VS Code ou no app do Claude. Não precisa do Git, de outro login nem de chave.
 
@@ -60,6 +65,31 @@ Depois, numa conversa nova, digite `/claudenete:abrir`. O Claude pergunta se pod
 
 > O app não tem assinatura digital, então o Windows ou o antivírus pode desconfiar. O instalador confere se o arquivo baixado é exatamente o publicado aqui e recusa se não for. Se preferir, o código está todo aqui para você compilar.
 
+### No Linux
+
+**Em teste:** funciona, mas é nova e ainda não faz tudo o que a do Windows faz.
+
+Você precisa de um **Linux de 64 bits (x86_64)** com área de trabalho e do **Claude Code** já funcionando, na versão 2.1.260 ou mais nova. Testada no Ubuntu 20.04, 22.04, 24.04 e 26.04 e no Debian 12.
+
+1. Abra o terminal, cole esta linha e aperte Enter:
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/jubzztv-glitch/claudenete/main/instalar.sh | bash
+   ```
+
+2. Ele diz o que vai fazer e pergunta se pode. Digite `S` e aperte Enter.
+3. Quando ela aparecer na tela, comece uma conversa nova no Claude Code.
+
+[O instalador](instalar.sh) coloca o plugin no Claude Code e baixa o app (cerca de 240 MB) para `~/.local/share/Claudenete`, sem pedir `sudo`. Depois, abra pelo menu de programas ou digite `/claudenete-linux:abrir` no Claude Code. Ela também passa a abrir com o sistema e com o Claude Code, e dá para desligar no menu de 3 pontinhos.
+
+O que muda em relação ao Windows:
+
+- Clicar numa conversa leva até ela no VS Code e no app do Claude. No terminal, ainda não.
+- Ela não se silencia sozinha em jogo: use o botão de silenciar.
+- A boca não acompanha a chamada de voz.
+- Com o Claude Code anterior ao 2.1.335, ela não percebe quando você interrompe o Claude, e pode seguir digitando até o próximo pedido.
+- No Wayland, padrão nos Ubuntu mais novos, ela pode aparecer em outro lugar da tela e se comportar diferente ao arrastar.
+
 ### Se a instalação parar
 
 - **"O seu Claude Code é o ..., e ela precisa do ... ou mais novo":** atualize o Claude Code e rode a mesma linha de novo. No terminal, é `claude update`. No VS Code, atualize a extensão. No app do Claude, atualize o app e abra uma conversa do Claude Code nele.
@@ -86,12 +116,12 @@ Rode a mesma linha da instalação. Se ela estiver aberta e houver versão nova,
 | Silenciar, esconder ou sair | Ícone na bandeja do Windows, botão direito |
 | Deixá-la tonta | Segure e chacoalhe |
 
-Fechar a janela só a esconde na bandeja. Com ela fechada de vez, o Claude Code segue normal.
+Fechar a janela só a esconde na bandeja. No Linux, a bandeja é a barra do sistema; se a sua não mostrar o ícone, abra a Claudenete de novo pelo menu de programas para ela reaparecer. Com ela fechada de vez, o Claude Code segue normal.
 
 ## Privacidade
 
 - O plugin conta ao app o que acontece no Claude Code, incluindo o texto dos seus pedidos. Isso vai só para `127.0.0.1`, ou seja, **não sai do seu computador**.
-- O app não acessa a internet, não pede conta e não guarda suas conversas. Ele grava apenas as suas preferências e os caminhos das pastas da lista de projetos, em `%APPDATA%\Claudenete`, e, se você deixar ligado, o registro para abrir com o Windows.
+- O app não acessa a internet, não pede conta e não guarda suas conversas. Ele grava apenas as suas preferências e os caminhos das pastas da lista de projetos, em `%APPDATA%\Claudenete` (no Linux, `~/.config/Claudenete`), e, se você deixar ligado, o registro para abrir com o sistema.
 - A lista de projetos vem do histórico que o próprio Claude Code guarda no seu computador (`~/.claude/projects`). Ela só lê de qual pasta é cada conversa, e lembra as pastas para elas não sumirem quando o Claude Code apaga conversas antigas. O título e a janela de cada uma vêm do registro de sessões abertas, na mesma pasta do Claude Code.
 - A internet só é usada para baixar o plugin e o app, daqui do GitHub.
 - Para saber se há um jogo em tela cheia, ele olha só o tamanho da janela da frente e o nome do programa. Não toca no jogo.
@@ -100,16 +130,27 @@ Fechar a janela só a esconde na bandeja. Com ela fechada de vez, o Claude Code 
 
 ## Como remover
 
+No Windows:
+
 1. No menu de 3 pontinhos, desligue **Windows** e **Claude** em **Abrir junto com**. Depois, saia dela pelo ícone da bandeja.
 2. No terminal, dentro do Claude Code: `/plugin uninstall claudenete@claudenete`. No VS Code, use a tela do `/plugins`.
 3. Apague as pastas `%LOCALAPPDATA%\Programs\Claudenete` e `%APPDATA%\Claudenete`, e os atalhos do menu Iniciar e da área de trabalho.
+
+No Linux, saia dela pelo ícone na barra do sistema e rode no terminal:
+
+```bash
+claude plugin uninstall claudenete-linux@claudenete
+rm -rf ~/.local/share/Claudenete ~/.config/Claudenete
+rm -f ~/.config/autostart/claudenete.desktop ~/.local/share/applications/claudenete.desktop ~/.local/share/icons/hicolor/256x256/apps/claudenete.png
+```
 
 ## Para quem programa
 
 | Pasta | O que tem |
 |---|---|
-| `app/` | O app, em C# com WPF |
-| `plugin/` | O plugin: hooks, comando de abrir e instalador |
+| `app/` | O app do Windows, em C# com WPF |
+| `linux/` | O app do Linux, em C# com Avalonia. Usa parte do código de `app/` |
+| `plugin/` | Os plugins, um para cada sistema: hooks, comando de abrir e instalador |
 | `personagem/busto/` | A personagem em 3D, feita inteira por script no Blender |
 | `sons/` | Os sons, também feitos por script |
 | `testes/` | Os testes, cada um com `dotnet run testes/<nome>.cs` |
@@ -120,6 +161,8 @@ Para compilar, você precisa do .NET 10 SDK, do Blender 5.3 e do Python 3.11 ou 
 python personagem/busto/gerar.py
 dotnet build app -c Release
 ```
+
+Para o Linux, a segunda linha é `dotnet build linux -c Release`, e dá para compilar de qualquer sistema.
 
 O primeiro comando gera as animações e leva alguns minutos. Se o Blender não estiver na pasta padrão, aponte para ele com a variável `BLENDER_EXE`. Os comentários dos scripts citam desenhos de `docs/referencias/` e `personagem/expressoes/`, que não estão aqui e não são necessários para compilar.
 

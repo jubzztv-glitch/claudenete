@@ -1,0 +1,26 @@
+<UserControl x:Class="Claudenete.Lista"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="300" FontSize="14" Foreground="White">
+    <Border Classes="quadro">
+        <StackPanel>
+            <StackPanel x:Name="Onde">
+                <TextBlock Classes="titulo" Text="Abrir em" />
+                <UniformGrid x:Name="Destinos" Rows="1" />
+            </StackPanel>
+            <TextBlock Classes="titulo" Text="Projetos" Margin="4,12,0,6" />
+            <ScrollViewer x:Name="Rolagem" MaxHeight="262" AllowAutoHide="False">
+                <StackPanel x:Name="Projetos" />
+            </ScrollViewer>
+            <TextBlock x:Name="Recado" Margin="4,0,4,4" TextWrapping="Wrap" IsVisible="False" />
+            <!-- Fora da rolagem, para nunca sumir embaixo de uma lista comprida. -->
+            <Button x:Name="Outra" Classes="linha" Margin="3,9,3,3" Click="PedirOutra"
+                    ToolTip.Tip="Escolher uma pasta em que você ainda não usou o Claude" AutomationProperties.Name="Outra pasta">
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                    <Path Classes="icone" Data="M12,6 L12,18 M6,12 L18,12" Stroke="#4DB8FF" Height="19" Width="19" Stretch="None" Margin="-4,-3,0,0" />
+                    <TextBlock Text="Outra pasta..." />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+    </Border>
+</UserControl>

@@ -6,8 +6,9 @@ namespace Claudenete;
 /// <summary>O que ela lembra entre uma abertura e outra. Posição em pixels da tela.</summary>
 public class Config
 {
+    /// <summary>No Linux, ~/.config/Claudenete. DoNotVerify: sem ele o caminho vem vazio quando a pasta ainda não existe.</summary>
     public static readonly string Pasta = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Claudenete");
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify), "Claudenete");
     static readonly string Arquivo = Path.Combine(Pasta, "config.json");
 
     public int? X { get; set; }

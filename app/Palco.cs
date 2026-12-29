@@ -1,7 +1,12 @@
 using System.Diagnostics;
 using System.IO;
+#if LINUX
+using Avalonia.Threading;
+using ImageSource = Avalonia.Media.IImage;
+#else
 using System.Windows.Media;
 using System.Windows.Threading;
+#endif
 
 namespace Claudenete;
 
@@ -31,6 +36,9 @@ public sealed class Palco : IDisposable
 
     /// <summary>A mão dela encostou na tela: é a hora do som.</summary>
     public event Action? Bateu;
+
+    /// <summary>Há um quadro novo na Tela. O WPF percebe sozinho; o Avalonia, do Linux, precisa ser avisado.</summary>
+    public event Action? Desenhou;
 
     /// <summary>Para medir o peso: quantos quadros já desenhou e quanto levou o mais demorado.</summary>
     public int Quadros { get; set; }
@@ -62,6 +70,7 @@ public sealed class Palco : IDisposable
         var boca = fala.Passar(Voz?.Invoke() ?? 0);
         var cena = atuacao.Passar(DateTime.UtcNow, boca is not null);
         Agora = $"{cena.Sequencia} {busto.Desenhar(cena, boca)}";
+        Desenhou?.Invoke();
         if (atuacao.Bateu) Bateu?.Invoke();
         Quadros++;
         if (Stopwatch.GetElapsedTime(inicio) is var levou && levou > Demora) Demora = levou;

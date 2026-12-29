@@ -2,9 +2,15 @@ using System.IO;
 using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+#if LINUX
+using Avalonia;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+#else
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+#endif
 
 namespace Claudenete;
 
@@ -40,8 +46,22 @@ public sealed class Busto : IDisposable
         tapado = new byte[LarguraRosto * AlturaRosto * 4];
         cara = new short[(AlturaRosto + 2 * Folga) * Fatias * LarguraDaCara * 4];
         linhaDaCara = new short[LarguraRosto * 4];
+#if LINUX
+        Tela = new WriteableBitmap(new PixelSize(medidas.largura, medidas.altura), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
+    }
+
+    void Mostrar()
+    {
+        using var tela = Tela.Lock();
+        for (var y = 0; y < medidas.altura; y++)
+            Marshal.Copy(quadro, y * medidas.largura * 4, tela.Address + y * tela.RowBytes, medidas.largura * 4);
+    }
+#else
         Tela = new WriteableBitmap(medidas.largura, medidas.altura, 96, 96, PixelFormats.Pbgra32, null);
     }
+
+    void Mostrar() => Tela.WritePixels(new Int32Rect(0, 0, medidas.largura, medidas.altura), quadro, medidas.largura * 4, 0);
+#endif
 
     int LarguraRosto => medidas.rosto[2] - medidas.rosto[0];
     int AlturaRosto => medidas.rosto[3] - medidas.rosto[1];
@@ -62,7 +82,7 @@ public sealed class Busto : IDisposable
         if (boca is { } qual && (inteira || bocaPronta != boca)) Boca(qual).CopyTo(cara.AsSpan(InicioDaBoca));
         (caraPronta, bocaPronta) = (nome, boca);
         Encaixar(ficha.sobe[k], ficha.anda[k]);
-        Tela.WritePixels(new Int32Rect(0, 0, medidas.largura, medidas.altura), quadro, medidas.largura * 4, 0);
+        Mostrar();
         return boca is null ? nome : $"{nome} fala_{boca}";
     }
 

@@ -1,6 +1,6 @@
 {
   "name": "claudenete",
-  "description": "A Claudenete, um rosto para o Claude Code no Windows.",
+  "description": "A Claudenete, um rosto para o Claude Code no Windows e no Linux.",
   "owner": {
     "name": "Jubs"
   },
@@ -13,6 +13,15 @@
         "url": "https://github.com/jubzztv-glitch/claudenete/releases/download/v1.3.0/plugin-fa5070200d33.zip"
       },
       "description": "Dá um rosto ao Claude Code: ela mostra o que o Claude está fazendo e avisa quando ele termina. Só para Windows."
+    },
+    {
+      "name": "claudenete-linux",
+      "source": {
+        "source": "archive",
+        "sha256": "71e2da7556b37c1a95db4d6c5bec35174adecd70db95b38030cb8d65975a38dd",
+        "url": "https://github.com/jubzztv-glitch/claudenete/releases/download/linux-v1.3.0/plugin-linux-71e2da7556b3.zip"
+      },
+      "description": "A Claudenete para Linux: ela mostra o que o Claude está fazendo e avisa quando ele termina."
     }
   ]
 }

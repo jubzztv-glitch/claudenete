@@ -7,6 +7,9 @@ namespace Claudenete;
 public record Projeto(string Pasta, DateTime Quando)
 {
     static readonly string Casa = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    static readonly char Barra = Path.DirectorySeparatorChar;
+    /// <summary>No Linux, maiúscula e minúscula são pastas diferentes.</summary>
+    static readonly StringComparer Igual = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 
     /// <summary>Onde o Claude Code guarda as coisas dele.</summary>
     public static string PastaDoClaude =>
@@ -18,13 +21,13 @@ public record Projeto(string Pasta, DateTime Quando)
     /// e o começo de cada conversa diz onde ela foi aberta (cwd).</summary>
     public static List<Projeto> Listar(string raiz, IEnumerable<string> fora)
     {
-        var pular = fora.Select(f => f.TrimEnd('\\') + "\\").ToArray();
-        var achados = new Dictionary<string, Projeto>(StringComparer.OrdinalIgnoreCase);
+        var pular = fora.Select(f => f.TrimEnd(Barra) + Barra).ToArray();
+        var achados = new Dictionary<string, Projeto>(Igual);
         try
         {
             foreach (var guardada in new DirectoryInfo(raiz).EnumerateDirectories())
             {
-                if (Ler(guardada) is not { } projeto || pular.Any(p => (projeto.Pasta + "\\").StartsWith(p, StringComparison.OrdinalIgnoreCase))) continue;
+                if (Ler(guardada) is not { } projeto || pular.Any(p => (projeto.Pasta + Barra).StartsWith(p, StringComparison.OrdinalIgnoreCase))) continue;
                 if (!Directory.Exists(projeto.Pasta)) continue;
                 if (!achados.TryGetValue(projeto.Pasta, out var outro) || outro.Quando < projeto.Quando) achados[projeto.Pasta] = projeto;
             }
@@ -37,7 +40,7 @@ public record Projeto(string Pasta, DateTime Quando)
     public static List<Projeto> Listar()
     {
         var todos = Listar(Path.Combine(PastaDoClaude, "projects"),
-            [Path.GetTempPath(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), PastaDoClaude]);
+            [Path.GetTempPath(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), PastaDoClaude]);
         todos.RemoveAll(p => p.Pasta.Equals(Casa, StringComparison.OrdinalIgnoreCase));
         return todos;
     }
@@ -45,7 +48,7 @@ public record Projeto(string Pasta, DateTime Quando)
     /// <summary>Soma as que ela lembra: a recém-aberta ainda não tem conversa, e o Claude Code apaga as conversas antigas.</summary>
     public static List<Projeto> Juntar(IEnumerable<Projeto> doClaude, IEnumerable<KeyValuePair<string, DateTime>> lembradas) =>
         [.. doClaude.Concat(lembradas.Select(l => new Projeto(l.Key, l.Value)))
-            .GroupBy(p => p.Pasta, StringComparer.OrdinalIgnoreCase)
+            .GroupBy(p => p.Pasta, Igual)
             .Select(g => g.MaxBy(p => p.Quando)!)
             .Where(p => Directory.Exists(p.Pasta))
             .OrderByDescending(p => p.Quando)];
@@ -82,6 +85,7 @@ public record Projeto(string Pasta, DateTime Quando)
     /// <summary>Só aceita pasta deste computador: uma de rede desligada travaria a lista.</summary>
     public static string? Arrumar(string pasta)
     {
+        if (!OperatingSystem.IsWindows()) return pasta.StartsWith('/') && pasta.TrimEnd('/') is { Length: > 0 } inteira ? inteira : null;
         pasta = pasta.Replace('/', '\\').TrimEnd('\\');
         return pasta.Length > 3 && char.IsAsciiLetter(pasta[0]) && pasta[1] == ':' && pasta[2] == '\\'
             ? char.ToUpperInvariant(pasta[0]) + pasta[1..] : null;

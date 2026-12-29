@@ -1,0 +1,117 @@
+<Application x:Class="Claudenete.App"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             RequestedThemeVariant="Dark">
+    <Application.Styles>
+        <FluentTheme />
+        <Style Selector="TextBlock.titulo">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="#B9D3D6" />
+            <Setter Property="Margin" Value="4,0,0,6" />
+        </Style>
+        <Style Selector="Border.quadro">
+            <Setter Property="CornerRadius" Value="18" />
+            <Setter Property="Padding" Value="13" />
+            <Setter Property="Background" Value="#F2123A40" />
+            <Setter Property="BorderBrush" Value="#4DB8FF" />
+            <Setter Property="BorderThickness" Value="1.5" />
+        </Style>
+
+        <!-- As opções dos menus: vale para RadioButton e CheckBox. -->
+        <Style Selector=":is(ToggleButton).opcao">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Margin" Value="3" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Fundo" CornerRadius="10" Background="#1F5159" Padding="0,7">
+                        <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                                          FontWeight="{TemplateBinding FontWeight}" HorizontalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector=":is(ToggleButton).opcao:pointerover /template/ Border#Fundo">
+            <Setter Property="Background" Value="#2C6A73" />
+        </Style>
+        <Style Selector=":is(ToggleButton).opcao:checked">
+            <Setter Property="Foreground" Value="#1B1210" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector=":is(ToggleButton).opcao:checked /template/ Border#Fundo">
+            <Setter Property="Background" Value="#E8703A" />
+        </Style>
+
+        <Style Selector="Button.linha">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Margin" Value="3" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Fundo" CornerRadius="10" Background="#1F5159" Padding="11,7">
+                        <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.linha:pointerover /template/ Border#Fundo">
+            <Setter Property="Background" Value="#2C6A73" />
+        </Style>
+        <Style Selector="Button.linha:pressed /template/ Border#Fundo">
+            <Setter Property="Background" Value="#E8703A" />
+        </Style>
+
+        <Style Selector="ScrollBar:vertical">
+            <Setter Property="Width" Value="11" />
+            <Setter Property="MinWidth" Value="11" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="ScrollBar">
+                    <Track x:Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True" Minimum="{TemplateBinding Minimum}"
+                           Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value, Mode=TwoWay}" ViewportSize="{TemplateBinding ViewportSize}">
+                        <Thumb Focusable="False" MinHeight="24">
+                            <Thumb.Template>
+                                <ControlTemplate TargetType="Thumb">
+                                    <Border Background="#01000000">
+                                        <Border Width="7" CornerRadius="3.5" Background="#8FC3CB" />
+                                    </Border>
+                                </ControlTemplate>
+                            </Thumb.Template>
+                        </Thumb>
+                    </Track>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+
+        <!-- Os botões redondos embaixo dela. O desenho de cada um é um Path numa grade de 24. -->
+        <Style Selector="Button.redondo">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Margin" Value="2,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Fundo" CornerRadius="17" Background="#01000000">
+                        <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.redondo:pointerover /template/ Border#Fundo">
+            <Setter Property="Background" Value="#E8703A" />
+        </Style>
+        <Style Selector="Path.icone">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Stroke" Value="White" />
+            <Setter Property="StrokeThickness" Value="1.8" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+        </Style>
+    </Application.Styles>
+</Application>

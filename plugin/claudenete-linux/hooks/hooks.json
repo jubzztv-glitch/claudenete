@@ -1,0 +1,141 @@
+{
+  "description": "Conta ao app Claudenete o que o Claude está fazendo. Com o app fechado, termina em silêncio.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "async": true,
+            "timeout": 5,
+            "command": "a=\"${XDG_CONFIG_HOME:-$HOME/.config}/Claudenete/abrir\"; if [ -x \"$a\" ] && [ -n \"$DISPLAY$WAYLAND_DISPLAY\" ] && ! curl -s -o /dev/null --noproxy '*' --connect-timeout 1 -m 2 -H X-Claudenete:1 http://127.0.0.1:48217/estado; then (setsid \"$(readlink -f \"$a\")\" --discreta </dev/null >/dev/null 2>&1 &); fi >/dev/null 2>&1; true"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s -o /dev/null --noproxy '*' --connect-timeout 1 -m 2 -H X-Claudenete:1 --data-binary @- http://127.0.0.1:48217/evento >/dev/null 2>&1 || true",
+            "async": true,
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "cat \"${XDG_CONFIG_HOME:-$HOME/.config}/Claudenete/jeito.json\" 2>/dev/null || true",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s -o /dev/null --noproxy '*' --connect-timeout 1 -m 2 -H X-Claudenete:1 --data-binary @- http://127.0.0.1:48217/evento >/dev/null 2>&1 || true",
+            "async": true,
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s -o /dev/null --noproxy '*' --connect-timeout 1 -m 2 -H X-Claudenete:1 --data-binary @- http://127.0.0.1:48217/evento >/dev/null 2>&1 || true",
+            "async": true,
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s -o /dev/null --noproxy '*' --connect-timeout 1 -m 2 -H X-Claudenete:1 --data-binary @- http://127.0.0.1:48217/evento >/dev/null 2>&1 || true",
+            "async": true,
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s -o /dev/null --noproxy '*' --connect-timeout 1 -m 2 -H X-Claudenete:1 --data-binary @- http://127.0.0.1:48217/evento >/dev/null 2>&1 || true",
+            "async": true,
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s -o /dev/null --noproxy '*' --connect-timeout 1 -m 2 -H X-Claudenete:1 --data-binary @- http://127.0.0.1:48217/evento >/dev/null 2>&1 || true",
+            "async": true,
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s -o /dev/null --noproxy '*' --connect-timeout 1 -m 2 -H X-Claudenete:1 --data-binary @- http://127.0.0.1:48217/evento >/dev/null 2>&1 || true",
+            "async": true,
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s -o /dev/null --noproxy '*' --connect-timeout 1 -m 2 -H X-Claudenete:1 --data-binary @- http://127.0.0.1:48217/evento >/dev/null 2>&1 || true",
+            "async": true,
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=$(cat); (printf %s \"$d\" | curl -s -o /dev/null --noproxy '*' --connect-timeout 1 -m 2 -H X-Claudenete:1 --data-binary @- http://127.0.0.1:48217/evento >/dev/null 2>&1 &) || true",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=$(cat); (printf %s \"$d\" | curl -s -o /dev/null --noproxy '*' --connect-timeout 1 -m 2 -H X-Claudenete:1 --data-binary @- http://127.0.0.1:48217/evento >/dev/null 2>&1 &) || true",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

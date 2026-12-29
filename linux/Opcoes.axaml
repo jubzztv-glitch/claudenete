@@ -1,0 +1,36 @@
+<UserControl x:Class="Claudenete.Opcoes"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="300" FontSize="14" Foreground="White">
+    <Border Classes="quadro">
+        <StackPanel>
+            <TextBlock Classes="titulo" Text="Personalidade" />
+            <UniformGrid x:Name="Personalidades" Columns="3" />
+            <TextBlock Classes="titulo" Text="Som do aviso" Margin="4,12,0,6" />
+            <UniformGrid x:Name="Sons" Columns="3" />
+            <DockPanel Margin="0,12,4,2">
+                <TextBlock Classes="titulo" Text="Volume do aviso" DockPanel.Dock="Left" />
+                <TextBlock x:Name="Quanto" Classes="titulo" HorizontalAlignment="Right" />
+            </DockPanel>
+            <Slider x:Name="Volume" Maximum="100" LargeChange="10" Margin="4,-10,4,-10" Cursor="Hand" Focusable="False"
+                    AutomationProperties.Name="Volume do aviso">
+                <Slider.Resources>
+                    <SolidColorBrush x:Key="SliderTrackValueFill" Color="#E8703A" />
+                    <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#E8703A" />
+                    <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="#E8703A" />
+                    <SolidColorBrush x:Key="SliderTrackFill" Color="#1F5159" />
+                    <SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="#1F5159" />
+                    <SolidColorBrush x:Key="SliderTrackFillPressed" Color="#1F5159" />
+                    <SolidColorBrush x:Key="SliderThumbBackground" Color="White" />
+                    <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="White" />
+                    <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="White" />
+                </Slider.Resources>
+            </Slider>
+            <TextBlock Classes="titulo" Text="Abrir junto com" Margin="4,12,0,6" />
+            <UniformGrid Columns="2">
+                <CheckBox x:Name="ComSistema" Classes="opcao" Content="Ubuntu" AutomationProperties.Name="Abrir junto com o sistema" />
+                <CheckBox x:Name="ComClaude" Classes="opcao" Content="Claude" AutomationProperties.Name="Abrir junto com o Claude" />
+            </UniformGrid>
+        </StackPanel>
+    </Border>
+</UserControl>

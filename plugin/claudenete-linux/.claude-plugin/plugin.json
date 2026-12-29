@@ -1,0 +1,9 @@
+{
+  "name": "claudenete-linux",
+  "description": "Dá um rosto ao Claude Code no Linux: ela mostra o que o Claude está fazendo e avisa quando ele termina.",
+  "author": {
+    "name": "Jubs"
+  },
+  "homepage": "https://github.com/jubzztv-glitch/claudenete",
+  "license": "MIT"
+}

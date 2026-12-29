@@ -1,0 +1,85 @@
+<Window x:Class="Claudenete.Personagem"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:eu="clr-namespace:Claudenete"
+        Title="Claudenete" Icon="avares://Claudenete/claudenete.png"
+        SystemDecorations="None" CanResize="False" TransparencyLevelHint="Transparent" Background="Transparent"
+        Topmost="True" ShowActivated="False" WindowStartupLocation="Manual">
+    <!-- O fundo quase invisível faz o mouse contar como "em cima" também nos vãos em volta dela. -->
+    <Grid Background="#01000000">
+        <Image x:Name="Cara" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
+        <Grid x:Name="Moldura" Opacity="0" IsHitTestVisible="False">
+            <Grid.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.15" /></Transitions></Grid.Transitions>
+            <Border CornerRadius="18" BorderThickness="3" BorderBrush="#4DB8FF" />
+        </Grid>
+        <Border x:Name="Botoes" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,14"
+                Padding="4" CornerRadius="21" Background="#E0123A40" Opacity="0" IsHitTestVisible="False">
+            <Border.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.15" /></Transitions></Border.Transitions>
+            <StackPanel Orientation="Horizontal">
+                <Button x:Name="BotaoSilenciar" Classes="redondo" Click="Silenciar">
+                    <Viewbox Width="18" Height="18"><Path x:Name="Falante" Classes="icone" /></Viewbox>
+                </Button>
+                <Button Classes="redondo" Click="AlternarProjetos" ToolTip.Tip="Abrir um projeto" AutomationProperties.Name="Abrir um projeto">
+                    <Viewbox Width="18" Height="18"><Path Classes="icone" Data="M3,18.5 L3,5.5 L9,5.5 L11,8 L21,8 L21,18.5 Z" /></Viewbox>
+                </Button>
+                <Button Classes="redondo" Click="AlternarOpcoes" ToolTip.Tip="Opções" AutomationProperties.Name="Opções">
+                    <Viewbox Width="18" Height="18"><Path Classes="icone" StrokeThickness="3.4" Data="M5,12 L5.01,12 M12,12 L12.01,12 M19,12 L19.01,12" /></Viewbox>
+                </Button>
+                <Button Classes="redondo" Click="Minimizar" ToolTip.Tip="Minimizar" AutomationProperties.Name="Minimizar">
+                    <Viewbox Width="18" Height="18"><Path Classes="icone" Data="M5,12 L19,12" /></Viewbox>
+                </Button>
+                <Button Classes="redondo" Click="Esconder" ToolTip.Tip="Fechar (fica na bandeja)" AutomationProperties.Name="Fechar">
+                    <Viewbox Width="18" Height="18"><Path Classes="icone" Data="M6,6 L18,18 M18,6 L6,18" /></Viewbox>
+                </Button>
+            </StackPanel>
+        </Border>
+        <!-- Nas medidas do desenho dela (1024x976), para ficar ao lado da cabeça em qualquer tamanho. -->
+        <Viewbox>
+            <Canvas Width="1024" Height="976">
+                <Button x:Name="Pensamento" Canvas.Left="756" Canvas.Top="26" Width="224" Height="220" IsVisible="False"
+                        Cursor="Hand" Focusable="False" Click="AlternarPainel" ToolTip.Tip="Ver as conversas do Claude">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Canvas Background="Transparent">
+                                <Ellipse Canvas.Left="4" Canvas.Top="186" Width="24" Height="24" Fill="#FFFDF8" Stroke="#123A40" StrokeThickness="7" />
+                                <Ellipse Canvas.Left="28" Canvas.Top="142" Width="40" Height="40" Fill="#FFFDF8" Stroke="#123A40" StrokeThickness="7" />
+                                <ContentPresenter Content="{TemplateBinding Content}" />
+                            </Canvas>
+                        </ControlTemplate>
+                    </Button.Template>
+                    <Canvas>
+                        <Border Canvas.Left="18" Canvas.Top="22" Width="180" Height="114" CornerRadius="57"
+                                Background="#FFFDF8" BorderBrush="#123A40" BorderThickness="7">
+                            <Grid>
+                                <StackPanel x:Name="Pontos" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Ellipse Width="24" Height="24" Margin="6" Fill="#123A40" />
+                                    <Ellipse Width="24" Height="24" Margin="6" Fill="#123A40" />
+                                    <Ellipse Width="24" Height="24" Margin="6" Fill="#123A40" />
+                                </StackPanel>
+                                <TextBlock x:Name="Pergunta" Text="?" FontSize="78" FontWeight="Bold" Foreground="#C4501B"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-8,0,0" />
+                            </Grid>
+                        </Border>
+                        <Border x:Name="Conta" Canvas.Left="150" Canvas.Top="0" MinWidth="70" Height="70" CornerRadius="35" Padding="12,0"
+                                Background="#E8703A" BorderBrush="#123A40" BorderThickness="6">
+                            <TextBlock x:Name="Quantas" FontSize="42" FontWeight="Bold" Foreground="#1B1210"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </Canvas>
+                </Button>
+            </Canvas>
+        </Viewbox>
+        <Popup x:Name="JanelinhaPainel" PlacementTarget="{Binding #Pensamento}" Placement="Right" HorizontalOffset="6" Topmost="True"
+               WindowManagerAddShadowHint="False">
+            <eu:Painel x:Name="Conversas" />
+        </Popup>
+        <Popup x:Name="Janelinha" PlacementTarget="{Binding #Botoes}" Placement="Top" VerticalOffset="-8" Topmost="True"
+               WindowManagerAddShadowHint="False">
+            <eu:Opcoes x:Name="Opcoes" />
+        </Popup>
+        <Popup x:Name="JanelinhaProjetos" PlacementTarget="{Binding #Botoes}" Placement="Top" VerticalOffset="-8" Topmost="True"
+               WindowManagerAddShadowHint="False">
+            <eu:Lista x:Name="Projetos" />
+        </Popup>
+    </Grid>
+</Window>

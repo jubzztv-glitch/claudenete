@@ -1,6 +1,6 @@
 {
   "name": "claudenete",
-  "description": "A Claudenete, um rosto para o Claude Code no Windows.",
+  "description": "A Claudenete, um rosto para o Claude Code no Windows e no Linux.",
   "owner": {
     "name": "Jubs"
   },
@@ -9,6 +9,11 @@
       "name": "claudenete",
       "source": "./plugin/claudenete",
       "description": "Dá um rosto ao Claude Code: ela mostra o que o Claude está fazendo e avisa quando ele termina. Só para Windows."
+    },
+    {
+      "name": "claudenete-linux",
+      "source": "./plugin/claudenete-linux",
+      "description": "A Claudenete para Linux: ela mostra o que o Claude está fazendo e avisa quando ele termina."
     }
   ]
 }

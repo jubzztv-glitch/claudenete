@@ -36,8 +36,14 @@ public partial record Sessao(string Id, int Processo, string Pasta, string Progr
 
     static bool Vive(int processo)
     {
+#if LINUX
+        // O nome do processo pode ser o da versão (2.1.330); a linha de comando diz quem ele é.
+        try { return File.ReadAllText($"/proc/{processo}/cmdline").Contains("claude", StringComparison.OrdinalIgnoreCase); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+#else
         try { using var p = Process.GetProcessById(processo); return p.ProcessName is "claude" or "node" or "bun"; }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return false; }
+#endif
     }
 
     static Sessao? LerUma(string arquivo)
@@ -54,6 +60,7 @@ public partial record Sessao(string Id, int Processo, string Pasta, string Progr
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return null; }
     }
 
+#if !LINUX
     /// <summary>Traz para a frente a janela onde a conversa está. Falso se não achou nenhuma.</summary>
     public static bool Mostrar(Sessao? sessao, string pasta)
     {
@@ -119,4 +126,5 @@ public partial record Sessao(string Id, int Processo, string Pasta, string Progr
     [LibraryImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static partial bool IsIconic(nint janela);
     [LibraryImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static partial bool ShowWindow(nint janela, int como);
     [LibraryImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static partial bool SetForegroundWindow(nint janela);
+#endif
 }
