@@ -12,6 +12,8 @@ O Claude Code trabalha sozinho por minutos, e a gente vai fazer outra coisa: jog
 
 A Claudenete resolve isso com uma pessoa em vez de uma notificação. Uma olhada no segundo monitor já conta como está o trabalho.
 
+![Vídeo: três tarefas do Claude rodando, a Claudenete avisa que uma terminou, o balãozinho mostra como está cada conversa e um projeto é aberto no terminal por ela](demo.webp)
+
 ## Para que serve
 
 - **Ver o que o Claude está fazendo:** ela recebe o pedido, digita no notebook enquanto ele trabalha, estranha quando ele espera você, comemora quando termina e fica triste quando dá erro.
