@@ -22,7 +22,7 @@ A Claudenete resolve isso com uma pessoa em vez de uma notificação. Uma olhada
 - **Jogar em paz:** com um jogo em tela cheia, ela se silencia sozinha e só avisa quando o Claude termina ou para por causa de um erro. Dá para silenciar na mão também.
 - **Abrir seus projetos:** ela lista as pastas em que você já usou o Claude Code. Clique numa e escolha onde abrir: VS Code, IntelliJ, terminal ou app do Claude. Só aparecem os que você tem. Para começar numa pasta nova, use **Outra pasta...**.
 - **Escolher o jeito dela:** padrão, fofinha ou putassa (boca suja, para adultos). As duas últimas também mudam como o Claude fala no chat.
-- **Fazer companhia:** ela pisca, toma café, mexe no celular, boceja, cochila e fica tonta se você a chacoalhar. Na chamada de voz, a boca acompanha a fala do Claude.
+- **Fazer companhia:** ela pisca, toma café, mexe no celular, boceja, cochila e fica tonta se você a chacoalhar. No Windows, a boca também acompanha a fala do Claude na chamada de voz.
 
 ![O balãozinho com três conversas em andamento, a lista de conversas, a lista de projetos e a escolha do programa para abrir um deles](conversas.png)
 
@@ -88,7 +88,7 @@ Você precisa de um **Linux de 64 bits (x86_64)** com área de trabalho e do **C
 
 O que muda em relação ao Windows:
 
-- A boca não acompanha a chamada de voz.
+- Ela ainda não percebe a chamada de voz, então a boca não acompanha a fala do Claude.
 - No Wayland, padrão nos Ubuntu mais novos, ela pode aparecer em outro lugar da tela, se comportar diferente ao arrastar e não conseguir ir até a janela de alguns programas nem perceber um jogo.
 
 ### Se a instalação parar
@@ -114,7 +114,7 @@ Rode a mesma linha da instalação. Se ela estiver aberta e houver versão nova,
 | Mudar de tamanho | Roda do mouse, ou puxe a moldura azul |
 | Trocar personalidade, som e volume | Menu de 3 pontinhos |
 | Escolher se ela abre sozinha e se silencia em jogo | Menu de 3 pontinhos |
-| Silenciar, esconder ou sair | Ícone na bandeja do Windows, botão direito |
+| Silenciar, esconder ou sair | Ícone na bandeja do sistema, botão direito |
 | Deixá-la tonta | Segure e chacoalhe |
 
 Para usar o Claude **no IntelliJ**, instale nele o [plugin oficial do Claude Code](https://plugins.jetbrains.com/plugin/27310-claude-code-beta-). Com o projeto aberto, `Ctrl+Esc` começa a conversa, e a Claudenete a acompanha como as outras. O plugin usa o Claude Code instalado no computador.
@@ -128,7 +128,7 @@ Fechar a janela só a esconde na bandeja. No Linux, a bandeja é a barra do sist
 - A lista de projetos vem do histórico que o próprio Claude Code guarda no seu computador (`~/.claude/projects`). Dali ela lê de qual pasta é cada conversa, e lembra as pastas para elas não sumirem quando o Claude Code apaga conversas antigas. Enquanto o Claude trabalha, ela também lê o fim da conversa em andamento, só para saber se você o interrompeu; o texto não é guardado. O título e a janela de cada uma vêm do registro de sessões abertas, na mesma pasta do Claude Code.
 - A internet só é usada para baixar o plugin e o app, daqui do GitHub.
 - Para saber se há um jogo em tela cheia, ele olha só o tamanho da janela da frente e o nome do programa. Não toca no jogo.
-- Na chamada de voz, ele lê o volume do som do Claude para mexer a boca. Não grava áudio.
+- No Windows, durante a chamada de voz, ele lê o volume do som do Claude para mexer a boca. Não grava áudio.
 - As personalidades fofinha e putassa acrescentam uma instrução curta a cada mensagem, o que gasta um pouco do seu limite. A padrão não gasta nada.
 
 ## Como remover
@@ -156,7 +156,7 @@ rm -f ~/.local/bin/claudenete ~/.config/autostart/claudenete.desktop ~/.local/sh
 | `plugin/` | Os plugins, um para cada sistema: hooks, comando de abrir e instalador |
 | `personagem/busto/` | A personagem em 3D, feita inteira por script no Blender |
 | `sons/` | Os sons, também feitos por script |
-| `testes/` | Os testes, cada um com `dotnet run testes/<nome>.cs` |
+| `testes/` | Os testes. Os `.cs` rodam com `dotnet run testes/<nome>.cs`; o `linux.sh` instala e usa a versão do Linux |
 
 Para compilar, você precisa do .NET 10 SDK, do Blender 5.3 e do Python 3.11 ou mais novo com `numpy` e `pillow`:
 
