@@ -18,8 +18,8 @@
       "name": "claudenete-linux",
       "source": {
         "source": "archive",
-        "sha256": "ff08005f0edbff6d1e5ba944c5eba19a6c6b4bedce090bd988e4c347292c35a5",
-        "url": "https://github.com/jubzztv-glitch/claudenete/releases/download/linux-v1.4.0/plugin-linux-ff08005f0edb.zip"
+        "sha256": "ee576338a227ec05f027b96d99a59aa400fe9af60fa654eea5ba3f57cb8b79df",
+        "url": "https://github.com/jubzztv-glitch/claudenete/releases/download/linux-v1.4.1/plugin-linux-ee576338a227.zip"
       },
       "description": "A Claudenete para Linux: ela mostra o que o Claude está fazendo e avisa quando ele termina."
     }

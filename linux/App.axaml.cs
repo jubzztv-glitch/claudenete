@@ -61,7 +61,7 @@ public partial class App : Application
         humor.Mudou += personagem.Mostrar;
         humor.Avisar += Avisar;
         var relogio = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
-        relogio.Tick += (_, _) => { Calar(); humor.Passar(DateTime.UtcNow); _ = Interrupcao.Conferir(humor); Ocupar(); };
+        relogio.Tick += (_, _) => { Calar(); humor.Passar(DateTime.UtcNow); _ = Interrupcao.Conferir(humor); Ocupar(); Janelas.Firmar(personagem); Janelas.Firmar(balao); };
         relogio.Start();
 
         vida.Exit += (_, _) => { Personalidade.Recolher(); escuta?.Dispose(); };

@@ -74,13 +74,25 @@ xprop -id "$(janela)" _NET_WM_STATE | grep -q ABOVE; caso "fica por cima das out
 (antesx=$JX antesy=$JY; xdotool mousemove $((JX + 100)) $((JY + 120)) mousedown 1; for i in $(seq 1 20); do xdotool mousemove $((JX + 100 - i * 15)) $((JY + 120 - i * 8)); sleep 0.02; done; xdotool mouseup 1)
 sleep 1; antes="$JX $JY"; set -- $antes; medir; [ $(($1 - JX)) = 300 ] && [ $(($2 - JY)) = 160 ]; caso "arrasta certinho" $? "de $antes para $JX $JY"
 grep -q "\"X\":$JX,\"Y\":$JY" "$conf/config.json"; caso "lembra onde ficou" $? "$(cat "$conf/config.json")"
+xterm -T fundo -geometry 200x62+0+0 -e sleep 900 2>/dev/null & fundo=$!; sleep 2
+lugar() { xprop -root _NET_CLIENT_LIST_STACKING | grep -oE '0x[0-9a-f]+' | grep -nxF "$(printf '0x%x' "$1")" | cut -d: -f1; } # quanto maior, mais na frente
+por_cima() { # clica no programa que está embaixo dela e vê quem ficou na frente
+    local dela baixo; baixo=$(xdotool search --onlyvisible --name '^fundo$' | tail -n1); sleep 1; clica 60 400; sleep 0.5; dela=$(lugar "$(janela)"); foto "por-cima-$1"
+    [ "$(xdotool getactivewindow)" = "$baixo" ] && [ "${dela:-0}" -gt "$(lugar "$baixo")" ]; caso "clique no programa de baixo não a cobre: $2" $? "ela em ${dela:-?}, ele em $(lugar "$baixo"), $(xprop -id "$(janela)" _NET_WM_STATE)"
+}
+por_cima 1 "recém-aberta"
+botao() { medir; xdotool mousemove $((JX + JWIDTH / 2)) $((JY + JHEIGHT / 2)); sleep 0.6; clica $((JX + JWIDTH / 2 + ($1 - 3) * 38)) $((JY + JHEIGHT - 35)); }
+ela=$(janela); botao 4; xprop -id "$ela" _NET_WM_STATE | grep -q HIDDEN; caso "minimiza" $?; claudenete; sleep 1.5; por_cima 2 "depois de minimizar"
+botao 5; [ -z "$(janela)" ]; caso "esconde" $?; claudenete; sleep 1.5; por_cima 3 "depois de esconder"
+manda PermissionRequest '' s7; sleep 1.5; balao=$(xdotool search --onlyvisible --name '^Aviso da Claudenete$' | head -n1); jeito=$(xprop -id "$balao" _NET_WM_STATE 2>&1); foto por-cima-4
+grep -q ABOVE <<<"$jeito" && grep -q SKIP_TASKBAR <<<"$jeito"; caso "o balão de aviso também fica por cima, e fora da barra" $? "$jeito"
+manda SessionEnd '' s7; kill $fundo; sleep 1; medir
 xdotool mousemove $((JX + 100)) $((JY + 120)) mousedown 1; for i in 1 2 3 4 5 6 7 8; do xdotool mousemove_relative -- $(((i % 2 * 2 - 1) * 90)) 0; sleep 0.06; done; xdotool mouseup 1
 espera tonta; caso "fica tonta no chacoalho" $? "$(estado)"; foto 5-tonta; sleep 4; medir
 xdotool mousemove $((JX + 150)) $((JY + 150)) click 4 click 4 click 4; sleep 1; largura=$JWIDTH; medir; [ "$JWIDTH" -gt $((largura + 40)) ]; caso "cresce na roda do mouse" $? "$largura para $JWIDTH"
 xdotool mousemove $((JX + 3)) $((JY + 3)); sleep 0.5; xdotool mousedown 1; for i in $(seq 1 10); do xdotool mousemove_relative 5 5; sleep 0.03; done; xdotool mouseup 1; sleep 1
 largura=$JWIDTH direita=$((JX + JWIDTH)); medir; [ "$JWIDTH" -lt $((largura - 30)) ] && [ $((JX + JWIDTH - direita)) -ge -2 ] && [ $((JX + JWIDTH - direita)) -le 2 ]; caso "encolhe pela moldura, com o outro lado parado" $? "$largura para $JWIDTH, direita $direita para $((JX + JWIDTH))"
 
-botao() { medir; xdotool mousemove $((JX + JWIDTH / 2)) $((JY + JHEIGHT / 2)); sleep 0.6; clica $((JX + JWIDTH / 2 + ($1 - 3) * 38)) $((JY + JHEIGHT - 35)); }
 botao 3; sleep 0.5; foto 6-opcoes
 topo=$((JY + JHEIGHT - 56 - 8)); clica $((JX + JWIDTH / 2 + 95)) $((topo - 396)); foto 7-fofinha
 grep -q Fofinha "$conf/config.json"; caso "troca para a Fofinha no menu" $? "$(cat "$conf/config.json")"

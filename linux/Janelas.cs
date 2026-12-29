@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text;
+using Avalonia.Controls;
 
 namespace Claudenete;
 
@@ -26,8 +27,31 @@ static partial class Janelas
     /// <summary>Pede ao sistema para trazer a janela para a frente, como a barra de tarefas pede.</summary>
     public static void Focar(nint janela)
     {
-        const int mensagem = 33, comoBarra = 2, paraOSistema = 0x180000; // SubstructureRedirect e SubstructureNotify
-        var recado = new Recado { Tipo = mensagem, Janela = janela, Assunto = XInternAtom(Tela.Servidor, "_NET_ACTIVE_WINDOW", 0), Formato = 32, Dado0 = comoBarra };
+        const int comoBarra = 2;
+        Pedir(janela, "_NET_ACTIVE_WINDOW", comoBarra);
+    }
+
+    /// <summary>Mantém uma janela nossa por cima das outras. O sistema esquece isso quando ela se esconde, e o Avalonia só pede uma vez.</summary>
+    public static void Firmar(Window janela)
+    {
+        if (!janela.IsVisible || janela.WindowState == WindowState.Minimized || janela.TryGetPlatformHandle() is not { Handle: var id and not 0 }) return;
+        var tem = Longos(id, "_NET_WM_STATE");
+        foreach (var jeito in janela.ShowInTaskbar ? new[] { "_NET_WM_STATE_ABOVE" } : ["_NET_WM_STATE_ABOVE", "_NET_WM_STATE_SKIP_TASKBAR"])
+        {
+            const int por = 1, programaComum = 1;
+            var qual = XInternAtom(Tela.Servidor, jeito, 0);
+            if (!tem.Contains(qual)) Pedir(id, "_NET_WM_STATE", por, qual, 0, programaComum);
+        }
+    }
+
+    static void Pedir(nint janela, string assunto, long dado0, long dado1 = 0, long dado2 = 0, long dado3 = 0)
+    {
+        const int mensagem = 33, paraOSistema = 0x180000; // SubstructureRedirect e SubstructureNotify
+        var recado = new Recado
+        {
+            Tipo = mensagem, Janela = janela, Assunto = XInternAtom(Tela.Servidor, assunto, 0), Formato = 32,
+            Dado0 = dado0, Dado1 = dado1, Dado2 = dado2, Dado3 = dado3,
+        };
         XSendEvent(Tela.Servidor, Raiz, 0, paraOSistema, ref recado);
         XFlush(Tela.Servidor);
     }
