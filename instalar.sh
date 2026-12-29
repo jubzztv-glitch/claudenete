@@ -45,7 +45,7 @@ Achei esse em $claude"
     echo "Este instalador vai:"
     echo "  - colocar o plugin da Claudenete no seu Claude Code ($versao);"
     echo "  - baixar o app, cerca de 230 MB, para ${XDG_DATA_HOME:-$HOME/.local/share}/Claudenete;"
-    echo "  - criar um atalho no menu de programas."
+    echo "  - criar um atalho no menu de programas e o comando claudenete no terminal."
     echo
     echo "Ela passa a abrir junto com o sistema e com o Claude Code. Dá para desligar no menu de 3 pontinhos dela."
     echo
@@ -71,7 +71,10 @@ Achei esse em $claude"
         read -r -p 'A Claudenete está aberta. Saia dela pelo ícone na barra do sistema (Sair) e aperte Enter' _ </dev/tty
     done
     case $saida in
-        ABRIU*) printf '\n\033[32mPronto! Ela já está na sua tela. Comece uma conversa nova no Claude Code para ela acompanhar.\033[0m\n' ;;
+        ABRIU*)
+            printf '\n\033[32mPronto! Ela já está na sua tela. Comece uma conversa nova no Claude Code para ela acompanhar.\033[0m\n'
+            printf '\nPara abrir de novo: procure Claudenete no menu de programas, ou digite claudenete no terminal.\n'
+            case :$PATH: in *":$HOME/.local/bin:"*) ;; *) echo "O comando só vale depois de sair da sua conta do sistema e entrar de novo." ;; esac ;;
         DOWNLOAD_FALHOU*) erro "O download parou no meio. Rode o mesmo comando de novo: ele continua de onde parou." ;;
         ARQUIVO_ERRADO*) erro "O arquivo baixado não é o esperado e foi recusado. Rode o mesmo comando de novo." ;;
         *) erro "Não consegui instalar o app: $saida" ;;

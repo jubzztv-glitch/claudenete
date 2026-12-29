@@ -62,6 +62,16 @@ Icon=claudenete
 Categories=Utility;
 StartupWMClass=Claudenete
 FIM
+
+    # O comando do terminal. Aberta ou escondida, ela só reaparece.
+    mkdir -p "$HOME/.local/bin"
+    cat > "$HOME/.local/bin/claudenete" <<FIM
+#!/bin/sh
+# Abre a Claudenete.
+if [ ! -x "$casa/Claudenete" ]; then echo "A Claudenete não está mais em $casa." >&2; exit 1; fi
+cd "\$HOME" && setsid "$casa/Claudenete" </dev/null >/dev/null 2>&1 &
+FIM
+    chmod +x "$HOME/.local/bin/claudenete"
     command -v update-desktop-database >/dev/null && update-desktop-database "$dados/applications" 2>/dev/null
     return 0
 }

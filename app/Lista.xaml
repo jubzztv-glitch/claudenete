@@ -3,12 +3,21 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Width="300" FontFamily="Segoe UI" FontSize="14" Foreground="White">
     <Border CornerRadius="18" Padding="13" Background="#F2123A40" BorderBrush="#4DB8FF" BorderThickness="1.5">
-        <StackPanel>
-            <StackPanel x:Name="Onde">
-                <TextBlock Style="{StaticResource Titulo}" Text="Abrir em" />
-                <UniformGrid x:Name="Destinos" Rows="1" />
-            </StackPanel>
-            <TextBlock Style="{StaticResource Titulo}" Text="Projetos" Margin="4,12,0,6" />
+        <Grid>
+        <StackPanel x:Name="PaginaDestinos" Visibility="Collapsed">
+            <TextBlock Style="{StaticResource Titulo}" Text="Projeto" />
+            <Button Style="{StaticResource Linha}" Click="Voltar" ToolTip="Voltar para a lista" AutomationProperties.Name="Voltar para a lista">
+                <DockPanel>
+                    <TextBlock Text="&#xE72B;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="#4DB8FF"
+                               VerticalAlignment="Center" Margin="0,0,9,0" />
+                    <TextBlock x:Name="Escolhido" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+            </Button>
+            <TextBlock Style="{StaticResource Titulo}" Text="Abrir com" Margin="4,12,0,6" />
+            <StackPanel x:Name="Destinos" />
+        </StackPanel>
+        <StackPanel x:Name="PaginaProjetos">
+            <TextBlock Style="{StaticResource Titulo}" Text="Projetos" />
             <ScrollViewer x:Name="Rolagem" MaxHeight="262" VerticalScrollBarVisibility="Auto" Focusable="False">
                 <StackPanel x:Name="Projetos" />
             </ScrollViewer>
@@ -23,5 +32,6 @@
                 </StackPanel>
             </Button>
         </StackPanel>
+        </Grid>
     </Border>
 </UserControl>

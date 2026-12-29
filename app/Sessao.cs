@@ -7,7 +7,7 @@ using System.Text.Json;
 namespace Claudenete;
 
 /// <summary>Uma sessão aberta do Claude Code, do registro que ele mesmo mantém: em que processo e programa ela roda.</summary>
-public partial record Sessao(string Id, int Processo, string Pasta, string Programa, string Titulo)
+public partial record Sessao(string Id, int Processo, string Pasta, string Programa, string Titulo, bool Parada = false, DateTime Desde = default)
 {
     public static Dictionary<string, Sessao> Ler(string raiz)
     {
@@ -55,7 +55,8 @@ public partial record Sessao(string Id, int Processo, string Pasta, string Progr
             if (json.RootElement is not { ValueKind: JsonValueKind.Object } raiz) return null;
             string Texto(string campo) => raiz.TryGetProperty(campo, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
             return Texto("sessionId") is { Length: > 0 } id && raiz.TryGetProperty("pid", out var pid) && pid.TryGetInt32(out var processo)
-                ? new(id, processo, Projeto.Arrumar(Texto("cwd")) ?? "", Texto("entrypoint"), Texto("name")) : null;
+                ? new(id, processo, Projeto.Arrumar(Texto("cwd")) ?? "", Texto("entrypoint"), Texto("name"),
+                    Texto("status") == "idle", raiz.TryGetProperty("statusUpdatedAt", out var mudou) && mudou.TryGetInt64(out var hora) ? DateTime.UnixEpoch.AddMilliseconds(hora) : default) : null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return null; }
     }

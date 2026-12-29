@@ -24,8 +24,8 @@ public class Humor
     class Conversa
     {
         public Momento Momento = Momento.Ociosa;
-        public DateTime Desde, Ultimo;
-        public string Projeto = "", Assunto = "", Pasta = "";
+        public DateTime Desde, Ultimo, Pedido;
+        public string Projeto = "", Assunto = "", Pasta = "", Transcricao = "";
     }
 
     /// <summary>Um aviso por vez: o seguinte só sai depois deste tempo.</summary>
@@ -61,6 +61,8 @@ public class Humor
         c.Ultimo = agora;
         if (c.Projeto == "") (c.Projeto, c.Pasta) = (e.Projeto, e.Pasta); // vale o primeiro: a pasta muda se o Claude andar por aí
         if (e.Assunto != "") c.Assunto = e.Assunto;
+        if (e.Transcricao != "") c.Transcricao = e.Transcricao;
+        if (e.Nome == "UserPromptSubmit") c.Pedido = agora;
 
         var antes = c.Momento;
         var novo = Traduzir(e, c, agora);
@@ -98,6 +100,11 @@ public class Humor
     public (int Quantas, bool Espera) Andamento() =>
         (conversas.Values.Count(c => c.Momento is Momento.Pedido or Momento.Trabalhando or Momento.Esperando),
             conversas.Values.Any(c => c.Momento == Momento.Esperando));
+
+    /// <summary>Das que estão no meio de um trabalho: a sessão, onde a conversa está gravada, a hora do último pedido e a da última notícia.</summary>
+    public List<(string Sessao, string Transcricao, DateTime Pedido, DateTime Ultimo)> EmAndamento() =>
+        [.. conversas.Where(x => x.Value.Momento is Momento.Pedido or Momento.Trabalhando or Momento.Esperando)
+            .Select(x => (x.Key, x.Value.Transcricao, x.Value.Pedido, x.Value.Ultimo))];
 
     static Momento Traduzir(Evento e, Conversa c, DateTime agora) => e.Nome switch
     {

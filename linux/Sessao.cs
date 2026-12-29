@@ -1,10 +1,11 @@
+using System.ComponentModel;
 using System.Diagnostics;
 
 namespace Claudenete;
 
 public partial record Sessao
 {
-    /// <summary>Traz para a frente a janela onde a conversa está. Falso se não achou, como nas do terminal, que ela ainda não sabe achar.</summary>
+    /// <summary>Traz para a frente a janela onde a conversa está. Falso se não achou nenhuma.</summary>
     public static bool Mostrar(Sessao? sessao, string pasta)
     {
         if (sessao is { Pasta.Length: > 0 }) pasta = sessao.Pasta;
@@ -13,10 +14,44 @@ public partial record Sessao
             Process.Start(Destino.Link("claude://code/main-window"))?.Dispose();
             return true;
         }
-        if (sessao is not null && sessao.Programa != "claude-vscode") return false;
+        if (sessao is not null && sessao.Programa != "claude-vscode") return IrAoTerminal(sessao.Processo, Path.GetFileName(pasta));
         // O VS Code com a pasta já aberta só traz a janela dela.
         if (!Directory.Exists(pasta) || Destino.Achar().Find(d => d.Nome == "VS Code") is not { } code) return false;
         code.Abrir(pasta);
         return true;
+    }
+
+    /// <summary>Um terminal, ou o de dentro do VS Code ou do IntelliJ: o primeiro programa com janela, subindo de quem abriu o processo.</summary>
+    static bool IrAoTerminal(int processo, string projeto)
+    {
+        var linhagem = Processos.Linhagem(processo);
+        // A variável passa para o que for aberto dali, então só vale se o terminal for mesmo ele.
+        if (Processos.Variavel(processo, "GNOME_TERMINAL_SCREEN") is { } aba && linhagem.Any(p => Processos.Nome(p).StartsWith("gnome-terminal")) && IrParaAba(aba)) return true;
+        var janelas = Janelas.Abertas();
+        foreach (var dono in linhagem)
+        {
+            var dele = janelas.FindAll(j => j.Processo == dono);
+            if (dele.Count == 0) continue;
+            // Várias janelas do mesmo programa: o VS Code e o IntelliJ põem a pasta no título. Sem isso, vale a usada por último.
+            Janelas.Focar((dele.FindLast(j => projeto != "" && j.Titulo.Contains(projeto, StringComparison.OrdinalIgnoreCase)) ?? dele[^1]).Id);
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>O terminal do Ubuntu tem um só processo para todas as janelas, mas sabe ir para a aba certa: é o que a busca do sistema usa.</summary>
+    static bool IrParaAba(string aba)
+    {
+        if (Programas.Achar("gdbus") is not { } gdbus) return false;
+        // A hora no relógio do X11, que é o do sistema desde que ligou. Sem ela, o Ubuntu acha que a janela quer roubar a vez e não a traz para a frente.
+        var agora = (uint)(long)Stopwatch.GetElapsedTime(0).TotalMilliseconds; // dá a volta a cada 49 dias, como o do X11
+        try
+        {
+            using var p = Process.Start(new ProcessStartInfo(gdbus, ["call", "--session", "--timeout", "1", "--dest", "org.gnome.Terminal",
+                "--object-path", "/org/gnome/Terminal/SearchProvider", "--method", "org.gnome.Shell.SearchProvider2.ActivateResult",
+                Path.GetFileName(aba).Replace('_', '-'), "[]", $"{agora}"]) { RedirectStandardOutput = true, RedirectStandardError = true })!;
+            return p.WaitForExit(1500) && p.ExitCode == 0;
+        }
+        catch (Exception e) when (e is Win32Exception or InvalidOperationException) { return false; }
     }
 }

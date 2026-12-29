@@ -31,6 +31,9 @@
                 <CheckBox x:Name="ComSistema" Classes="opcao" Content="Ubuntu" AutomationProperties.Name="Abrir junto com o sistema" />
                 <CheckBox x:Name="ComClaude" Classes="opcao" Content="Claude" AutomationProperties.Name="Abrir junto com o Claude" />
             </UniformGrid>
+            <TextBlock Classes="titulo" Text="Silenciar sozinha" Margin="4,12,0,6" />
+            <CheckBox x:Name="EmJogo" Classes="opcao" Content="Em jogo de tela cheia"
+                      ToolTip.Tip="Durante o jogo, só avisa quando o Claude terminar ou der erro" />
         </StackPanel>
     </Border>
 </UserControl>

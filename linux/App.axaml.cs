@@ -49,6 +49,7 @@ public partial class App : Application
         personagem.Menu.Ligar(config);
         personagem.Menu.TrocouPersonalidade += AplicarPersonalidade;
         personagem.Menu.TrocouAviso += () => { AplicarAviso(); Chamar(); };
+        personagem.Menu.TrocouJogo += config.Salvar;
         personagem.Menu.TrocouAbertura += () =>
         {
             config.Salvar();
@@ -60,7 +61,7 @@ public partial class App : Application
         humor.Mudou += personagem.Mostrar;
         humor.Avisar += Avisar;
         var relogio = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
-        relogio.Tick += (_, _) => { humor.Passar(DateTime.UtcNow); Ocupar(); };
+        relogio.Tick += (_, _) => { Calar(); humor.Passar(DateTime.UtcNow); _ = Interrupcao.Conferir(humor); Ocupar(); };
         relogio.Start();
 
         vida.Exit += (_, _) => { Personalidade.Recolher(); escuta?.Dispose(); };
@@ -124,10 +125,14 @@ public partial class App : Application
 
     void Silenciar(bool sim)
     {
-        config.Silencioso = humor.Quieta = itemSilenciar.IsChecked = sim;
+        config.Silencioso = itemSilenciar.IsChecked = sim;
         config.Salvar();
+        Calar();
         personagem.MostrarSilencio(sim);
     }
+
+    /// <summary>O botão mostra só o silêncio que a pessoa escolheu; o do jogo vai embora sozinho.</summary>
+    void Calar() => humor.Quieta = config.Silencioso || config.SilenciarEmJogo && Janelas.JogoNaFrente();
 
     void AplicarPersonalidade()
     {

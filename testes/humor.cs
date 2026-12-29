@@ -178,12 +178,62 @@ void Lendo(string nome, string json, Evento? esperado)
     Console.WriteLine($"{(lido == esperado ? "ok   " : "FALHA")} {nome}: {lido}");
 }
 const string Guardada = @"C:\\Users\\eu\\.claude\\projects\\c--Users-eu-meu-jogo-2-\\x.jsonl";
-Lendo("projeto pela raiz", $$"""{"hook_event_name":"Stop","session_id":"s","cwd":"c:\\Users\\eu\\meu jogo 2é","transcript_path":"{{Guardada}}"}""", new("Stop", Sessao: "s", Projeto: "meu jogo 2é", Pasta: @"c:\Users\eu\meu jogo 2é"));
-Lendo("projeto de uma pasta de dentro", $$"""{"hook_event_name":"Stop","session_id":"s","cwd":"C:\\Users\\eu\\meu jogo 2é\\src\\a","transcript_path":"{{Guardada}}"}""", new("Stop", Sessao: "s", Projeto: "meu jogo 2é", Pasta: @"C:\Users\eu\meu jogo 2é"));
+Lendo("projeto pela raiz", $$"""{"hook_event_name":"Stop","session_id":"s","cwd":"c:\\Users\\eu\\meu jogo 2é","transcript_path":"{{Guardada}}"}""", new("Stop", Sessao: "s", Projeto: "meu jogo 2é", Pasta: @"c:\Users\eu\meu jogo 2é", Transcricao: Guardada.Replace(@"\\", @"\")));
+Lendo("projeto de uma pasta de dentro", $$"""{"hook_event_name":"Stop","session_id":"s","cwd":"C:\\Users\\eu\\meu jogo 2é\\src\\a","transcript_path":"{{Guardada}}"}""", new("Stop", Sessao: "s", Projeto: "meu jogo 2é", Pasta: @"C:\Users\eu\meu jogo 2é", Transcricao: Guardada.Replace(@"\\", @"\")));
 Lendo("sem a conversa guardada, vale a pasta", """{"hook_event_name":"Stop","cwd":"C:\\x\\y\\"}""", new("Stop", Projeto: "y", Pasta: @"C:\x\y"));
 Lendo("pedido limpo e cortado", """{"hook_event_name":"UserPromptSubmit","prompt":"<ide_opened_file>abc\nd</ide_opened_file>\nBora  fazer a parte de separar as sessões do app"}""",
     new("UserPromptSubmit", Assunto: "Bora fazer a parte de separar as sessões…"));
 Lendo("não é hook", """{"a":1}""", null);
 Lendo("não é objeto", "[]", null);
+
+// A interrupção lida da conversa gravada, para o Claude Code sem o hook Interrupt.
+{
+    var arquivo = Path.Combine(Path.GetTempPath(), $"claudenete-{Guid.NewGuid()}.jsonl");
+    var quando = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+    string Hora(int s) => quando.AddSeconds(s).ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
+    string Pessoa(string texto, int s, string mais = "") => $$"""{"type":"user","message":{"role":"user","content":[{"type":"text","text":"{{texto}}"}]},"timestamp":"{{Hora(s)}}"{{mais}}}""";
+    string Claude(int s) => $$"""{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"oi"}]},"timestamp":"{{Hora(s)}}"}""";
+    const string Parou = "[Request interrupted by user]", Nota = """{"type":"file-history-snapshot","snapshot":{}}""";
+    void Vendo(string nome, bool esperado, params string[] linhas)
+    {
+        File.WriteAllText(arquivo, string.Join("\n", linhas) + "\n");
+        var veio = Interrupcao.Houve(arquivo, quando);
+        if (veio != esperado) falhas++;
+        Console.WriteLine($"{(veio == esperado ? "ok   " : "FALHA")} interrupção, {nome}: {veio}");
+    }
+    Vendo("no meio da resposta", true, Pessoa("faz", 0), Claude(2), Pessoa(Parou, 5));
+    Vendo("no meio de uma ferramenta", true, Claude(2), Pessoa("[Request interrupted by user for tool use]", 5), Nota, Nota);
+    Vendo("texto direto", true, $$"""{"type":"user","message":{"role":"user","content":"{{Parou}}"},"timestamp":"{{Hora(5)}}"}""");
+    Vendo("depois de uma mensagem enorme", true, Pessoa(new string('x', 200_000), 2), Pessoa(Parou, 5));
+    Vendo("de antes do pedido novo", false, Pessoa(Parou, -5), Nota);
+    Vendo("e a conversa seguiu", false, Pessoa(Parou, 5), Claude(6));
+    Vendo("de um ajudante", false, Claude(2), Pessoa(Parou, 5, ",\"isSidechain\":true"));
+    Vendo("só citada no texto", false, Pessoa($"vi {Parou} na tela", 5));
+    Vendo("última mensagem cortada", false, Pessoa(Parou, 2), Pessoa(new string('x', 200_000), 5));
+    Vendo("linhas estragadas", false, "", "{", "[1]", "{\"type\":7}");
+    var ela = new Humor();
+    ela.Receber(new("UserPromptSubmit", Sessao: "a", Transcricao: arquivo), quando);
+    ela.Receber(new("PreToolUse", "Bash", Sessao: "a"), quando.AddSeconds(1));
+    File.WriteAllText(arquivo, Pessoa(Parou, 5));
+    await Interrupcao.Conferir(ela);
+    var certo = ela.Atual == Momento.Ociosa && ela.EmAndamento().Count == 0;
+    if (!certo) falhas++;
+    Console.WriteLine($"{(certo ? "ok   " : "FALHA")} interrompida, ela para de digitar: {ela.Atual}");
+    void Parada(string nome, bool esperado, bool parada, int desde, int ultimo, int agora)
+    {
+        var veio = Interrupcao.Parou(new("a", 1, "", "cli", "", parada, quando.AddSeconds(desde)), quando, quando.AddSeconds(ultimo), quando.AddSeconds(agora));
+        if (veio != esperado) falhas++;
+        Console.WriteLine($"{(veio == esperado ? "ok   " : "FALHA")} registro, {nome}: {veio}");
+    }
+    Parada("parada há 4 s sem despedida", true, true, 2, 0, 6);
+    Parada("acabou de parar, a despedida pode estar a caminho", false, true, 2, 0, 4);
+    Parada("ocupada", false, false, 2, 0, 60);
+    Parada("parada desde antes do pedido", false, true, -5, 0, 60);
+    Parada("ainda chegam notícias", false, true, 2, 58, 60);
+    File.Delete(arquivo);
+    var sumida = Interrupcao.Houve(arquivo, quando);
+    if (sumida) falhas++;
+    Console.WriteLine($"{(sumida ? "FALHA" : "ok   ")} conversa sem arquivo");
+}
 
 return falhas;

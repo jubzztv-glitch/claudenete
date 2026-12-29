@@ -26,17 +26,44 @@ public record Destino(string Nome, string Dica, Func<string, ProcessStartInfo> P
     {
         var achados = new List<Destino>();
         if (Programas.Achar("code") is { } code)
-            achados.Add(new("VS Code", "Abre a pasta no VS Code", pasta => new(code, [pasta]) { WorkingDirectory = pasta }));
+            achados.Add(new("VS Code", "Abre a pasta", pasta => new(code, [pasta]) { WorkingDirectory = pasta }));
+        if (AcharIntelliJ() is { } idea)
+            achados.Add(new("IntelliJ", "Abre a pasta. Lá, com o plugin Claude Code, use Ctrl+Esc", pasta => new(idea, [pasta]) { WorkingDirectory = pasta }));
         if (AcharClaude() is not null && AcharTerminal() is not null)
-            achados.Add(new("Terminal", "Abre o Claude Code num terminal, já na pasta", NoTerminal));
+            achados.Add(new("Terminal", "Abre o Claude Code, já na pasta", NoTerminal));
         if (TemApp())
-            achados.Add(new("App", "Começa uma conversa na pasta, no app do Claude", pasta => Link($"claude://code/new?folder={Uri.EscapeDataString(pasta)}")));
+            achados.Add(new("App", "Começa uma conversa na pasta", pasta => Link($"claude://code/new?folder={Uri.EscapeDataString(pasta)}")));
         return achados;
     }
 
     public void Abrir(string pasta) => Process.Start(Preparar(pasta))?.Dispose();
 
     public static ProcessStartInfo Link(string endereco) => new(Programas.Achar("xdg-open") ?? "xdg-open", [endereco]);
+
+    /// <summary>Pelo comando (snap, ou o que a pessoa criou), pelo Toolbox, pelo atalho do menu de programas ou descompactado em /opt.</summary>
+    static string? AcharIntelliJ()
+    {
+        foreach (var nome in new[] { "idea", "intellij-idea", "intellij-idea-ultimate", "intellij-idea-community", "idea.sh" })
+            if (Programas.Achar(nome) is { } comando) return comando;
+        var dados = Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } outra ? outra : Path.Combine(Programas.Casa, ".local/share");
+        return Listar(Path.Combine(dados, "JetBrains/Toolbox/scripts"), "idea*").FirstOrDefault()
+            ?? new[] { Path.Combine(dados, "applications"), "/usr/share/applications" }.SelectMany(pasta => Listar(pasta, "jetbrains-idea*.desktop"))
+                .Select(NoAtalho).FirstOrDefault(File.Exists)
+            ?? new[] { "/opt", Programas.Casa }.SelectMany(pasta => Listar(pasta, "idea*")).Select(pasta => Path.Combine(pasta, "bin/idea.sh")).FirstOrDefault(File.Exists);
+
+        static string[] Listar(string pasta, string quais)
+        {
+            try { return [.. Directory.EnumerateFileSystemEntries(pasta, quais).OrderByDescending(File.GetLastWriteTimeUtc)]; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
+        }
+
+        // Exec="/opt/idea/bin/idea" %f
+        static string? NoAtalho(string atalho)
+        {
+            try { return File.ReadLines(atalho).FirstOrDefault(l => l.StartsWith("Exec="))?[5..].Trim() is { } exec ? exec.StartsWith('"') ? exec.Split('"')[1] : exec.Split(' ')[0] : null; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+        }
+    }
 
     static (string Caminho, Func<string, string[]> Antes)? AcharTerminal()
     {

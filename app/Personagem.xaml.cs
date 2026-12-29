@@ -253,8 +253,8 @@ public partial class Personagem : Window
         try
         {
             destino.Abrir(pasta);
-            if (Projeto.Arrumar(pasta) is not { } arrumada) return;
-            config.Pastas[arrumada] = DateTime.UtcNow;
+            config.AbrirEm = destino.Nome;
+            if (Projeto.Arrumar(pasta) is { } arrumada) config.Pastas[arrumada] = DateTime.UtcNow;
             config.Salvar();
         }
         catch (Exception erro) when (erro is Win32Exception or InvalidOperationException or System.IO.IOException)
@@ -264,15 +264,15 @@ public partial class Personagem : Window
     }
 
     /// <summary>Uma pasta que ainda não está na lista.</summary>
-    void AbrirOutra(Destino destino, string? vizinhanca)
+    void AbrirOutra(string? vizinhanca)
     {
         FecharOpcoes();
         var antes = Environment.CurrentDirectory;
         // O Windows lembra a última pasta escolhida aqui; a vizinhança só vale na primeira vez.
-        var janela = new Microsoft.Win32.OpenFolderDialog { Title = $"Escolha a pasta para abrir no {destino.Nome}", DefaultDirectory = vizinhanca ?? antes };
+        var janela = new Microsoft.Win32.OpenFolderDialog { Title = "Escolha a pasta para abrir", DefaultDirectory = vizinhanca ?? antes };
         var escolheu = janela.ShowDialog(this) == true;
         Environment.CurrentDirectory = antes; // a janela muda a pasta atual, e ela ficaria presa na escolhida
-        if (escolheu) AbrirProjeto(destino, janela.FolderName);
+        if (escolheu && Projetos.Perguntar(janela.FolderName)) JanelinhaProjetos.IsOpen = true;
     }
 
     /// <summary>O balãozinho ao lado da cabeça: aparece enquanto há trabalho, com a conta quando é mais de um.</summary>

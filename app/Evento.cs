@@ -6,7 +6,7 @@ namespace Claudenete;
 
 /// <summary>O que interessa de um hook do Claude Code.</summary>
 public partial record Evento(string Nome, string? Ferramenta = null, string? Tipo = null,
-    string Sessao = "", string Projeto = "", string Assunto = "", string Pasta = "")
+    string Sessao = "", string Projeto = "", string Assunto = "", string Pasta = "", string Transcricao = "")
 {
     const int MaiorAssunto = 40;
 
@@ -16,7 +16,7 @@ public partial record Evento(string Nome, string? Ferramenta = null, string? Tip
         if (Texto(json, "hook_event_name") is not { } nome) return null;
         var pasta = AcharPasta(Texto(json, "cwd"), Texto(json, "transcript_path"));
         return new(nome, Texto(json, "tool_name"), Texto(json, "notification_type"), Texto(json, "session_id") ?? "",
-            Path.GetFileName(pasta), Resumir(Texto(json, "prompt")), pasta);
+            Path.GetFileName(pasta), Resumir(Texto(json, "prompt")), pasta, Texto(json, "transcript_path") ?? "");
     }
 
     static string? Texto(JsonElement json, string campo) =>

@@ -18,7 +18,7 @@ casa=$HOME/.local/share/Claudenete conf=$HOME/.config/Claudenete
 mkdir -p "$HOME/.local/bin" "$HOME/falsos" "$HOME/projetos/meu projeto é" "$HOME/projetos/nova"
 
 # Programas de mentira anotam como foram chamados.
-for p in code gnome-terminal paplay; do printf '#!/bin/sh\nprintf "%%s|" "$PWD" "$@" >> "%s/falsos/%s.txt"; echo >> "%s/falsos/%s.txt"\n' "$HOME" $p "$HOME" $p > "$HOME/.local/bin/$p"; chmod +x "$HOME/.local/bin/$p"; done
+for p in code idea gnome-terminal paplay; do printf '#!/bin/sh\nprintf "%%s|" "$PWD" "$@" >> "%s/falsos/%s.txt"; echo >> "%s/falsos/%s.txt"\n' "$HOME" $p "$HOME" $p > "$HOME/.local/bin/$p"; chmod +x "$HOME/.local/bin/$p"; done
 export PATH=$HOME/.local/bin:$PATH
 
 Xvfb :77 -screen 0 1400x900x24 >/dev/null 2>&1 & export DISPLAY=:77; sleep 1
@@ -82,23 +82,63 @@ largura=$JWIDTH direita=$((JX + JWIDTH)); medir; [ "$JWIDTH" -lt $((largura - 30
 
 botao() { medir; xdotool mousemove $((JX + JWIDTH / 2)) $((JY + JHEIGHT / 2)); sleep 0.6; clica $((JX + JWIDTH / 2 + ($1 - 3) * 38)) $((JY + JHEIGHT - 35)); }
 botao 3; sleep 0.5; foto 6-opcoes
-topo=$((JY + JHEIGHT - 56 - 8)); clica $((JX + JWIDTH / 2 + 95)) $((topo - 326)); foto 7-fofinha
+topo=$((JY + JHEIGHT - 56 - 8)); clica $((JX + JWIDTH / 2 + 95)) $((topo - 396)); foto 7-fofinha
 grep -q Fofinha "$conf/config.json"; caso "troca para a Fofinha no menu" $? "$(cat "$conf/config.json")"
 manda UserPromptSubmit ',"prompt":"oi"' | python3 -c 'import json,sys; d=json.load(sys.stdin)["hookSpecificOutput"]; assert "Fofinha" in d["additionalContext"]'; caso "o Claude recebe o jeito dela" $?
 botao 3; sleep 0.5
 mkdir -p "$HOME/.claude/projects/x"; printf '{"type":"user","cwd":"%s"}\n' "$HOME/projetos/meu projeto é" > "$HOME/.claude/projects/x/a.jsonl"
-botao 2; sleep 1.5; foto 8-projetos; clica $((JX + JWIDTH / 2 - 60)) $((topo - 81))
+meio() { echo $((JX + JWIDTH / 2 + $1)); }
+botao 2; sleep 1.5; foto 8-projetos; clica $(meio -60) $((topo - 81)); foto 9-abrir-com; clica $(meio -60) $((topo - 165))
 sleep 1; grep -q "|$HOME/projetos/meu projeto é|" "$HOME/falsos/code.txt" 2>/dev/null; caso "abre o projeto no VS Code" $? "$(cat "$HOME/falsos/code.txt" 2>&1)"
-botao 2; sleep 1.5; antes="$JX $JY $JWIDTH"; clica $((JX + JWIDTH / 2 - 60)) $((topo - 107)); xdotool click 4; sleep 0.5; medir; [ "$antes" = "$JX $JY $JWIDTH" ]; caso "clique e roda no vazio da lista não mexem nela" $? "$antes para $JX $JY $JWIDTH"
-clica $((JX + JWIDTH / 2 + 67)) $((topo - 145)); foto 9-terminal; clica $((JX + JWIDTH / 2 - 60)) $((topo - 81))
+botao 2; sleep 1.5; antes="$JX $JY $JWIDTH"; clica $(meio -60) $((topo - 107)); xdotool click 4; sleep 0.5; medir; [ "$antes" = "$JX $JY $JWIDTH" ]; caso "clique e roda no vazio da lista não mexem nela" $? "$antes para $JX $JY $JWIDTH"
+clica $(meio -60) $((topo - 81)); foto 10-ultimo-usado; clica $(meio -60) $((topo - 41))
 sleep 1; grep -q -- "--working-directory=$HOME/projetos/meu projeto é|--|bash|-ic|exec '$HOME/.local/bin/claude'|" "$HOME/falsos/gnome-terminal.txt" 2>/dev/null; caso "abre o projeto no terminal" $? "$(cat "$HOME/falsos/gnome-terminal.txt" 2>&1)"
-botao 2; sleep 1.5; clica $((JX + JWIDTH / 2 - 60)) $((topo - 32)); sleep 3; foto 10-outra-pasta
+botao 2; sleep 1.5; clica $(meio -60) $((topo - 81)); clica $(meio -60) $((topo - 103))
+sleep 1; grep -q "|$HOME/projetos/meu projeto é|" "$HOME/falsos/idea.txt" 2>/dev/null; caso "abre o projeto no IntelliJ" $? "$(cat "$HOME/falsos/idea.txt" 2>&1)"
+botao 2; sleep 1.5; clica $(meio -60) $((topo - 32)); sleep 3; foto 11-outra-pasta
 xdotool search --onlyvisible --name 'Escolha a pasta' >/dev/null; caso "a janela de escolher pasta abre" $? "$(xdotool search --onlyvisible --name . getwindowname %@ 2>/dev/null | tr '\n' ';')"
 xdotool key Escape; sleep 1
 
+# O Claude Code de verdade, num terminal de verdade, falando com uma API de mentira. Quem conta tudo a ela são os hooks do plugin.
+manda SessionEnd; manda SessionEnd '' s2
+python3 "$repo/testes/anthropic_de_mentira.py" 9999 & api=$!
+export ANTHROPIC_BASE_URL=http://127.0.0.1:9999 ANTHROPIC_API_KEY=chave-de-mentira-0123456789012345 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+python3 - <<'P'
+import json, os
+casa = os.environ["HOME"]; arquivo = casa + "/.claude.json"
+d = json.load(open(arquivo)) if os.path.exists(arquivo) else {}
+d.update({"hasCompletedOnboarding": True, "theme": "dark", "customApiKeyResponses": {"approved": [os.environ["ANTHROPIC_API_KEY"][-20:]], "rejected": []}})
+d.setdefault("projects", {}).update({f"{casa}/projetos/{p}": {"hasTrustDialogAccepted": True} for p in ("nova", "meu projeto é")})
+json.dump(d, open(arquivo, "w"))
+P
+terminal() { if [ "$gerente" = mutter ]; then /usr/bin/gnome-terminal --window --working-directory="$1" -- bash -ic "exec claude" 2>/dev/null; else (cd "$1" && exec xterm -fa Monospace -e claude) >/dev/null 2>&1 & fi; sleep 6; xdotool getactivewindow; }
+janela_a=$(terminal "$HOME/projetos/nova"); janela_b=$(terminal "$HOME/projetos/meu projeto é"); foto 12-claude
+[ -n "$janela_a" ] && [ "$janela_a" != "$janela_b" ]; caso "dois terminais com o Claude" $? "$janela_a $janela_b"
+pede() { xdotool type --delay 30 "$1"; sleep 0.5; xdotool key Return; }
+pede "conte uma historia"; espera Trabalhando; caso "o Claude de verdade a põe para trabalhar" $? "$(estado)"
+sleep 3; foto 13-digitando; xdotool key Escape; espera Ociosa; caso "percebe a interrupção" $? "$(estado)"; foto 14-interrompido
+xdotool key ctrl+c; sleep 1; pede "conte outra"; espera Pedido; sleep 1; xdotool key Escape; espera Ociosa; caso "percebe a interrupção antes da resposta" $? "$(estado)"; foto 15-interrompido-cedo
+xdotool key ctrl+c; sleep 1; pede "conte mais uma"; espera Trabalhando
+if [ "$gerente" = mutter ]; then xdotool key ctrl+shift+t; sleep 2; fi # outra aba na frente da conversa
+xdotool windowactivate --sync "$janela_a"; sleep 1; medir
+clica $((JX + JWIDTH / 2)) $((JY + JHEIGHT / 3)); sleep 1.5; foto 16-foi-ao-terminal
+[ "$(xdotool getactivewindow)" = "$janela_b" ]; caso "clique nela vai ao terminal da conversa" $? "$(xdotool getactivewindow), e não $janela_b"
+xdotool getwindowname "$janela_b" | grep -q Claude; caso "e à aba certa" $? "$(xdotool getwindowname "$janela_b")"
+pkill -x claude; sleep 2; kill $api; manda SessionEnd
+
+cp /usr/bin/xterm /tmp/joguinho; tocou() { wc -l < "$HOME/falsos/paplay.txt"; }
+/tmp/joguinho -T jogo -fullscreen -e sleep 60 2>/dev/null & jogo=$!; sleep 2; xdotool search --onlyvisible --name '^jogo$' windowactivate; sleep 1
+cheia() { xprop -id "$(xdotool getactivewindow)" _NET_WM_STATE | grep -q FULLSCREEN; }
+cheia || { wmctrl -r jogo -b add,fullscreen; sleep 1; } # nem todo xterm pede tela cheia de um jeito que o gerenciador atenda
+cheia; caso "o jogo de mentira ocupa a tela" $?; foto 17-jogo; antes=$(tocou)
+manda PermissionRequest '' s8; sleep 1; [ "$(tocou)" = "$antes" ]; caso "com jogo em tela cheia, não chama" $? "$antes para $(tocou)"
+manda Stop '' s8; sleep 1; [ "$(tocou)" -gt "$antes" ]; caso "mas avisa quando termina" $?
+kill $jogo; sleep 1.5; antes=$(tocou); manda PermissionRequest '' s8; sleep 1; [ "$(tocou)" -gt "$antes" ]; caso "sem o jogo, volta a chamar" $?
+manda SessionEnd '' s8; xdotool mousemove 5 5; sleep 1
+
 botao 5; sleep 1; [ -z "$(janela)" ] && viva; caso "fechar só esconde" $?
 "$casa/Claudenete" --discreta; [ -z "$(janela)" ]; caso "aberta de novo sozinha, continua escondida" $?
-"$casa/Claudenete"; sleep 1; [ -n "$(janela)" ]; caso "aberta de novo pela pessoa, aparece" $?
+(cd / && claudenete); sleep 1.5; [ -n "$(janela)" ]; caso "o comando claudenete a traz de volta" $?
 saida=$(bash "$repo/publico/instalar.sh" 2>&1); grep -q 'está aberta' <<<"$saida"; caso "não troca o app com ela aberta" $? "$saida"
 
 ps -o rss=,pcpu= -C Claudenete | awk '{printf "peso: %d MB, %s%% de um núcleo (sem placa de vídeo)\n", $1/1024, $2}'
@@ -106,6 +146,7 @@ pkill -TERM -f "^$casa/Claudenete"; for i in $(seq 20); do viva || break; sleep 
 ! viva && [ ! -e "$conf/jeito.json" ]; caso "sai limpa" $?
 saida=$(for e in UserPromptSubmit PreToolUse Stop Interrupt SessionEnd; do manda $e; done); [ -z "$saida" ]; caso "com ela fechada, os hooks terminam rápido e em silêncio" $? "$saida"
 manda SessionStart; espera Ociosa; caso "abre junto com o Claude" $? "$(estado)"
+pkill -TERM -f "^$casa/Claudenete"; sleep 2; claudenete; espera Ociosa; caso "o comando claudenete a abre do zero" $? "$(estado)"
 pkill -TERM -f "^$casa/Claudenete"; sleep 2
 saida=$(timeout 120 bash "$repo/publico/instalar.sh" 2>&1); caso "reinstala por cima" $? "$saida"
 grep -q Fofinha "$conf/config.json"; caso "as preferências ficam" $?

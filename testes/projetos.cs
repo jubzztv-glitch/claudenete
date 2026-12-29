@@ -64,12 +64,25 @@ try
         var p = d.Preparar(novo);
         var certo = d.Nome switch
         {
-            "VS Code" => p.ArgumentList.Single() == novo && File.Exists(p.FileName) && !p.UseShellExecute,
+            "VS Code" or "IntelliJ" => p.ArgumentList.Single() == novo && File.Exists(p.FileName) && !p.UseShellExecute,
             "Terminal" => p.WorkingDirectory == novo && File.Exists(p.FileName) && p.ArgumentList.Count == 0 && p.Arguments == "",
             _ => Uri.UnescapeDataString(p.FileName.Split("folder=")[1]) == novo && !p.FileName.Contains('&') && !p.FileName.Contains('#'),
         };
         Caso($"{d.Nome} recebe a pasta inteira", certo, $"{p.FileName} {p.Arguments}");
     }
+
+    void Programa(string pasta, int horas)
+    {
+        var arquivo = Path.Combine(Pasta(Path.Combine(pasta, "bin")), "idea64.exe");
+        File.WriteAllText(arquivo, "");
+        File.SetLastWriteTimeUtc(arquivo, DateTime.UtcNow.AddHours(-horas));
+    }
+    Programa(@"JetBrains\IntelliJ IDEA 2025.1", 90); Programa(@"JetBrains\PyCharm 2026.3", 1);
+    Programa(@"Toolbox\IntelliJ IDEA Community Edition", 5);
+    Directory.CreateDirectory(Path.Combine(temp, "casa", "Toolbox", "IntelliJ IDEA Vazio"));
+    var idea = Destino.AcharIntelliJ(Path.Combine(temp, "casa", "JetBrains"), Path.Combine(temp, "casa", "Toolbox"), Path.Combine(temp, "nada"));
+    Caso("acha o IntelliJ mais novo, sem confundir com os irmãos", idea?.Contains("Community Edition") == true, idea);
+    Caso("sem IntelliJ", Destino.AcharIntelliJ(Path.Combine(temp, "nada")) is null);
 
     var registro = Directory.CreateDirectory(Path.Combine(temp, "sessions")).FullName;
     File.WriteAllText(Path.Combine(registro, "7.json"), JsonSerializer.Serialize(new { pid = 7, sessionId = "s7", cwd = @"c:\x\y", entrypoint = "cli", name = "Título é" }));

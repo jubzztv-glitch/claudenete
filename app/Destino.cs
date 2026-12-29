@@ -2,6 +2,7 @@ using System.Collections;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using Microsoft.Win32;
 
 namespace Claudenete;
 
@@ -18,16 +19,36 @@ public partial record Destino(string Nome, string Dica, Func<string, ProcessStar
     {
         var achados = new List<Destino>();
         if (Associado("vscode", Executavel) is { } code && File.Exists(code))
-            achados.Add(new("VS Code", "Abre a pasta no VS Code", pasta => new(code) { ArgumentList = { pasta }, WorkingDirectory = pasta }));
+            achados.Add(new("VS Code", "Abre a pasta", pasta => new(code) { ArgumentList = { pasta }, WorkingDirectory = pasta }));
+        if (AcharIntelliJ() is { } idea)
+            achados.Add(new(IntelliJ, DicaDoIntelliJ, pasta => new(idea) { ArgumentList = { pasta }, WorkingDirectory = pasta }));
         if (AcharClaude() is not null)
             // Procura de novo na hora: a extensão muda de pasta a cada versão. O Windows abre no terminal preferido da pessoa.
-            achados.Add(new("Terminal", "Abre o Claude Code num terminal, já na pasta", pasta => new(AcharClaude() ?? "claude") { UseShellExecute = true, WorkingDirectory = pasta }));
+            achados.Add(new("Terminal", "Abre o Claude Code, já na pasta", pasta => new(AcharClaude() ?? "claude") { UseShellExecute = true, WorkingDirectory = pasta }));
         if (Associado("claude", NomeDoPrograma) is not null)
-            achados.Add(new("App", "Começa uma conversa na pasta, no app do Claude", pasta => new($"claude://code/new?folder={Uri.EscapeDataString(pasta)}") { UseShellExecute = true }));
+            achados.Add(new("App", "Começa uma conversa na pasta", pasta => new($"claude://code/new?folder={Uri.EscapeDataString(pasta)}") { UseShellExecute = true }));
         return achados;
     }
 
     public void Abrir(string pasta) => Process.Start(Preparar(pasta))?.Dispose();
+
+    const string IntelliJ = "IntelliJ", DicaDoIntelliJ = "Abre a pasta. Lá, com o plugin Claude Code, use Ctrl+Esc";
+
+    static string? AcharIntelliJ() =>
+        AcharIntelliJ(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "JetBrains"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs")) // onde o Toolbox instala
+        // Instalado em outra pasta: o Windows guarda o comando de abrir arquivos com ele, com o programa entre aspas.
+        ?? ((Registry.GetValue(@"HKEY_CLASSES_ROOT\Applications\idea64.exe\shell\open\command", null, null) as string)?.Split('"') is [_, var programa, ..]
+            && File.Exists(programa) ? programa : null);
+
+    /// <summary>O mais novo dos que houver nas pastas onde ele costuma ficar.</summary>
+    public static string? AcharIntelliJ(params string[] onde) =>
+        onde.SelectMany(raiz =>
+            {
+                try { return Directory.GetDirectories(raiz, "IntelliJ IDEA*"); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
+            })
+            .Select(pasta => Path.Combine(pasta, "bin", "idea64.exe")).Where(File.Exists).MaxBy(File.GetLastWriteTimeUtc);
 
     static string? Associado(string protocolo, int oQue)
     {

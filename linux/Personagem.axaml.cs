@@ -301,8 +301,8 @@ public partial class Personagem : Window
         try
         {
             destino.Abrir(pasta);
-            if (Projeto.Arrumar(pasta) is not { } arrumada) return;
-            config.Pastas[arrumada] = DateTime.UtcNow;
+            config.AbrirEm = destino.Nome;
+            if (Projeto.Arrumar(pasta) is { } arrumada) config.Pastas[arrumada] = DateTime.UtcNow;
             config.Salvar();
         }
         catch (Exception erro) when (erro is Win32Exception or InvalidOperationException or IOException)
@@ -312,17 +312,17 @@ public partial class Personagem : Window
     }
 
     /// <summary>Uma pasta que ainda não está na lista.</summary>
-    async void AbrirOutra(Destino destino, string? vizinhanca)
+    async void AbrirOutra(string? vizinhanca)
     {
         FecharOpcoes();
         try
         {
             var escolhidas = await StorageProvider.OpenFolderPickerAsync(new()
             {
-                Title = $"Escolha a pasta para abrir no {destino.Nome}",
+                Title = "Escolha a pasta para abrir",
                 SuggestedStartLocation = vizinhanca is null ? null : await StorageProvider.TryGetFolderFromPathAsync(vizinhanca),
             });
-            if (escolhidas.FirstOrDefault()?.TryGetLocalPath() is { } pasta) AbrirProjeto(destino, pasta);
+            if (escolhidas.FirstOrDefault()?.TryGetLocalPath() is { } pasta && Projetos.Perguntar(pasta)) JanelinhaProjetos.IsOpen = true;
         }
         catch (Exception erro) // cada área de trabalho tem a sua janela de pasta, e o erro muda com ela
         {

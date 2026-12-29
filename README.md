@@ -18,11 +18,11 @@ A Claudenete resolve isso com uma pessoa em vez de uma notificação. Uma olhada
 - **Saber a hora de voltar:** um som e um balão avisam que acabou ou que falta uma resposta sua. No toc-toc, ela bate na sua tela.
 - **Acompanhar várias conversas:** o balãozinho ao lado da cabeça mostra quantas estão em andamento, e vira um **?** quando alguma espera você. Clique nele para ver o que cada uma está fazendo e ir direto para a janela dela.
 - **Jogar em paz:** com um jogo em tela cheia, ela se silencia sozinha e só avisa quando o Claude termina ou para por causa de um erro. Dá para silenciar na mão também.
-- **Abrir seus projetos:** ela lista as pastas em que você já usou o Claude Code, e um clique abre no VS Code, no terminal ou no app do Claude. Para começar numa pasta nova, use **Outra pasta...**.
+- **Abrir seus projetos:** ela lista as pastas em que você já usou o Claude Code. Clique numa e escolha onde abrir: VS Code, IntelliJ, terminal ou app do Claude. Só aparecem os que você tem. Para começar numa pasta nova, use **Outra pasta...**.
 - **Escolher o jeito dela:** padrão, fofinha ou putassa (boca suja, para adultos). As duas últimas também mudam como o Claude fala no chat.
 - **Fazer companhia:** ela pisca, toma café, mexe no celular, boceja, cochila e fica tonta se você a chacoalhar. Na chamada de voz, a boca acompanha a fala do Claude.
 
-![O balãozinho com três conversas em andamento, a lista de conversas e a lista de projetos](conversas.png)
+![O balãozinho com três conversas em andamento, a lista de conversas, a lista de projetos e a escolha do programa para abrir um deles](conversas.png)
 
 ## Como instalar
 
@@ -67,7 +67,7 @@ Depois, numa conversa nova, digite `/claudenete:abrir`. O Claude pergunta se pod
 
 ### No Linux
 
-**Em teste:** funciona, mas é nova e ainda não faz tudo o que a do Windows faz.
+**Em teste:** funciona, mas é nova e recebe ajustes.
 
 Você precisa de um **Linux de 64 bits (x86_64)** com área de trabalho e do **Claude Code** já funcionando, na versão 2.1.260 ou mais nova. Testada no Ubuntu 20.04, 22.04, 24.04 e 26.04 e no Debian 12.
 
@@ -80,15 +80,14 @@ Você precisa de um **Linux de 64 bits (x86_64)** com área de trabalho e do **C
 2. Ele diz o que vai fazer e pergunta se pode. Digite `S` e aperte Enter.
 3. Quando ela aparecer na tela, comece uma conversa nova no Claude Code.
 
-[O instalador](instalar.sh) coloca o plugin no Claude Code e baixa o app (cerca de 240 MB) para `~/.local/share/Claudenete`, sem pedir `sudo`. Depois, abra pelo menu de programas ou digite `/claudenete-linux:abrir` no Claude Code. Ela também passa a abrir com o sistema e com o Claude Code, e dá para desligar no menu de 3 pontinhos.
+[O instalador](instalar.sh) coloca o plugin no Claude Code e baixa o app (cerca de 240 MB) para `~/.local/share/Claudenete`, sem pedir `sudo`. Ela também passa a abrir com o sistema e com o Claude Code, e dá para desligar no menu de 3 pontinhos.
+
+**Para abrir de novo**, se você saiu dela ou a fechou: procure `Claudenete` no menu de programas, digite `claudenete` no terminal ou `/claudenete-linux:abrir` no Claude Code. Se ela só estiver escondida, reaparece.
 
 O que muda em relação ao Windows:
 
-- Clicar numa conversa leva até ela no VS Code e no app do Claude. No terminal, ainda não.
-- Ela não se silencia sozinha em jogo: use o botão de silenciar.
 - A boca não acompanha a chamada de voz.
-- Com o Claude Code anterior ao 2.1.335, ela não percebe quando você interrompe o Claude, e pode seguir digitando até o próximo pedido.
-- No Wayland, padrão nos Ubuntu mais novos, ela pode aparecer em outro lugar da tela e se comportar diferente ao arrastar.
+- No Wayland, padrão nos Ubuntu mais novos, ela pode aparecer em outro lugar da tela, se comportar diferente ao arrastar e não conseguir ir até a janela de alguns programas nem perceber um jogo.
 
 ### Se a instalação parar
 
@@ -107,8 +106,8 @@ Rode a mesma linha da instalação. Se ela estiver aberta e houver versão nova,
 |---|---|
 | Ver as conversas em andamento | Clique no balãozinho ao lado da cabeça; ele aparece enquanto o Claude trabalha. Clique numa conversa para ir à janela dela |
 | Ir para a conversa que chamou por último | Clique nela |
-| Abrir um projeto | Passe o mouse nela, clique na pastinha, escolha onde abrir e clique no projeto |
-| Começar numa pasta nova | Na mesma lista, clique em **Outra pasta...** e escolha a pasta |
+| Abrir um projeto | Passe o mouse nela, clique na pastinha, no projeto e no programa em que quer abrir |
+| Começar numa pasta nova | Na mesma lista, clique em **Outra pasta...**, escolha a pasta e o programa |
 | Mudar de lugar | Arraste |
 | Mudar de tamanho | Roda do mouse, ou puxe a moldura azul |
 | Trocar personalidade, som e volume | Menu de 3 pontinhos |
@@ -116,13 +115,15 @@ Rode a mesma linha da instalação. Se ela estiver aberta e houver versão nova,
 | Silenciar, esconder ou sair | Ícone na bandeja do Windows, botão direito |
 | Deixá-la tonta | Segure e chacoalhe |
 
+Para usar o Claude **no IntelliJ**, instale nele o [plugin oficial do Claude Code](https://plugins.jetbrains.com/plugin/27310-claude-code-beta-). Com o projeto aberto, `Ctrl+Esc` começa a conversa, e a Claudenete a acompanha como as outras. O plugin usa o Claude Code instalado no computador.
+
 Fechar a janela só a esconde na bandeja. No Linux, a bandeja é a barra do sistema; se a sua não mostrar o ícone, abra a Claudenete de novo pelo menu de programas para ela reaparecer. Com ela fechada de vez, o Claude Code segue normal.
 
 ## Privacidade
 
 - O plugin conta ao app o que acontece no Claude Code, incluindo o texto dos seus pedidos. Isso vai só para `127.0.0.1`, ou seja, **não sai do seu computador**.
 - O app não acessa a internet, não pede conta e não guarda suas conversas. Ele grava apenas as suas preferências e os caminhos das pastas da lista de projetos, em `%APPDATA%\Claudenete` (no Linux, `~/.config/Claudenete`), e, se você deixar ligado, o registro para abrir com o sistema.
-- A lista de projetos vem do histórico que o próprio Claude Code guarda no seu computador (`~/.claude/projects`). Ela só lê de qual pasta é cada conversa, e lembra as pastas para elas não sumirem quando o Claude Code apaga conversas antigas. O título e a janela de cada uma vêm do registro de sessões abertas, na mesma pasta do Claude Code.
+- A lista de projetos vem do histórico que o próprio Claude Code guarda no seu computador (`~/.claude/projects`). Dali ela lê de qual pasta é cada conversa, e lembra as pastas para elas não sumirem quando o Claude Code apaga conversas antigas. Enquanto o Claude trabalha, ela também lê o fim da conversa em andamento, só para saber se você o interrompeu; o texto não é guardado. O título e a janela de cada uma vêm do registro de sessões abertas, na mesma pasta do Claude Code.
 - A internet só é usada para baixar o plugin e o app, daqui do GitHub.
 - Para saber se há um jogo em tela cheia, ele olha só o tamanho da janela da frente e o nome do programa. Não toca no jogo.
 - Na chamada de voz, ele lê o volume do som do Claude para mexer a boca. Não grava áudio.
@@ -141,7 +142,7 @@ No Linux, saia dela pelo ícone na barra do sistema e rode no terminal:
 ```bash
 claude plugin uninstall claudenete-linux@claudenete
 rm -rf ~/.local/share/Claudenete ~/.config/Claudenete
-rm -f ~/.config/autostart/claudenete.desktop ~/.local/share/applications/claudenete.desktop ~/.local/share/icons/hicolor/256x256/apps/claudenete.png
+rm -f ~/.local/bin/claudenete ~/.config/autostart/claudenete.desktop ~/.local/share/applications/claudenete.desktop ~/.local/share/icons/hicolor/256x256/apps/claudenete.png
 ```
 
 ## Para quem programa

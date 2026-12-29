@@ -26,13 +26,14 @@ static partial class Tela
         return parte.Width >= r.Width / 4 && parte.Height >= r.Height / 4;
     });
 
-    static readonly nint servidor = OperatingSystem.IsLinux() ? XOpenDisplay(null) : 0;
+    /// <summary>A conversa com o X11, à parte da que o Avalonia mantém. Zero se não houver.</summary>
+    public static readonly nint Servidor = OperatingSystem.IsLinux() ? XOpenDisplay(null) : 0;
 
     /// <summary>Onde está o mouse na tela. O da janela não serve para arrastar: ela anda junto com ele.</summary>
     public static PixelPoint Mouse()
     {
-        if (servidor == 0) return default;
-        XQueryPointer(servidor, XDefaultRootWindow(servidor), out _, out _, out var x, out var y, out _, out _, out _);
+        if (Servidor == 0) return default;
+        XQueryPointer(Servidor, XDefaultRootWindow(Servidor), out _, out _, out var x, out var y, out _, out _, out _);
         return new(x, y);
     }
 

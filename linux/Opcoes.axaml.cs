@@ -9,7 +9,7 @@ public partial class Opcoes : UserControl
 {
     readonly DispatcherTimer assentar = new() { Interval = TimeSpan.FromMilliseconds(250) };
 
-    public event Action? TrocouPersonalidade, TrocouAviso, TrocouAbertura;
+    public event Action? TrocouPersonalidade, TrocouAviso, TrocouAbertura, TrocouJogo;
 
     public Opcoes()
     {
@@ -34,6 +34,7 @@ public partial class Opcoes : UserControl
         ComSistema.Content = Abertura.Sistema;
         Marcar(ComSistema, config.AbrirComWindows, sim => { config.AbrirComWindows = sim; TrocouAbertura?.Invoke(); });
         Marcar(ComClaude, config.AbrirComClaude, sim => { config.AbrirComClaude = sim; TrocouAbertura?.Invoke(); });
+        Marcar(EmJogo, config.SilenciarEmJogo, sim => { config.SilenciarEmJogo = sim; TrocouJogo?.Invoke(); });
     }
 
     static void Marcar(CheckBox opcao, bool atual, Action<bool> trocar)
