@@ -18,7 +18,7 @@ A Claudenete resolve isso com uma pessoa em vez de uma notificação. Uma olhada
 - **Saber a hora de voltar:** um som e um balão avisam que acabou ou que falta uma resposta sua. No toc-toc, ela bate na sua tela.
 - **Acompanhar várias conversas:** o balãozinho ao lado da cabeça mostra quantas estão em andamento, e vira um **?** quando alguma espera você. Clique nele para ver o que cada uma está fazendo e ir direto para a janela dela.
 - **Jogar em paz:** com um jogo em tela cheia, ela se silencia sozinha e só avisa quando o Claude termina ou para por causa de um erro. Dá para silenciar na mão também.
-- **Abrir seus projetos:** ela lista as pastas em que você já usou o Claude Code, e um clique abre no VS Code, no terminal ou no app do Claude.
+- **Abrir seus projetos:** ela lista as pastas em que você já usou o Claude Code, e um clique abre no VS Code, no terminal ou no app do Claude. Para começar numa pasta nova, use **Outra pasta...**.
 - **Escolher o jeito dela:** padrão, fofinha ou putassa (boca suja, para adultos). As duas últimas também mudam como o Claude fala no chat.
 - **Fazer companhia:** ela pisca, toma café, mexe no celular, boceja, cochila e fica tonta se você a chacoalhar. Na chamada de voz, a boca acompanha a fala do Claude.
 
@@ -78,6 +78,7 @@ Rode a mesma linha da instalação. Se ela estiver aberta e houver versão nova,
 | Ver as conversas em andamento | Clique no balãozinho ao lado da cabeça; ele aparece enquanto o Claude trabalha. Clique numa conversa para ir à janela dela |
 | Ir para a conversa que chamou por último | Clique nela |
 | Abrir um projeto | Passe o mouse nela, clique na pastinha, escolha onde abrir e clique no projeto |
+| Começar numa pasta nova | Na mesma lista, clique em **Outra pasta...** e escolha a pasta |
 | Mudar de lugar | Arraste |
 | Mudar de tamanho | Roda do mouse, ou puxe a moldura azul |
 | Trocar personalidade, som e volume | Menu de 3 pontinhos |
@@ -90,8 +91,8 @@ Fechar a janela só a esconde na bandeja. Com ela fechada de vez, o Claude Code 
 ## Privacidade
 
 - O plugin conta ao app o que acontece no Claude Code, incluindo o texto dos seus pedidos. Isso vai só para `127.0.0.1`, ou seja, **não sai do seu computador**.
-- O app não acessa a internet, não pede conta e não guarda suas conversas. Ele grava apenas as suas preferências, em `%APPDATA%\Claudenete`, e, se você deixar ligado, o registro para abrir com o Windows.
-- A lista de projetos vem do histórico que o próprio Claude Code guarda no seu computador (`~/.claude/projects`). Ela só lê de qual pasta é cada conversa. O título e a janela de cada uma vêm do registro de sessões abertas, na mesma pasta do Claude Code.
+- O app não acessa a internet, não pede conta e não guarda suas conversas. Ele grava apenas as suas preferências e os caminhos das pastas da lista de projetos, em `%APPDATA%\Claudenete`, e, se você deixar ligado, o registro para abrir com o Windows.
+- A lista de projetos vem do histórico que o próprio Claude Code guarda no seu computador (`~/.claude/projects`). Ela só lê de qual pasta é cada conversa, e lembra as pastas para elas não sumirem quando o Claude Code apaga conversas antigas. O título e a janela de cada uma vêm do registro de sessões abertas, na mesma pasta do Claude Code.
 - A internet só é usada para baixar o plugin e o app, daqui do GitHub.
 - Para saber se há um jogo em tela cheia, ele olha só o tamanho da janela da frente e o nome do programa. Não toca no jogo.
 - Na chamada de voz, ele lê o volume do som do Claude para mexer a boca. Não grava áudio.

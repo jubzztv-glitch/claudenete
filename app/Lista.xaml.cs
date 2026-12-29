@@ -7,9 +7,13 @@ namespace Claudenete;
 public partial class Lista : UserControl
 {
     Destino? destino;
+    string? vizinhanca; // a pasta onde está o projeto mais recente: um novo costuma ficar do lado
 
     /// <summary>Escolheu um projeto: onde abrir e qual pasta.</summary>
     public event Action<Destino, string>? Escolheu;
+
+    /// <summary>Quer uma pasta que não está na lista: onde abrir e por onde começar a procurar.</summary>
+    public event Action<Destino, string?>? PediuOutra;
 
     public Lista()
     {
@@ -36,10 +40,16 @@ public partial class Lista : UserControl
             foreach (var p in projetos) Projetos.Children.Add(Linha(p, agora));
         Rolagem.ScrollToTop();
 
-        Onde.Visibility = destino is null ? Visibility.Collapsed : Visibility.Visible;
+        vizinhanca = projetos.Count > 0 ? System.IO.Path.GetDirectoryName(projetos[0].Pasta) : null;
+        Onde.Visibility = Outra.Visibility = destino is null ? Visibility.Collapsed : Visibility.Visible;
         Recado.Text = destino is null ? "Não achei o VS Code, o Claude Code nem o app do Claude neste computador."
-            : projetos.Count == 0 ? "Nenhum ainda. Use o Claude Code numa pasta e ela aparece aqui." : "";
+            : projetos.Count == 0 ? "Nenhum ainda. Escolha uma pasta para começar." : "";
         Recado.Visibility = Recado.Text == "" ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    void PedirOutra(object sender, RoutedEventArgs e)
+    {
+        if (destino is not null) PediuOutra?.Invoke(destino, vizinhanca);
     }
 
     Button Linha(Projeto projeto, DateTime agora)

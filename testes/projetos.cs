@@ -42,6 +42,17 @@ try
     Caso("vale a conversa mais recente", (DateTime.UtcNow - lista[0].Quando).TotalHours is > 2.9 and < 3.1, lista[0].Quando);
     Caso("nunca usou o Claude Code", Projeto.Listar(Path.Combine(temp, "nada"), []).Count == 0);
 
+    // O Claude Code apagou a conversa da "velho"; "aberta" ainda não tem conversa; "apagado" não existe mais.
+    var aberta = Pasta("aberta");
+    var juntos = Projeto.Juntar(lista.Where(p => p.Pasta != velho), new Dictionary<string, DateTime>
+    {
+        [velho] = DateTime.UtcNow.AddDays(-40), [aberta] = DateTime.UtcNow, [Path.Combine(temp, "casa", "apagado")] = DateTime.UtcNow,
+        [vizinho.ToUpperInvariant()] = DateTime.UtcNow.AddDays(-3),
+    });
+    nomes = string.Join(" | ", juntos.Select(p => p.Nome));
+    Caso("junta as lembradas, sem repetir nem trazer apagada", nomes == "aberta | ação & cia; 100% #1 | rascunho2 | velho", nomes);
+    Caso("lembrada mais velha não atrasa a data", (DateTime.UtcNow - juntos[2].Quando).TotalHours is > 8.9 and < 9.1, juntos[2].Quando);
+
     string Faz(double horas) => Projeto.HaQuanto(TimeSpan.FromHours(horas));
     var tempos = string.Join(", ", new[] { 0, 0.5, 5, 30, 72, 24 * 70 }.Select(Faz));
     Caso("há quanto tempo", tempos == "agora, há 30 min, há 5 h, há 1 dia, há 3 dias, há 2 meses", tempos);

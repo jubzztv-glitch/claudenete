@@ -13,6 +13,15 @@
                 <StackPanel x:Name="Projetos" />
             </ScrollViewer>
             <TextBlock x:Name="Recado" Margin="4,0,4,4" TextWrapping="Wrap" Visibility="Collapsed" />
+            <!-- Fora da rolagem, para nunca sumir embaixo de uma lista comprida. -->
+            <Button x:Name="Outra" Style="{StaticResource Linha}" Margin="3,9,3,3" Click="PedirOutra"
+                    ToolTip="Escolher uma pasta em que você ainda não usou o Claude" AutomationProperties.Name="Outra pasta">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="#4DB8FF"
+                               VerticalAlignment="Center" Margin="0,0,9,0" />
+                    <TextBlock Text="Outra pasta..." />
+                </StackPanel>
+            </Button>
         </StackPanel>
     </Border>
 </UserControl>

@@ -63,6 +63,7 @@ public partial class Personagem : Window
         foreach (var janelinha in new[] { Janelinha, JanelinhaProjetos, JanelinhaPainel })
             janelinha.Closed += (_, _) => { if (!IsMouseOver) some.Start(); };
         Projetos.Escolheu += AbrirProjeto;
+        Projetos.PediuOutra += AbrirOutra;
         Conversas.Escolheu += IrPara;
         pensa.Tick += (_, _) => Pensar();
         IsVisibleChanged += (_, _) => { FecharOpcoes(); if (IsVisible) Posicionar(); Atuar(); };
@@ -236,7 +237,10 @@ public partial class Personagem : Window
         var abrir = !JanelinhaProjetos.IsOpen;
         FecharOpcoes();
         if (!abrir) return;
-        var (destinos, projetos) = await Task.Run(() => (Destino.Achar(), Projeto.Listar()));
+        var lembradas = config.Pastas.ToArray();
+        var (destinos, projetos) = await Task.Run(() => (Destino.Achar(), Projeto.Juntar(Projeto.Listar(), lembradas)));
+        foreach (var p in projetos) config.Pastas[p.Pasta] = p.Quando;
+        config.Salvar();
         if (!IsVisible || Janelinha.IsOpen || JanelinhaPainel.IsOpen) return; // ele já foi fazer outra coisa
         Projetos.Encher(destinos, projetos, config);
         JanelinhaProjetos.HorizontalOffset = (Botoes.ActualWidth - Projetos.Width) / 2;
@@ -246,11 +250,29 @@ public partial class Personagem : Window
     void AbrirProjeto(Destino destino, string pasta)
     {
         FecharOpcoes();
-        try { destino.Abrir(pasta); }
+        try
+        {
+            destino.Abrir(pasta);
+            if (Projeto.Arrumar(pasta) is not { } arrumada) return;
+            config.Pastas[arrumada] = DateTime.UtcNow;
+            config.Salvar();
+        }
         catch (Exception erro) when (erro is Win32Exception or InvalidOperationException or System.IO.IOException)
         {
             NaoAbriu?.Invoke($"Não consegui abrir no {destino.Nome}: {erro.Message}");
         }
+    }
+
+    /// <summary>Uma pasta que ainda não está na lista.</summary>
+    void AbrirOutra(Destino destino, string? vizinhanca)
+    {
+        FecharOpcoes();
+        var antes = Environment.CurrentDirectory;
+        // O Windows lembra a última pasta escolhida aqui; a vizinhança só vale na primeira vez.
+        var janela = new Microsoft.Win32.OpenFolderDialog { Title = $"Escolha a pasta para abrir no {destino.Nome}", DefaultDirectory = vizinhanca ?? antes };
+        var escolheu = janela.ShowDialog(this) == true;
+        Environment.CurrentDirectory = antes; // a janela muda a pasta atual, e ela ficaria presa na escolhida
+        if (escolheu) AbrirProjeto(destino, janela.FolderName);
     }
 
     /// <summary>O balãozinho ao lado da cabeça: aparece enquanto há trabalho, com a conta quando é mais de um.</summary>

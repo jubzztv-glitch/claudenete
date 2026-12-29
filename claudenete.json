@@ -9,8 +9,8 @@
       "name": "claudenete",
       "source": {
         "source": "archive",
-        "sha256": "7bfec3771cd4ed6b11d55850316f1339cf42e8b01937a7a36539a11c855a5359",
-        "url": "https://github.com/jubzztv-glitch/claudenete/releases/download/v1.2.0/plugin-7bfec3771cd4.zip"
+        "sha256": "fa5070200d33e09760e23852402c3e97f727d33c481e294452050f41d7da9a10",
+        "url": "https://github.com/jubzztv-glitch/claudenete/releases/download/v1.3.0/plugin-fa5070200d33.zip"
       },
       "description": "Dá um rosto ao Claude Code: ela mostra o que o Claude está fazendo e avisa quando ele termina. Só para Windows."
     }

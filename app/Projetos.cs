@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace Claudenete;
 
-/// <summary>Uma pasta em que a pessoa já usou o Claude Code.</summary>
+/// <summary>Uma pasta em que a pessoa já usou o Claude Code, ou que abriu pela lista.</summary>
 public record Projeto(string Pasta, DateTime Quando)
 {
     static readonly string Casa = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -41,6 +41,14 @@ public record Projeto(string Pasta, DateTime Quando)
         todos.RemoveAll(p => p.Pasta.Equals(Casa, StringComparison.OrdinalIgnoreCase));
         return todos;
     }
+
+    /// <summary>Soma as que ela lembra: a recém-aberta ainda não tem conversa, e o Claude Code apaga as conversas antigas.</summary>
+    public static List<Projeto> Juntar(IEnumerable<Projeto> doClaude, IEnumerable<KeyValuePair<string, DateTime>> lembradas) =>
+        [.. doClaude.Concat(lembradas.Select(l => new Projeto(l.Key, l.Value)))
+            .GroupBy(p => p.Pasta, StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.MaxBy(p => p.Quando)!)
+            .Where(p => Directory.Exists(p.Pasta))
+            .OrderByDescending(p => p.Quando)];
 
     static Projeto? Ler(DirectoryInfo guardada)
     {
