@@ -121,6 +121,23 @@ Varias("respondida na fila, não avisa mais", Momento.Terminou, "jogo", (0, A(fi
 Varias("fechada na fila, não avisa mais", Momento.Terminou, "jogo", (0, A(fim)), (1, B(fim)), (1, B(fechou)), (10, null));
 Varias("na fila, vale o aviso mais novo dela", Momento.Terminou, "jogo | site", (0, A(fim)), (1, B(permissao)), (1, B(usou)), (1, B(fim)), (10, null), (10, null));
 
+// O que demora, mas o registro do Claude Code diz que continua.
+void Demora(string nome, string ferramenta, bool registrada, int minutos, Momento esperado, int quantas)
+{
+    var humor = new Humor();
+    var comeco = DateTime.UtcNow;
+    humor.Receber(new(ferramenta, "Bash", Sessao: "a"), comeco);
+    if (registrada) humor.Ocupadas = new HashSet<string> { "a" };
+    humor.Passar(comeco.AddMinutes(minutos));
+    var certo = humor.Atual == esperado && humor.Andamento().Quantas == quantas;
+    if (!certo) falhas++;
+    Console.WriteLine($"{(certo ? "ok   " : "FALHA")} {nome}: {humor.Atual}, {humor.Andamento().Quantas} em andamento");
+}
+Demora("pergunta de ontem, conversa aberta", "PermissionRequest", true, 900, Momento.Esperando, 1);
+Demora("pergunta de ontem, conversa que caiu", "PermissionRequest", false, 900, Momento.Ociosa, 0);
+Demora("comando de uma hora", "PreToolUse", true, 60, Momento.Trabalhando, 1);
+Demora("comando sem notícia nem registro", "PreToolUse", false, 60, Momento.Ociosa, 0);
+
 var quieta = new Humor { Quieta = true };
 List<Momento> saiu = [];
 quieta.Avisar += (momento, _) => saiu.Add(momento);
@@ -246,6 +263,31 @@ Lendo("não é objeto", "[]", null);
     if (lidas != "c") falhas++;
     Console.WriteLine($"{(lidas == "c" ? "ok   " : "FALHA")} registro estranho não derruba a leitura: {lidas}");
     Directory.Delete(registro, true);
+    foreach (var (estado, ocupada) in new[] { ("\"status\":\"busy\",\"statusUpdatedAt\":1", true), ("\"status\":\"idle\",\"statusUpdatedAt\":1", false), ("\"x\":1", false) })
+    {
+        var pasta = Directory.CreateTempSubdirectory("claudenete-").FullName;
+        File.WriteAllText(Path.Combine(pasta, "1.json"), $$"""{"sessionId":"a","pid":1,{{estado}}}""");
+        var veio = Sessao.Ler(pasta)["a"].Ocupada;
+        if (veio != ocupada) falhas++;
+        Console.WriteLine($"{(veio == ocupada ? "ok   " : "FALHA")} registro, ocupada com {estado}: {veio}");
+        Directory.Delete(pasta, true);
+    }
+    // Um editor de mentira, com um programa dentro: ela precisa achar o editor certo.
+    foreach (var nome in new[] { "Windsurf", "Code - Insiders", "Qualquer" })
+    {
+        var pasta = Directory.CreateTempSubdirectory("claudenete-").FullName;
+        var editor = Path.Combine(pasta, nome + ".exe");
+        File.Copy(Path.Combine(Environment.SystemDirectory, "cmd.exe"), editor);
+        using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(editor, "/d /c powershell -NoProfile -Command \"$PID; Start-Sleep 20\"") { RedirectStandardOutput = true, CreateNoWindow = true })!;
+        var dentro = int.Parse(p.StandardOutput.ReadLine()!);
+        var achado = Sessao.Editor(dentro);
+        var bate = nome == "Qualquer" ? achado != editor : achado == editor; // o teste pode estar rodando dentro do VS Code
+        if (!bate) falhas++;
+        Console.WriteLine($"{(bate ? "ok   " : "FALHA")} conversa dentro do {nome}: {Path.GetFileName(achado) ?? "nenhum editor"}");
+        p.Kill(true);
+        p.WaitForExit();
+        for (var vez = 0; vez < 10; vez++) try { Directory.Delete(pasta, true); break; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Thread.Sleep(200); }
+    }
     File.Delete(arquivo);
     var sumida = Interrupcao.Houve(arquivo, quando);
     if (sumida) falhas++;

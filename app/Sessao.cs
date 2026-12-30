@@ -9,6 +9,9 @@ namespace Claudenete;
 /// <summary>Uma sessão aberta do Claude Code, do registro que ele mesmo mantém: em que processo e programa ela roda.</summary>
 public partial record Sessao(string Id, int Processo, string Pasta, string Programa, string Titulo, bool Parada = false, DateTime Desde = default)
 {
+    /// <summary>No meio de um trabalho ou esperando resposta. As versões que não contam o estado ficam de fora.</summary>
+    public bool Ocupada => !Parada && Desde != default;
+
     public static Dictionary<string, Sessao> Ler(string raiz)
     {
         var achadas = new Dictionary<string, Sessao>();
@@ -73,8 +76,13 @@ public partial record Sessao(string Id, int Processo, string Pasta, string Progr
             return true;
         }
         if (sessao is not null && sessao.Programa != "claude-vscode" && Focar(JanelaDoTerminal(sessao.Processo))) return true;
+        // O VS Code e os parentes dele, com a pasta já aberta, só trazem a janela dela.
+        if (sessao is not null && Editor(sessao.Processo) is { } editor && Directory.Exists(pasta))
+        {
+            Process.Start(new ProcessStartInfo(editor) { ArgumentList = { pasta }, WorkingDirectory = pasta })?.Dispose();
+            return true;
+        }
         if (sessao is not null && sessao.Programa != "claude-vscode" && Ancestral(sessao.Processo) is { } dono && dono.Nome != "Code") return Focar(dono.Janela);
-        // O VS Code com a pasta já aberta só traz a janela dela.
         if (pasta == "" || !Directory.Exists(pasta) || Destino.Achar().Find(d => d.Nome == "VS Code") is not { } code) return false;
         code.Abrir(pasta);
         return true;
@@ -89,8 +97,13 @@ public partial record Sessao(string Id, int Processo, string Pasta, string Progr
         finally { FreeConsole(); }
     }
 
-    /// <summary>O primeiro programa com janela, subindo de quem abriu o processo.</summary>
-    static (string Nome, nint Janela)? Ancestral(int processo)
+    /// <summary>O VS Code ou um parente dele, se a conversa roda dentro de um: o caminho do programa.</summary>
+    public static string? Editor(int processo) => Ancestral(processo, Editores) is { Caminho: { } caminho } ? caminho : null;
+
+    static readonly string[] Editores = ["Code", "Code - Insiders", "Cursor", "Windsurf", "VSCodium"];
+
+    /// <summary>O primeiro programa com janela, subindo de quem abriu o processo. Com nomes, o primeiro que tiver um deles.</summary>
+    static (string Nome, nint Janela, string? Caminho)? Ancestral(int processo, string[]? nomes = null)
     {
         const int longe = 12;
         try
@@ -98,8 +111,10 @@ public partial record Sessao(string Id, int Processo, string Pasta, string Progr
             for (var i = 0; i < longe && processo > 0; i++)
             {
                 using var p = Process.GetProcessById(processo);
-                if (p.MainWindowHandle != 0) return (p.ProcessName, p.MainWindowHandle);
-                if (p.ProcessName == "Code") return ("Code", 0);
+                if (nomes is null && p.MainWindowHandle != 0) return (p.ProcessName, p.MainWindowHandle, null);
+                if (nomes is null && p.ProcessName == "Code") return ("Code", 0, null);
+                if (nomes?.Contains(p.ProcessName, StringComparer.OrdinalIgnoreCase) == true) return (p.ProcessName, 0, p.MainModule?.FileName);
+                if (p.MainWindowHandle != 0) return null; // a conversa está na janela de outro programa
                 if (NtQueryInformationProcess(p.Handle, 0, out var dados, Marshal.SizeOf<Dados>(), out _) != 0) return null;
                 processo = (int)dados.Pai;
             }

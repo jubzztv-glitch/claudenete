@@ -15,11 +15,21 @@ public partial record Sessao
             return true;
         }
         if (sessao is not null && sessao.Programa != "claude-vscode") return IrAoTerminal(sessao.Processo, Path.GetFileName(pasta));
-        // O VS Code com a pasta já aberta só traz a janela dela.
+        // O VS Code e os parentes dele, com a pasta já aberta, só trazem a janela dela. Sem o comando, vai direto à janela.
+        if (sessao is not null && Parente(sessao.Processo) is { } parente)
+        {
+            if (!Directory.Exists(pasta) || Programas.Achar(parente) is not { } comando) return IrAoTerminal(sessao.Processo, Path.GetFileName(pasta));
+            Process.Start(new ProcessStartInfo(comando, [pasta]) { WorkingDirectory = pasta })?.Dispose();
+            return true;
+        }
         if (!Directory.Exists(pasta) || Destino.Achar().Find(d => d.Nome == "VS Code") is not { } code) return false;
         code.Abrir(pasta);
         return true;
     }
+
+    /// <summary>O editor parente do VS Code em que a conversa roda. Nulo se for o próprio VS Code, ou nenhum.</summary>
+    static string? Parente(int processo) =>
+        Processos.Linhagem(processo).Select(p => Processos.Nome(p).ToLowerInvariant()).FirstOrDefault(n => n is "code-insiders" or "cursor" or "windsurf" or "codium");
 
     /// <summary>Um terminal, ou o de dentro do VS Code ou do IntelliJ: o primeiro programa com janela, subindo de quem abriu o processo.</summary>
     static bool IrAoTerminal(int processo, string projeto)

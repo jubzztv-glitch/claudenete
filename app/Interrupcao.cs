@@ -21,18 +21,20 @@ public static class Interrupcao
     {
         if (conferindo || humor.EmAndamento() is not { Count: > 0 } andando) return;
         conferindo = true;
+        HashSet<string> ocupadas = []; // se a leitura falhar, valem só os prazos
         try
         {
-            var paradas = await Task.Run(() =>
+            (var paradas, ocupadas) = await Task.Run(() =>
             {
                 var sessoes = Sessao.Ler();
-                return andando.Where(a => Houve(a.Transcricao, a.Pedido)
+                var paradas = andando.Where(a => Houve(a.Transcricao, a.Pedido)
                     || sessoes.TryGetValue(a.Sessao, out var s) && Parou(s, a.Pedido, a.Ultimo, DateTime.UtcNow)).ToList();
+                return (paradas, sessoes.Values.Where(s => s.Ocupada).Select(s => s.Id).ToHashSet());
             });
             // Enquanto lia, pode ter chegado um pedido novo.
             foreach (var parada in paradas.Intersect(humor.EmAndamento())) humor.Receber(new("Interrupt", Sessao: parada.Sessao), DateTime.UtcNow);
         }
-        finally { conferindo = false; } // uma falha não pode impedir as próximas conferências
+        finally { (conferindo, humor.Ocupadas) = (false, ocupadas); } // uma falha não pode impedir as próximas conferências
     }
 
     /// <summary>O registro diz que ela ficou parada depois do pedido, e já faz um tempo que nada chega.</summary>

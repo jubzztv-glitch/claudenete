@@ -16,7 +16,7 @@ public static partial class Jogo
         "explorer", "ShellExperienceHost", "StartMenuExperienceHost", "SearchHost", "SearchApp", "LockApp", "LogonUI", "SnippingTool", "ScreenClippingHost",
         "chrome", "msedge", "firefox", "brave", "opera", "vivaldi",
         "vlc", "mpc-hc64", "mpc-be64", "PotPlayerMini64", "Microsoft.Media.Player", "Netflix", "Spotify", "Discord", "obs64", "POWERPNT", "mstsc",
-        "Code", "Cursor", "idea64", "claude", "WindowsTerminal", "devenv", "blender",
+        "Code", "Code - Insiders", "Cursor", "Windsurf", "VSCodium", "idea64", "claude", "WindowsTerminal", "conhost", "cmd", "powershell", "pwsh", "devenv", "blender",
     };
 
     public static bool NaFrente()

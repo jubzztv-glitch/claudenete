@@ -9,8 +9,8 @@
       "name": "claudenete",
       "source": {
         "source": "archive",
-        "sha256": "d579bec12fa5bcf968711dc3bde5d757569b4e05094708a6fc63081d84f3b93e",
-        "url": "https://github.com/jubzztv-glitch/claudenete/releases/download/v1.4.2/plugin-d579bec12fa5.zip"
+        "sha256": "87648190fcbebf9300f46650d562f7d330bf33d053e7f3cf85614059139d55ea",
+        "url": "https://github.com/jubzztv-glitch/claudenete/releases/download/v1.4.3/plugin-87648190fcbe.zip"
       },
       "description": "Dá um rosto ao Claude Code: ela mostra o que o Claude está fazendo e avisa quando ele termina. Só para Windows."
     },
@@ -18,8 +18,8 @@
       "name": "claudenete-linux",
       "source": {
         "source": "archive",
-        "sha256": "14a2fee86ce2e610a240f51a78d76748ae613d39ca3bd696c2dea7b7555568f2",
-        "url": "https://github.com/jubzztv-glitch/claudenete/releases/download/linux-v1.4.2/plugin-linux-14a2fee86ce2.zip"
+        "sha256": "dfaeb7637aa1b14cd891bf9d4ed358bebded898b5c1ef9e37a49685a2049b15a",
+        "url": "https://github.com/jubzztv-glitch/claudenete/releases/download/linux-v1.4.3/plugin-linux-dfaeb7637aa1.zip"
       },
       "description": "A Claudenete para Linux: ela mostra o que o Claude está fazendo e avisa quando ele termina."
     }

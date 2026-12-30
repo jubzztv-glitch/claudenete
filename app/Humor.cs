@@ -40,6 +40,9 @@ public class Humor
     DateTime desde = DateTime.UtcNow;
     bool chamada;
 
+    /// <summary>As que o registro do Claude Code diz que estão abertas e no meio de algo: destas ela não desiste, por mais que demorem.</summary>
+    public IReadOnlySet<string> Ocupadas { get; set; } = new HashSet<string>();
+
     /// <summary>A conversa que chamou por último, mesmo que o silêncio tenha engolido o aviso.</summary>
     public string UltimaQueChamou { get; private set; } = "";
     public Momento Atual { get; private set; } = Momento.Ociosa;
@@ -145,6 +148,7 @@ public class Humor
         foreach (var (sessao, c) in conversas)
         {
             var tempo = agora - c.Desde;
+            if (c.Momento is Momento.Trabalhando or Momento.Esperando && Ocupadas.Contains(sessao)) continue;
             if (agora - c.Ultimo >= Esquecimento) conversas.Remove(sessao);
             else if (c.Momento == Momento.Pedido && tempo >= ReacaoAoPedido) Ir(c, Momento.Trabalhando, agora);
             else if (c.Momento is Momento.Terminou or Momento.Erro && tempo >= Comemoracao) Ir(c, Momento.Ociosa, agora);

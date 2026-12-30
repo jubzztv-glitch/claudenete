@@ -15,7 +15,7 @@ static partial class Janelas
     [
         "chrome", "chromium", "firefox", "brave", "opera", "vivaldi", "msedge", "epiphany",
         "vlc", "mpv", "totem", "celluloid", "showtime", "spotify", "discord", "obs", "soffice", "evince", "papers", "eog", "loupe",
-        "code", "cursor", "claude", "idea", "gnome-", "ptyxis", "kgx", "konsole", "plasma", "xfce", "tilix", "kitty", "alacritty", "xterm",
+        "code", "cursor", "windsurf", "codium", "claude", "idea", "gnome-", "ptyxis", "kgx", "konsole", "plasma", "xfce", "tilix", "kitty", "alacritty", "xterm",
         "blender", "gimp", "virtualbox", "vmware", "remmina", "zoom", "teams", "slack",
     ];
 

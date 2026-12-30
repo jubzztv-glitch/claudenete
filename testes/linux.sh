@@ -18,7 +18,7 @@ casa=$HOME/.local/share/Claudenete conf=$HOME/.config/Claudenete
 mkdir -p "$HOME/.local/bin" "$HOME/falsos" "$HOME/projetos/meu projeto é" "$HOME/projetos/nova"
 
 # Programas de mentira anotam como foram chamados.
-for p in code idea gnome-terminal paplay; do printf '#!/bin/sh\nprintf "%%s|" "$PWD" "$@" >> "%s/falsos/%s.txt"; echo >> "%s/falsos/%s.txt"\n' "$HOME" $p "$HOME" $p > "$HOME/.local/bin/$p"; chmod +x "$HOME/.local/bin/$p"; done
+for p in code windsurf idea gnome-terminal paplay; do printf '#!/bin/sh\nprintf "%%s|" "$PWD" "$@" >> "%s/falsos/%s.txt"; echo >> "%s/falsos/%s.txt"\n' "$HOME" $p "$HOME" $p > "$HOME/.local/bin/$p"; chmod +x "$HOME/.local/bin/$p"; done
 export PATH=$HOME/.local/bin:$PATH
 
 Xvfb :77 -screen 0 1400x900x24 >/dev/null 2>&1 & export DISPLAY=:77; sleep 1
@@ -137,6 +137,13 @@ clica $((JX + JWIDTH / 2)) $((JY + JHEIGHT / 3)); sleep 1.5; foto 16-foi-ao-term
 [ "$(xdotool getactivewindow)" = "$janela_b" ]; caso "clique nela vai ao terminal da conversa" $? "$(xdotool getactivewindow), e não $janela_b"
 xdotool getwindowname "$janela_b" | grep -q Claude; caso "e à aba certa" $? "$(xdotool getwindowname "$janela_b")"
 pkill -x claude; sleep 2; kill $api; manda SessionEnd
+
+# Uma conversa dentro de um editor parente do VS Code: o clique vai a ele, e não ao VS Code.
+cp /bin/bash /tmp/windsurf; /tmp/windsurf -c '(exec -a claude sleep 40) & echo $! > /tmp/dentro; wait' & editor=$!; sleep 1
+mkdir -p "$HOME/.claude/sessions"; printf '{"sessionId":"s9","pid":%s,"cwd":"%s","entrypoint":"claude-vscode","status":"busy","statusUpdatedAt":1}' "$(cat /tmp/dentro)" "$HOME/projetos/meu projeto é" > "$HOME/.claude/sessions/s9.json"
+sleep 5; manda PermissionRequest '' s9; sleep 1; medir; clica $((JX + JWIDTH / 2)) $((JY + JHEIGHT / 3)); sleep 1
+grep -q "|$HOME/projetos/meu projeto é|" "$HOME/falsos/windsurf.txt" 2>/dev/null; caso "clique nela vai ao editor certo" $? "$(cat "$HOME/falsos/windsurf.txt" 2>&1), linhagem $(ps -o comm= -p "$editor")"
+manda SessionEnd '' s9; rm -f "$HOME/.claude/sessions/s9.json"; kill "$(cat /tmp/dentro)"
 
 cp /usr/bin/xterm /tmp/joguinho; tocou() { wc -l < "$HOME/falsos/paplay.txt"; }
 /tmp/joguinho -T jogo -fullscreen -e sleep 60 2>/dev/null & jogo=$!; sleep 2; xdotool search --onlyvisible --name '^jogo$' windowactivate; sleep 1
