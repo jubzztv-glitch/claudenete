@@ -8,10 +8,13 @@ namespace Claudenete;
 public class Aviso
 {
     public const string Padrao = "Madeira";
-    /// <summary>Neste ela também bate na tela, e o som sai na batida.</summary>
     public const string TocToc = "Toc-toc";
+    /// <summary>O au-au da Kyra, feito por personagem/cachorra/latido.py: um latido em cada batida.</summary>
+    public const string Latido = "Latido";
     public const int VolumePadrao = 50; // o som como foi gerado; em 100 fica 4 vezes mais forte, ainda sem estourar
-    public static readonly string[] Nomes = ["Gota", Padrao, "Vidro", "Sopro", "Toque", "Robozinha", TocToc];
+    public static readonly string[] Nomes = ["Gota", Padrao, "Vidro", "Sopro", "Toque", "Robozinha", TocToc, Latido];
+    /// <summary>Nestes ela bate na tela, e o som sai na batida.</summary>
+    public static bool Bate(string nome) => nome is TocToc or Latido;
 
     const int CabecalhoWav = 44;
     /// <summary>Do mais comum no Ubuntu para o menos. O aplay vai direto na placa, então fica por último.</summary>

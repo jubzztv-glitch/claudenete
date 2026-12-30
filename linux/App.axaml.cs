@@ -156,10 +156,10 @@ public partial class App : Application
         balao.Dizer(jeito.Frase(momento), personagem, conversa);
     }
 
-    /// <summary>No toc-toc o som espera a mão dela encostar na tela. Sem ela à vista, toca na hora.</summary>
+    /// <summary>No toc-toc e no latido o som espera a mão dela encostar na tela. Sem ela à vista, toca na hora.</summary>
     void Chamar()
     {
-        if (config.Som != Aviso.TocToc || !personagem.Bater()) aviso.Tocar();
+        if (!Aviso.Bate(config.Som) || !personagem.Bater()) aviso.Tocar();
     }
 
     void Sair()
