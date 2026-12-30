@@ -8,15 +8,20 @@ namespace Claudenete;
 public partial class Balao : Window
 {
     const int Margem = 24;
+    static readonly TimeSpan Pouco = TimeSpan.FromSeconds(10), Muito = TimeSpan.FromMinutes(10);
 
-    readonly DispatcherTimer some = new() { Interval = TimeSpan.FromSeconds(10) };
+    readonly DispatcherTimer some = new() { Interval = Pouco };
     Window? dona;
+    Action? aoClicar;
+    (string Texto, Action Acao, Action Respondido, DateTime Ate)? convite; // o que espera pela pessoa; um aviso pode passar na frente
 
     public Balao()
     {
         InitializeComponent();
         some.Tick += (_, _) => Sumir();
-        PointerPressed += (_, _) => Sumir();
+        // Ao soltar: sumindo já no aperto, o clique ficaria preso nele, e o próximo, em outra janela, se perderia.
+        PointerReleased += (_, _) => { var acao = aoClicar; Sumir(); acao?.Invoke(); };
+        Fechar.Click += (_, _) => Sumir();
         SizeChanged += (_, _) => Encostar(); // o tamanho só fica certo depois que a janela aparece
     }
 
@@ -24,7 +29,38 @@ public partial class Balao : Window
     public void Dizer(string texto, Window dona, string conversa = "")
     {
         this.dona = dona;
+        Por(texto, conversa, null, Pouco);
+    }
+
+    /// <summary>Fica até a pessoa abrir ou fechar, por alguns minutos. Se um aviso passar na frente, volta depois dele.
+    /// Respondido: a pessoa abriu, fechou ou deixou o tempo passar.</summary>
+    public void Convidar(string texto, Window dona, Action acao, Action respondido)
+    {
+        this.dona = dona;
+        convite = (texto, acao, respondido, DateTime.UtcNow + Muito);
+        Por(texto, "", acao, Muito);
+    }
+
+    /// <summary>A pessoa já foi ver por outro caminho.</summary>
+    public void Desconvidar()
+    {
+        if (aoClicar is not null) Sumir();
+        else Responder();
+    }
+
+    void Responder()
+    {
+        var respondido = convite?.Respondido;
+        convite = null;
+        respondido?.Invoke();
+    }
+
+    void Por(string texto, string conversa, Action? acao, TimeSpan quanto)
+    {
+        aoClicar = acao;
         some.Stop();
+        some.Interval = quanto;
+        Fechar.IsVisible = acao is not null;
         Texto.Text = texto;
         Conversa.Text = conversa;
         Conversa.IsVisible = conversa != "";
@@ -57,5 +93,9 @@ public partial class Balao : Window
     {
         some.Stop();
         Hide();
+        var eraConvite = aoClicar is not null;
+        aoClicar = null;
+        if (!eraConvite && convite is { } c && c.Ate - DateTime.UtcNow is { Ticks: > 0 } resta) Por(c.Texto, "", c.Acao, resta);
+        else Responder();
     }
 }

@@ -1,0 +1,55 @@
+<Window x:Class="Claudenete.Roteiro"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Daily" Icon="avares://Claudenete/claudenete.png"
+        Width="500" Height="560" MinWidth="380" MinHeight="360" WindowStartupLocation="CenterScreen"
+        Background="#123A40" Foreground="White" FontSize="14">
+    <Window.Styles>
+        <!-- O texto de cada bloco parece parte dele, e não uma caixa dentro de outra. -->
+        <Style Selector="TextBox.bloco">
+            <Setter Property="AcceptsReturn" Value="True" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="24" />
+            <Setter Property="CaretBrush" Value="White" />
+        </Style>
+        <Style Selector="TextBox.bloco /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="TextBox.bloco:pointerover /template/ Border#PART_BorderElement, TextBox.bloco:focus /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="Border.bloco">
+            <Setter Property="Background" Value="#0C2429" />
+            <Setter Property="BorderBrush" Value="#1F5159" />
+            <Setter Property="BorderThickness" Value="1.5" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="13,8,8,11" />
+            <Setter Property="Margin" Value="3,0,14,9" />
+        </Style>
+        <Style Selector="Border.bloco:focus-within"><Setter Property="BorderBrush" Value="#4DB8FF" /></Style>
+        <Style Selector="Button.linha:disabled"><Setter Property="Opacity" Value="0.45" /></Style>
+    </Window.Styles>
+    <DockPanel Margin="14">
+        <TextBlock x:Name="Titulo" DockPanel.Dock="Top" FontSize="16" FontWeight="SemiBold" Margin="4,0,0,10" />
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock x:Name="Recado" Margin="4,8,4,4" TextWrapping="Wrap" Foreground="#B9D3D6" />
+            <Grid ColumnDefinitions="*,Auto,*">
+                <Button x:Name="BotaoDesfazer" Classes="linha" Click="Desfazer" IsEnabled="False" ToolTip.Tip="Trazer de volta o que você tirou ou mudou"
+                        AutomationProperties.Name="Desfazer">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="7">
+                        <Viewbox Width="16" Height="16"><Path Classes="icone" Data="M9,5 L4,10 L9,15 M4,10 L14,10 Q20,10 20,15 Q20,20 14,20 L11,20" /></Viewbox>
+                        <TextBlock Text="Desfazer" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="BotaoClaude" Grid.Column="1" Classes="linha" Click="PedirAoClaude" IsEnabled="False"
+                        ToolTip.Tip="Escreve um texto curto, pronto para falar. Gasta um pouco do seu limite"><TextBlock Text="Escrever com o Claude" HorizontalAlignment="Center" /></Button>
+                <Button x:Name="BotaoCopiar" Grid.Column="2" Classes="linha" Click="Copiar" IsEnabled="False"><TextBlock Text="Copiar" HorizontalAlignment="Center" /></Button>
+            </Grid>
+        </StackPanel>
+        <ScrollViewer AllowAutoHide="False"><StackPanel x:Name="Blocos" /></ScrollViewer>
+    </DockPanel>
+</Window>

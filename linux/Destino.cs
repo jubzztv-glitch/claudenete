@@ -81,7 +81,7 @@ public record Destino(string Nome, string Dica, Func<string, ProcessStartInfo> P
     }
 
     /// <summary>O que a pessoa instalou ou, na falta dele, o que vem dentro da extensão do VS Code.</summary>
-    static string? AcharClaude()
+    public static string? AcharClaude()
     {
         if (Programas.Achar("claude") is { } instalado) return instalado;
         return Mais(".nvm/versions/node", "*", "bin/claude") ?? Mais(".vscode/extensions", "anthropic.claude-code-*", "resources/native-binary/claude");

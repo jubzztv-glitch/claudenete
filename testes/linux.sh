@@ -94,7 +94,7 @@ xdotool mousemove $((JX + 3)) $((JY + 3)); sleep 0.5; xdotool mousedown 1; for i
 largura=$JWIDTH direita=$((JX + JWIDTH)); medir; [ "$JWIDTH" -lt $((largura - 30)) ] && [ $((JX + JWIDTH - direita)) -ge -2 ] && [ $((JX + JWIDTH - direita)) -le 2 ]; caso "encolhe pela moldura, com o outro lado parado" $? "$largura para $JWIDTH, direita $direita para $((JX + JWIDTH))"
 
 botao 3; sleep 0.5; foto 6-opcoes
-topo=$((JY + JHEIGHT - 56 - 8)); clica $((JX + JWIDTH / 2 + 95)) $((topo - 396)); foto 7-fofinha
+topo=$((JY + JHEIGHT - 56 - 8)); clica $((JX + JWIDTH / 2 + 95)) $((topo - 497)); foto 7-fofinha
 grep -q Fofinha "$conf/config.json"; caso "troca para a Fofinha no menu" $? "$(cat "$conf/config.json")"
 manda UserPromptSubmit ',"prompt":"oi"' | python3 -c 'import json,sys; d=json.load(sys.stdin)["hookSpecificOutput"]; assert "Fofinha" in d["additionalContext"]'; caso "o Claude recebe o jeito dela" $?
 botao 3; sleep 0.5

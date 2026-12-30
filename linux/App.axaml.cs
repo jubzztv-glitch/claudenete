@@ -20,6 +20,8 @@ public partial class App : Application
     Personagem personagem = null!;
     Personalidade jeito = null!;
     Escuta? escuta;
+    Roteiro? roteiro;
+    bool vendoDaily;
     NativeMenuItem itemMostrar = null!, itemSilenciar = null!;
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
@@ -50,6 +52,8 @@ public partial class App : Application
         personagem.Menu.TrocouPersonalidade += AplicarPersonalidade;
         personagem.Menu.TrocouAviso += () => { AplicarAviso(); Chamar(); };
         personagem.Menu.TrocouJogo += config.Salvar;
+        personagem.Menu.TrocouDaily += config.Salvar;
+        personagem.Menu.PediuDaily += AbrirDaily;
         personagem.Menu.TrocouAbertura += () =>
         {
             config.Salvar();
@@ -61,7 +65,7 @@ public partial class App : Application
         humor.Mudou += personagem.Mostrar;
         humor.Avisar += Avisar;
         var relogio = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
-        relogio.Tick += (_, _) => { Calar(); humor.Passar(DateTime.UtcNow); _ = Interrupcao.Conferir(humor); Ocupar(); Janelas.Firmar(personagem); Janelas.Firmar(balao); };
+        relogio.Tick += (_, _) => { Calar(); humor.Passar(DateTime.UtcNow); _ = Interrupcao.Conferir(humor); Ocupar(); ChamarParaDaily(); Janelas.Firmar(personagem); Janelas.Firmar(balao); };
         relogio.Start();
 
         vida.Exit += (_, _) => { Personalidade.Recolher(); escuta?.Dispose(); };
@@ -91,6 +95,36 @@ public partial class App : Application
     {
         var (quantas, espera) = humor.Andamento();
         personagem.Ocupar(quantas, espera);
+    }
+
+    /// <summary>Silenciada ou em jogo, ela espera. Se a pessoa não fez nada nos últimos dias, nem chama.</summary>
+    async void ChamarParaDaily()
+    {
+        if (vendoDaily || humor.Quieta || !Daily.NaHora(config, DateTime.Now)) return;
+        vendoDaily = true;
+        var pastas = config.Pastas.Keys.ToArray();
+        var daily = await Task.Run(() => Daily.Juntar(DateTime.Now, pastas));
+        if (humor.Quieta || !Daily.NaHora(config, DateTime.Now)) { vendoDaily = false; return; } // mudou enquanto ela lia
+        if (daily.Vazia || roteiro is not null) { Marcar(); return; }
+        Chamar();
+        balao.Convidar("Bora pra daily? Separei o que você fez. Clique para ver.", personagem, AbrirDaily, Marcar);
+
+        // Só depois da resposta: se ela for fechada com o balão na tela, chama de novo quando abrir.
+        void Marcar()
+        {
+            config.DailyDia = Daily.Dia(DateTime.Now);
+            config.Salvar();
+            vendoDaily = false;
+        }
+    }
+
+    void AbrirDaily()
+    {
+        balao.Desconvidar();
+        if (roteiro is not null) { roteiro.Activate(); return; }
+        roteiro = new(config);
+        roteiro.Closed += (_, _) => roteiro = null;
+        roteiro.Show();
     }
 
     void MontarBandeja()

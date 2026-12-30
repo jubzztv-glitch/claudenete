@@ -21,6 +21,9 @@ public class Config
     public bool SilenciarEmJogo { get; set; } = true;
     public bool AbrirComWindows { get; set; } = true;
     public bool AbrirComClaude { get; set; } = true;
+    public string Daily { get; set; } = "Lista"; // Desligada, Lista ou Claude; por enquanto, só no Linux
+    public int DailyHora { get; set; } = 9 * 60; // em minutos desde a meia-noite
+    public string DailyDia { get; set; } = ""; // o último dia em que ela chamou
     public string AbrirEm { get; set; } = ""; // o último lugar escolhido para abrir projetos
     public Dictionary<string, DateTime> Pastas { get; set; } = []; // as que já estiveram na lista de projetos, e quando foram usadas
 

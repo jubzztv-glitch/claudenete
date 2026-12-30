@@ -21,6 +21,7 @@ A Claudenete resolve isso com uma pessoa em vez de uma notificação. Uma olhada
 - **Acompanhar várias conversas:** o balãozinho ao lado da cabeça mostra quantas estão em andamento, e vira um **?** quando alguma espera você. Clique nele para ver o que cada uma está fazendo e ir direto para a janela dela.
 - **Jogar em paz:** com um jogo em tela cheia, ela se silencia sozinha e só avisa quando o Claude termina ou para por causa de um erro. Dá para silenciar na mão também.
 - **Abrir seus projetos:** ela lista as pastas em que você já usou o Claude Code. Clique numa e escolha onde abrir: VS Code, IntelliJ, terminal ou app do Claude. Só aparecem os que você tem. Para começar numa pasta nova, use **Outra pasta...**.
+- **Preparar a daily (no Linux):** no horário que você escolher, ela separa o que você fez no último dia de trabalho, pelas conversas com o Claude e pelos seus commits. Dá para usar a lista simples ou pedir ao Claude um texto curto, pronto para falar.
 - **Escolher o jeito dela:** padrão, fofinha ou putassa (boca suja, para adultos). As duas últimas também mudam como o Claude fala no chat.
 - **Fazer companhia:** ela pisca, toma café, mexe no celular, boceja, cochila e fica tonta se você a chacoalhar. No Windows, a boca também acompanha a fala do Claude na chamada de voz.
 
@@ -114,6 +115,7 @@ Rode a mesma linha da instalação. Se ela estiver aberta e houver versão nova,
 | Mudar de tamanho | Roda do mouse, ou puxe a moldura azul |
 | Trocar personalidade, som e volume | Menu de 3 pontinhos |
 | Escolher se ela abre sozinha e se silencia em jogo | Menu de 3 pontinhos |
+| Preparar a daily (no Linux) | Clique no balão quando ela chamar, ou em **Ver a daily agora**, no menu de 3 pontinhos. É lá que você troca o horário, o modo ou desliga |
 | Silenciar, esconder ou sair | Ícone na bandeja do sistema, botão direito |
 | Deixá-la tonta | Segure e chacoalhe |
 
@@ -124,9 +126,10 @@ Fechar a janela só a esconde na bandeja. No Linux, a bandeja é a barra do sist
 ## Privacidade
 
 - O plugin conta ao app o que acontece no Claude Code, incluindo o texto dos seus pedidos. Isso vai só para `127.0.0.1`, ou seja, **não sai do seu computador**.
-- O app não acessa a internet, não pede conta e não guarda suas conversas. Ele grava apenas as suas preferências e os caminhos das pastas da lista de projetos, em `%APPDATA%\Claudenete` (no Linux, `~/.config/Claudenete`), e, se você deixar ligado, o registro para abrir com o sistema.
+- O app não acessa a internet por conta própria, não pede conta e não guarda suas conversas. Ele grava apenas as suas preferências e os caminhos das pastas da lista de projetos, em `%APPDATA%\Claudenete` (no Linux, `~/.config/Claudenete`), e, se você deixar ligado, o registro para abrir com o sistema.
 - A lista de projetos vem do histórico que o próprio Claude Code guarda no seu computador (`~/.claude/projects`). Dali ela lê de qual pasta é cada conversa, e lembra as pastas para elas não sumirem quando o Claude Code apaga conversas antigas. Enquanto o Claude trabalha, ela também lê o fim da conversa em andamento, só para saber se você o interrompeu; o texto não é guardado. O título e a janela de cada uma vêm do registro de sessões abertas, na mesma pasta do Claude Code.
-- A internet só é usada para baixar o plugin e o app, daqui do GitHub.
+- Para a daily, ela lê neste computador os títulos e os seus pedidos das conversas dos últimos 10 dias, e os seus commits. Na lista simples, nada disso sai daqui. **No modo Claude, ou no botão Escrever com o Claude, esses títulos, pedidos e commits do dia vão para a Anthropic pelo seu Claude Code**, como numa conversa, e gastam um pouco do seu limite. Antes, ela tira o que parece senha, token, CPF ou CNPJ, mas esse filtro pode deixar passar algo. Para escolher o que vai, use o modo Lista, tire no **X** os projetos que não devem ir e só então clique em **Escrever com o Claude**: o modo Claude envia tudo assim que a janela abre.
+- Fora isso, a internet só é usada para baixar o plugin e o app, daqui do GitHub.
 - Para saber se há um jogo em tela cheia, ele olha só o tamanho da janela da frente e o nome do programa. Não toca no jogo.
 - No Windows, durante a chamada de voz, ele lê o volume do som do Claude para mexer a boca. Não grava áudio.
 - As personalidades fofinha e putassa acrescentam uma instrução curta a cada mensagem, o que gasta um pouco do seu limite. A padrão não gasta nada.

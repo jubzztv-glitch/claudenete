@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 
 namespace Claudenete;
@@ -9,7 +10,8 @@ public partial class Opcoes : UserControl
 {
     readonly DispatcherTimer assentar = new() { Interval = TimeSpan.FromMilliseconds(250) };
 
-    public event Action? TrocouPersonalidade, TrocouAviso, TrocouAbertura, TrocouJogo;
+    public event Action? TrocouPersonalidade, TrocouAviso, TrocouAbertura, TrocouJogo, TrocouDaily, PediuDaily;
+    Config config = null!;
 
     public Opcoes()
     {
@@ -19,6 +21,7 @@ public partial class Opcoes : UserControl
 
     public void Ligar(Config config)
     {
+        this.config = config;
         Listar(Personalidades, "personalidade", Personalidade.Todas.Select(p => p.Nome), config.Personalidade,
             nome => { config.Personalidade = nome; TrocouPersonalidade?.Invoke(); });
         Listar(Sons, "som", Aviso.Nomes, config.Som, nome => { config.Som = nome; TrocouAviso?.Invoke(); });
@@ -35,6 +38,28 @@ public partial class Opcoes : UserControl
         Marcar(ComSistema, config.AbrirComWindows, sim => { config.AbrirComWindows = sim; TrocouAbertura?.Invoke(); });
         Marcar(ComClaude, config.AbrirComClaude, sim => { config.AbrirComClaude = sim; TrocouAbertura?.Invoke(); });
         Marcar(EmJogo, config.SilenciarEmJogo, sim => { config.SilenciarEmJogo = sim; TrocouJogo?.Invoke(); });
+        Listar(Dailies, "daily", Daily.Modos, config.Daily, nome => { config.Daily = nome; MostrarHora(); TrocouDaily?.Invoke(); });
+        string[] dicas = ["Não chama para a daily", "Lista suas conversas e commits, sem sair do computador", "O Claude escreve um texto curto. Gasta um pouco do seu limite"];
+        foreach (var (opcao, dica) in Dailies.Children.Zip(dicas)) ToolTip.SetTip(opcao, dica);
+        MostrarHora();
+    }
+
+    void MaisCedo(object? sender, RoutedEventArgs e) => MudarHora(-15);
+    void MaisTarde(object? sender, RoutedEventArgs e) => MudarHora(15);
+    void VerDaily(object? sender, RoutedEventArgs e) => PediuDaily?.Invoke();
+
+    void MudarHora(int minutos)
+    {
+        config.DailyHora = Math.Clamp(config.DailyHora + minutos, 0, 24 * 60 - 15);
+        config.DailyDia = ""; // com outro horário, ela pode chamar de novo hoje
+        MostrarHora();
+        TrocouDaily?.Invoke();
+    }
+
+    void MostrarHora()
+    {
+        Hora.Text = $"{config.DailyHora / 60:00}:{config.DailyHora % 60:00}";
+        Horario.IsVisible = config.Daily != Daily.Desligada;
     }
 
     static void Marcar(CheckBox opcao, bool atual, Action<bool> trocar)
