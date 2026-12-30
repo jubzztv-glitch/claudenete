@@ -27,7 +27,7 @@ public partial class Personagem : Window
     readonly Config config;
     Personalidade jeito = Personalidade.Todas[0];
     Momento momento = Momento.Ociosa;
-    bool esticando, arrastando, andou, soFecha;
+    bool esticando, arrastando, andou, soFecha, mouseNela;
     PixelPoint pegou, estava;
     int ponto;
 
@@ -43,6 +43,9 @@ public partial class Personagem : Window
 
     /// <summary>A conversa que chamou por último.</summary>
     public Func<string> QuemChamou { get; set; } = () => "";
+
+    /// <summary>A pessoa foi para esta conversa.</summary>
+    public event Action<string>? Foi;
 
     /// <summary>A mão dela encostou na tela, no toc-toc.</summary>
     public event Action? Bateu;
@@ -68,6 +71,8 @@ public partial class Personagem : Window
         PointerWheelChanged += Rodar;
         CriarBordas();
         PointerEntered += (_, _) => { some.Stop(); MostrarBotoes(true); };
+        PointerMoved += (_, e) => mouseNela |= !NasJanelinhas(e);
+        PointerExited += (_, _) => mouseNela = false;
         PointerExited += (_, _) => some.Start(); // a espera deixa cruzar o vão transparente até os botões
         some.Tick += (_, _) => { some.Stop(); if (!esticando && !TemJanelinha) MostrarBotoes(false); };
         acalma.Tick += (_, _) => { acalma.Stop(); TrocarCara(); };
@@ -93,7 +98,21 @@ public partial class Personagem : Window
         if (mudou.Property != IsVisibleProperty && mudou.Property != WindowStateProperty) return;
         if (JanelinhaPainel is null) return; // ainda montando
         FecharOpcoes();
-        palco.Tocar(IsVisible && WindowState != WindowState.Minimized); // escondida ou minimizada, ela para e não gasta nada
+        mouseNela = false; // ao sumir debaixo do mouse, ela não fica sabendo que ele saiu
+        palco.Tocar(AVista); // escondida ou minimizada, ela para e não gasta nada
+    }
+
+    public bool AVista => IsVisible && WindowState != WindowState.Minimized;
+
+    /// <summary>A pessoa está com o mouse nela ou com uma janelinha aberta.</summary>
+    public bool EmUso => mouseNela || arrastando || esticando || TemJanelinha;
+
+    /// <summary>Aparece sem tirar o teclado de quem está digitando: desminimizar direto passaria o foco para ela.</summary>
+    public void Surgir()
+    {
+        Hide();
+        WindowState = WindowState.Normal;
+        Show();
     }
 
     /// <summary>A sequência e a cara que estão na tela, para conferir de fora.</summary>
@@ -263,6 +282,14 @@ public partial class Personagem : Window
         else NaoAbriu?.Invoke("Nenhuma conversa aberta por enquanto.");
     }
 
+    /// <summary>O clique no recado.</summary>
+    public void IrParaConversa(string sessao)
+    {
+        var sessoes = Sessao.Ler();
+        if (Abertas().Find(a => a.Sessao == sessao) is { } aberta && !Sessao.Acabou(aberta, sessoes)) IrPara(aberta);
+        else NaoAbriu?.Invoke("Essa conversa já fechou.");
+    }
+
     void Lembrar()
     {
         (config.X, config.Y) = (Position.X, Position.Y);
@@ -340,7 +367,7 @@ public partial class Personagem : Window
         Pergunta.IsVisible = espera;
         Pontos.IsVisible = !espera;
         AutomationProperties.SetName(Pensamento, $"Ver as conversas do Claude: {quantas} em andamento");
-        pensa.IsEnabled = quantas > 0 && !espera && IsVisible && WindowState != WindowState.Minimized;
+        pensa.IsEnabled = quantas > 0 && !espera && AVista;
     }
 
     /// <summary>Os três pontos se revezam.</summary>
@@ -364,6 +391,7 @@ public partial class Personagem : Window
     void IrPara(Aberta aberta)
     {
         FecharOpcoes();
+        Foi?.Invoke(aberta.Sessao);
         try
         {
             if (!Sessao.Mostrar(Sessao.Ler().GetValueOrDefault(aberta.Sessao), aberta.Pasta)) NaoAbriu?.Invoke($"Não achei a janela de {aberta.Projeto}.");

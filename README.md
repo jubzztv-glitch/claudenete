@@ -116,6 +116,7 @@ Rode a mesma linha da instalação. Se ela estiver aberta e houver versão nova,
 | Trocar personalidade, som e volume | Menu de 3 pontinhos |
 | Escolher se ela abre sozinha e se silencia em jogo | Menu de 3 pontinhos |
 | Preparar a daily (no Linux) | Clique no balão quando ela chamar, ou em **Ver a daily agora**, no menu de 3 pontinhos. É lá que você troca o horário, o modo ou desliga |
+| Deixá-la fora da tela até ter aviso (no Linux) | Minimize ou feche: quando tiver aviso ou daily, ela aparece e fica até você clicar no balão, fechá-lo ou responder ao Claude; depois volta para onde estava. No menu de 3 pontinhos, você pode preferir só o balão ou fazê-la se minimizar sozinha |
 | Silenciar, esconder ou sair | Ícone na bandeja do sistema, botão direito |
 | Deixá-la tonta | Segure e chacoalhe |
 

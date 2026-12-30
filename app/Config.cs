@@ -24,6 +24,8 @@ public class Config
     public string Daily { get; set; } = "Lista"; // Desligada, Lista ou Claude; por enquanto, só no Linux
     public int DailyHora { get; set; } = 9 * 60; // em minutos desde a meia-noite
     public string DailyDia { get; set; } = ""; // o último dia em que ela chamou
+    public bool AparecerNoAviso { get; set; } = true; // minimizada ou na bandeja, ela vem avisar e volta; por enquanto, só no Linux
+    public bool MinimizarSozinha { get; set; } // depois de um tempo sem ninguém mexer nela; por enquanto, só no Linux
     public string AbrirEm { get; set; } = ""; // o último lugar escolhido para abrir projetos
     public Dictionary<string, DateTime> Pastas { get; set; } = []; // as que já estiveram na lista de projetos, e quando foram usadas
 

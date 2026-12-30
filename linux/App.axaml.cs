@@ -21,6 +21,11 @@ public partial class App : Application
     Personalidade jeito = null!;
     Escuta? escuta;
     Roteiro? roteiro;
+    static readonly TimeSpan Descanso = TimeSpan.FromSeconds(15);
+    DateTime mexeram = DateTime.UtcNow; // a última vez em que ela teve motivo para ficar na tela
+    record Recado(string Sessao, Momento Momento, string Texto, string Conversa);
+    readonly List<Recado> recados = []; // os que a pessoa ainda não viu; na tela fica o último
+    Action? recolher; // ela só veio avisar; isto a leva de volta para onde estava
     bool vendoDaily;
     NativeMenuItem itemMostrar = null!, itemSilenciar = null!;
 
@@ -40,6 +45,7 @@ public partial class App : Application
         personagem.PediuSilencio += () => Silenciar(!config.Silencioso);
         personagem.Abertas = humor.Abertas;
         personagem.QuemChamou = () => humor.UltimaQueChamou;
+        personagem.Foi += Visto;
         personagem.NaoAbriu += texto => balao.Dizer(texto, personagem);
         personagem.PropertyChanged += (_, e) => { if (e.Property == Visual.IsVisibleProperty) itemMostrar.Header = personagem.IsVisible ? "Esconder" : "Mostrar"; };
         personagem.PositionChanged += (_, _) => balao.Acompanhar();
@@ -52,6 +58,8 @@ public partial class App : Application
         personagem.Menu.TrocouPersonalidade += AplicarPersonalidade;
         personagem.Menu.TrocouAviso += () => { AplicarAviso(); Chamar(); };
         personagem.Menu.TrocouJogo += config.Salvar;
+        personagem.Menu.TrocouSozinha += config.Salvar;
+        personagem.Menu.TrocouAparecer += config.Salvar;
         personagem.Menu.TrocouDaily += config.Salvar;
         personagem.Menu.PediuDaily += AbrirDaily;
         personagem.Menu.TrocouAbertura += () =>
@@ -65,7 +73,7 @@ public partial class App : Application
         humor.Mudou += personagem.Mostrar;
         humor.Avisar += Avisar;
         var relogio = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
-        relogio.Tick += (_, _) => { Calar(); humor.Passar(DateTime.UtcNow); _ = Interrupcao.Conferir(humor); Ocupar(); ChamarParaDaily(); Janelas.Firmar(personagem); Janelas.Firmar(balao); };
+        relogio.Tick += (_, _) => { Calar(); humor.Passar(DateTime.UtcNow); _ = Interrupcao.Conferir(humor); Ocupar(); ChamarParaDaily(); ConferirRecados(); Recolher(); Descansar(); Janelas.Firmar(personagem); Janelas.Firmar(balao); };
         relogio.Start();
 
         vida.Exit += (_, _) => { Personalidade.Recolher(); escuta?.Dispose(); };
@@ -88,6 +96,7 @@ public partial class App : Application
     {
         if (evento.Nome == Programa.Aparecer) { Mostrar(); return; }
         humor.Receber(evento, DateTime.UtcNow);
+        if (evento.Nome == "SessionEnd") Visto(evento.Sessao);
         Ocupar();
     }
 
@@ -147,12 +156,36 @@ public partial class App : Application
 
     void Alternar()
     {
-        if (personagem.IsVisible && personagem.WindowState != WindowState.Minimized) personagem.Hide();
+        if (personagem.AVista) personagem.Hide();
         else Mostrar();
+    }
+
+    /// <summary>Minimizada ou na bandeja, ela vem avisar. Por cima de um jogo, não: ali só vai o balão.</summary>
+    void Aparecer()
+    {
+        if (!config.AparecerNoAviso || personagem.AVista || config.SilenciarEmJogo && Janelas.JogoNaFrente()) return;
+        recolher = personagem.IsVisible ? () => personagem.WindowState = WindowState.Minimized : personagem.Hide;
+        personagem.Surgir();
+    }
+
+    /// <summary>O balão sumiu e a pessoa não está mexendo nela: volta para onde estava.</summary>
+    void Recolher()
+    {
+        if (recolher is null || personagem.AVista && (balao.IsVisible || personagem.EmUso)) return;
+        if (personagem.AVista) recolher();
+        recolher = null; // se a pessoa já a escondeu, fica como ela deixou
+    }
+
+    /// <summary>Se a pessoa quis assim, ela sai da tela depois de um tempo sem balão e sem ninguém mexer nela.</summary>
+    void Descansar()
+    {
+        if (!config.MinimizarSozinha || !personagem.AVista || balao.IsVisible || personagem.EmUso) mexeram = DateTime.UtcNow;
+        else if (DateTime.UtcNow - mexeram >= Descanso) personagem.WindowState = WindowState.Minimized;
     }
 
     void Mostrar()
     {
+        recolher = null; // agora foi a pessoa que chamou: ela fica
         personagem.Show();
         personagem.WindowState = WindowState.Normal;
     }
@@ -187,12 +220,42 @@ public partial class App : Application
     void Avisar(Momento momento, string conversa)
     {
         Chamar();
-        balao.Dizer(jeito.Frase(momento), personagem, conversa);
+        var sessao = humor.UltimaQueChamou;
+        recados.RemoveAll(r => r.Sessao == sessao);
+        var texto = jeito.Frase(momento);
+        // Se ela vai sair da tela sozinha, o recado espera a pessoa ver. Sempre à vista, a cara dela já conta, e o balão pode sumir.
+        if (!personagem.AVista || recolher is null && !config.MinimizarSozinha) { balao.Dizer(texto, personagem, conversa); return; }
+        recados.Add(new(sessao, momento, texto, conversa));
+        MostrarRecado();
+    }
+
+    void MostrarRecado()
+    {
+        if (recados.Count == 0) { balao.Desfixar(); return; }
+        var ultimo = recados[^1];
+        var conversa = recados.Count == 1 ? ultimo.Conversa : $"{ultimo.Conversa} (mais {recados.Count - 1})";
+        balao.Fixar(ultimo.Texto, personagem, conversa, () => personagem.IrParaConversa(ultimo.Sessao), () => Visto(ultimo.Sessao));
+    }
+
+    void Visto(string sessao)
+    {
+        if (recados.RemoveAll(r => r.Sessao == sessao) > 0) MostrarRecado();
+    }
+
+    /// <summary>Tira os que a pessoa já respondeu no Claude. Quem a esconde também já viu.</summary>
+    void ConferirRecados()
+    {
+        if (recados.Count == 0) return;
+        var agora = humor.Abertas().ToDictionary(a => a.Sessao, a => a.Momento);
+        var tirados = recados.RemoveAll(r => !personagem.AVista || agora.TryGetValue(r.Sessao, out var m)
+            && (m is Momento.Pedido or Momento.Trabalhando || r.Momento == Momento.Esperando && m == Momento.Ociosa));
+        if (tirados > 0 || !balao.IsVisible) MostrarRecado(); // outro aviso pode ter passado na frente
     }
 
     /// <summary>No toc-toc o som espera a mão dela encostar na tela. Sem ela à vista, toca na hora.</summary>
     void Chamar()
     {
+        Aparecer();
         if (config.Som != Aviso.TocToc || !personagem.Bater()) aviso.Tocar();
     }
 

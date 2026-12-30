@@ -10,7 +10,7 @@ public partial class Opcoes : UserControl
 {
     readonly DispatcherTimer assentar = new() { Interval = TimeSpan.FromMilliseconds(250) };
 
-    public event Action? TrocouPersonalidade, TrocouAviso, TrocouAbertura, TrocouJogo, TrocouDaily, PediuDaily;
+    public event Action? TrocouPersonalidade, TrocouAviso, TrocouAbertura, TrocouJogo, TrocouAparecer, TrocouSozinha, TrocouDaily, PediuDaily;
     Config config = null!;
 
     public Opcoes()
@@ -38,6 +38,12 @@ public partial class Opcoes : UserControl
         Marcar(ComSistema, config.AbrirComWindows, sim => { config.AbrirComWindows = sim; TrocouAbertura?.Invoke(); });
         Marcar(ComClaude, config.AbrirComClaude, sim => { config.AbrirComClaude = sim; TrocouAbertura?.Invoke(); });
         Marcar(EmJogo, config.SilenciarEmJogo, sim => { config.SilenciarEmJogo = sim; TrocouJogo?.Invoke(); });
+        const string aparecer = "Aparecer", soBalao = "Só o balão";
+        Listar(Avisos, "avisar", [aparecer, soBalao], config.AparecerNoAviso ? aparecer : soBalao,
+            nome => { config.AparecerNoAviso = nome == aparecer; TrocouAparecer?.Invoke(); });
+        ToolTip.SetTip(Avisos.Children[0], "Ela vem com o balão e depois volta para onde estava");
+        ToolTip.SetTip(Avisos.Children[1], "Ela continua fora da tela");
+        Marcar(Sozinha, config.MinimizarSozinha, sim => { config.MinimizarSozinha = sim; TrocouSozinha?.Invoke(); });
         Listar(Dailies, "daily", Daily.Modos, config.Daily, nome => { config.Daily = nome; MostrarHora(); TrocouDaily?.Invoke(); });
         string[] dicas = ["Não chama para a daily", "Lista suas conversas e commits, sem sair do computador", "O Claude escreve um texto curto. Gasta um pouco do seu limite"];
         foreach (var (opcao, dica) in Dailies.Children.Zip(dicas)) ToolTip.SetTip(opcao, dica);

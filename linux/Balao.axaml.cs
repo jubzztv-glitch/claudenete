@@ -12,7 +12,7 @@ public partial class Balao : Window
 
     readonly DispatcherTimer some = new() { Interval = Pouco };
     Window? dona;
-    Action? aoClicar;
+    Action? aoClicar, aoFechar; // aoFechar: só do recado, que fica até a pessoa ver
     (string Texto, Action Acao, Action Respondido, DateTime Ate)? convite; // o que espera pela pessoa; um aviso pode passar na frente
 
     public Balao()
@@ -41,10 +41,27 @@ public partial class Balao : Window
         Por(texto, "", acao, Muito);
     }
 
+    /// <summary>Fica até a pessoa clicar ou fechar, sem hora para sumir. Fechou vem antes da ação, e pode pôr o próximo recado no lugar.</summary>
+    public void Fixar(string texto, Window dona, string conversa, Action acao, Action fechou)
+    {
+        this.dona = dona;
+        Por(texto, conversa, acao, null, fechou);
+    }
+
+    public bool Fixo => IsVisible && aoFechar is not null;
+
+    /// <summary>O recado já não vale: a pessoa respondeu.</summary>
+    public void Desfixar()
+    {
+        if (!Fixo) return;
+        aoFechar = aoClicar = null;
+        Sumir();
+    }
+
     /// <summary>A pessoa já foi ver por outro caminho.</summary>
     public void Desconvidar()
     {
-        if (aoClicar is not null) Sumir();
+        if (aoClicar is not null && !Fixo) Sumir();
         else Responder();
     }
 
@@ -55,11 +72,11 @@ public partial class Balao : Window
         respondido?.Invoke();
     }
 
-    void Por(string texto, string conversa, Action? acao, TimeSpan quanto)
+    void Por(string texto, string conversa, Action? acao, TimeSpan? quanto, Action? fechou = null)
     {
-        aoClicar = acao;
+        (aoClicar, aoFechar) = (acao, fechou);
         some.Stop();
-        some.Interval = quanto;
+        if (quanto is { } tempo) some.Interval = tempo;
         Fechar.IsVisible = acao is not null;
         Texto.Text = texto;
         Conversa.Text = conversa;
@@ -68,7 +85,7 @@ public partial class Balao : Window
         Encostar();
         Show();
         Encostar();
-        some.Start();
+        if (quanto is not null) some.Start();
     }
 
     /// <summary>Chamado quando ela anda ou muda de tamanho.</summary>
@@ -93,8 +110,11 @@ public partial class Balao : Window
     {
         some.Stop();
         Hide();
-        var eraConvite = aoClicar is not null;
-        aoClicar = null;
+        var fechou = aoFechar;
+        var eraConvite = aoClicar is not null && fechou is null;
+        aoClicar = aoFechar = null;
+        fechou?.Invoke();
+        if (IsVisible) return; // entrou outro recado no lugar
         if (!eraConvite && convite is { } c && c.Ate - DateTime.UtcNow is { Ticks: > 0 } resta) Por(c.Texto, "", c.Acao, resta);
         else Responder();
     }

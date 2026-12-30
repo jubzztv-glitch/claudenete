@@ -87,6 +87,11 @@
             </Setter>
         </Style>
 
+        <!-- A dica abre acima. Embaixo do mouse, no fim da tela, ela cobriria o botão, piscaria sem parar e engoliria o clique. -->
+        <Style Selector=":is(Button)">
+            <Setter Property="ToolTip.Placement" Value="Top" />
+            <Setter Property="ToolTip.VerticalOffset" Value="-4" /> <!-- o padrão é 20 para baixo, mesmo abrindo acima -->
+        </Style>
         <!-- Os botões redondos embaixo dela. O desenho de cada um é um Path numa grade de 24. -->
         <Style Selector="Button.redondo">
             <Setter Property="Width" Value="34" />
