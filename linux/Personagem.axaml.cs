@@ -383,7 +383,8 @@ public partial class Personagem : Window
     protected override void OnClosing(WindowClosingEventArgs e)
     {
         base.OnClosing(e);
-        if (PodeFechar || e.CloseReason == WindowCloseReason.OSShutdown) return;
+        // No Linux, o desligamento chega como ApplicationShutdown; cancelar aqui impediria o computador de desligar.
+        if (PodeFechar || e.CloseReason is WindowCloseReason.OSShutdown or WindowCloseReason.ApplicationShutdown) return;
         e.Cancel = true;
         Dispatcher.UIThread.Post(Hide);
     }
