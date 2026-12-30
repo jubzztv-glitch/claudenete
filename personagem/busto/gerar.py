@@ -11,7 +11,6 @@ import os
 import shutil
 import subprocess
 import sys
-import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -19,6 +18,7 @@ import numpy as np
 from PIL import Image
 
 from caras import CARAS, EXTRAS
+from blocos import compactar
 
 AQUI = Path(__file__).resolve().parent
 PRONTO = AQUI.parent / "pronto"
@@ -82,13 +82,15 @@ def empacotar(pasta):
     assert all((g["largura"], g["altura"], g["por_segundo"], g["rosto"]) == (f["largura"], f["altura"], f["por_segundo"], f["rosto"]) for g in fichas.values())
     tarefas = [(f"{n}/{q}_{k:02}", quadro, (pasta / n / f"{q}_{k:02}.png",)) for n, g in fichas.items() for k in range(len(g["sobe"])) for q in ("liso", "tapado")]
     tarefas += [(f"caras/{a.stem}", cara, (a, f["largura"] / 1024, f["rosto"])) for a in sorted((pasta / "caras").glob("*.png"))]
-    meio = pasta / "busto.parte"           # troca só no fim: se algo falhar, o de antes continua inteiro
-    with zipfile.ZipFile(meio, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z, ThreadPoolExecutor(6) as fila:
+    def entradas():
         for n, g in fichas.items():
-            z.writestr(f"{n}/sequencia.json", json.dumps(g))
-        for (nome, _, _), pontos in zip(tarefas, fila.map(lambda t: t[1](*t[2]), tarefas)):
-            z.writestr(nome, pontos)
-    os.replace(meio, pasta / "busto.zip")
+            yield f"{n}/sequencia.json", json.dumps(g)
+        with ThreadPoolExecutor(6) as fila:
+            for i in range(0, len(tarefas), 18):
+                lote = tarefas[i:i + 18]
+                for (nome, _, _), pontos in zip(lote, fila.map(lambda t: t[1](*t[2]), lote)):
+                    yield nome, pontos
+    compactar(pasta / "busto.zip", entradas(), fichas)
 
 
 def main():

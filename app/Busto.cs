@@ -1,5 +1,4 @@
 using System.IO;
-using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 #if LINUX
@@ -26,7 +25,24 @@ public sealed class Busto : IDisposable
     /// <summary>Altura, no desenho de 1024, em que a boca começa: embaixo do nariz e acima de todas as bocas.</summary>
     const double AlturaDaBoca = 402;
 
-    readonly ZipArchive arquivo;
+    readonly Pacote arquivo;
+    public string Caminho { get; }
+    Pacote? extras;
+    bool procurou;
+    // Um avatar no visual original não precisa abrir o pacote opcional nem carregar seu índice.
+    public bool TemFigurino
+    {
+        get
+        {
+            if (!procurou)
+            {
+                procurou = true;
+                extras = Figurino.Abrir(Caminho);
+            }
+            return extras != null;
+        }
+    }
+    public AparenciaAvatar Aparencia { get; set; } = new();
     readonly Dictionary<string, Ficha> fichas = [];
     readonly Ficha medidas;
     readonly byte[] quadro, tapado;
@@ -40,8 +56,10 @@ public sealed class Busto : IDisposable
 
     public Busto(string caminho)
     {
-        arquivo = ZipFile.OpenRead(caminho);
-        medidas = Abrir("parada"); // todas têm as mesmas medidas: o gerar.py confere
+        Caminho = Path.GetFullPath(caminho);
+        arquivo = new Pacote(Caminho);
+        try { medidas = Abrir("parada"); } // todas têm as mesmas medidas: o gerar.py confere
+        catch { arquivo.Dispose(); throw; }
         quadro = new byte[medidas.largura * medidas.altura * 4];
         tapado = new byte[LarguraRosto * AlturaRosto * 4];
         cara = new short[(AlturaRosto + 2 * Folga) * Fatias * LarguraDaCara * 4];
@@ -75,10 +93,9 @@ public sealed class Busto : IDisposable
         var ficha = Abrir(cena.Sequencia);
         var k = cena.Quadro % ficha.sobe.Length;
         var nome = ficha.caras?[k] ?? cena.Cara;
-        Ler($"{cena.Sequencia}/liso_{k:00}", quadro);
-        Ler($"{cena.Sequencia}/tapado_{k:00}", tapado);
+        Vestir(cena.Sequencia, k);
         var inteira = caraPronta != nome || (boca is null && bocaPronta is not null);
-        if (inteira) Ler($"caras/{nome}", MemoryMarshal.AsBytes(cara.AsSpan()));
+        if (inteira) arquivo.Ler($"caras/{nome}", MemoryMarshal.AsBytes(cara.AsSpan()), LarguraDaCara);
         if (boca is { } qual && (inteira || bocaPronta != boca)) Boca(qual).CopyTo(cara.AsSpan(InicioDaBoca));
         (caraPronta, bocaPronta) = (nome, boca);
         Encaixar(ficha.sobe[k], ficha.anda[k]);
@@ -86,29 +103,51 @@ public sealed class Busto : IDisposable
         return boca is null ? nome : $"{nome} fala_{boca}";
     }
 
+    void Vestir(string sequencia, int k)
+    {
+        string liso = $"{sequencia}/liso_{k:00}", frente = $"{sequencia}/tapado_{k:00}";
+        var v = Aparencia;
+        void Base()
+        {
+            arquivo.Ler(liso, quadro, medidas.largura);
+            arquivo.Ler(frente, tapado, LarguraRosto);
+        }
+        if (v.Cabelo != "longo" && TemFigurino && extras != null)
+        {
+            try
+            {
+                extras.Ler($"{v.Cabelo}/{liso}", quadro, medidas.largura);
+                extras.Ler($"{v.Cabelo}/{frente}", tapado, LarguraRosto);
+            }
+            catch (Exception e) when (e is IOException or InvalidDataException)
+            {
+                extras.Dispose();
+                extras = null;
+                Base();
+            }
+        }
+        else Base();
+        if (v.CorCabelo != "cobre" || v.CorRoupa != "petroleo")
+        {
+            Figurino.Pintar(quadro, v, sequencia == "cafe");
+            Figurino.Pintar(tapado, v, sequencia == "cafe");
+        }
+    }
+
     short[] Boca(int qual)
     {
         if (bocas.TryGetValue(qual, out var pronta)) return pronta;
         var inteira = new short[cara.Length];
-        Ler($"caras/fala_{qual}", MemoryMarshal.AsBytes(inteira.AsSpan()));
+        arquivo.Ler($"caras/fala_{qual}", MemoryMarshal.AsBytes(inteira.AsSpan()), LarguraDaCara);
         return bocas[qual] = inteira[InicioDaBoca..];
     }
 
     Ficha Abrir(string sequencia)
     {
         if (fichas.TryGetValue(sequencia, out var ficha)) return ficha;
-        using var texto = Achar($"{sequencia}/sequencia.json").Open();
+        using var texto = arquivo.Abrir($"{sequencia}/sequencia.json");
         return fichas[sequencia] = JsonSerializer.Deserialize<Ficha>(texto)!;
     }
-
-    void Ler(string nome, Span<byte> destino)
-    {
-        using var pontos = Achar(nome).Open();
-        pontos.ReadExactly(destino);
-    }
-
-    ZipArchiveEntry Achar(string nome) =>
-        arquivo.GetEntry(nome) ?? throw new FileNotFoundException($"O busto.zip não tem {nome}: rode personagem/busto/gerar.py.");
 
     void Encaixar(double sobe, double anda)
     {
@@ -137,5 +176,5 @@ public sealed class Busto : IDisposable
             linhaDaCara[i] = (short)((linha[i] * (256 - resto) + linha[i + 4] * resto) >> 8);
     }
 
-    public void Dispose() => arquivo.Dispose();
+    public void Dispose() { extras?.Dispose(); arquivo.Dispose(); }
 }

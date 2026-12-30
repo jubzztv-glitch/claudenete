@@ -27,6 +27,8 @@ public sealed class Palco : IDisposable
     }
 
     public ImageSource Tela => busto.Tela;
+    public string Caminho => busto.Caminho;
+    public AparenciaAvatar Aparencia { set => busto.Aparencia = Figurino.Conferir(value); }
 
     /// <summary>O que está na tela: a sequência e a cara.</summary>
     public string Agora { get; private set; } = "";

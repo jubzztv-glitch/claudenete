@@ -53,7 +53,7 @@
                 <Button x:Name="BotaoSilenciar" Style="{StaticResource Botao}" Click="Silenciar" />
                 <Button Style="{StaticResource Botao}" Click="AlternarProjetos" Content="&#xE8B7;" ToolTip="Abrir um projeto"
                         AutomationProperties.Name="Abrir um projeto" />
-                <Button Style="{StaticResource Botao}" Click="AlternarOpcoes" Content="&#xE712;" ToolTip="Opções"
+                <Button Style="{StaticResource Botao}" Click="AlternarOpcoes" Content="&#xE713;" ToolTip="Opções"
                         AutomationProperties.Name="Opções" />
                 <Button Style="{StaticResource Botao}" Click="Minimizar" Content="&#xE921;" ToolTip="Minimizar"
                         AutomationProperties.Name="Minimizar" />
@@ -100,10 +100,6 @@
         <Popup x:Name="JanelinhaPainel" PlacementTarget="{Binding ElementName=Pensamento}" Placement="Right" HorizontalOffset="6"
                AllowsTransparency="True" PopupAnimation="Fade">
             <eu:Painel x:Name="Conversas" />
-        </Popup>
-        <Popup x:Name="Janelinha" PlacementTarget="{Binding ElementName=Botoes}" Placement="Top" VerticalOffset="-8"
-               AllowsTransparency="True" PopupAnimation="Fade">
-            <eu:Opcoes x:Name="Menu" x:FieldModifier="public" />
         </Popup>
         <Popup x:Name="JanelinhaProjetos" PlacementTarget="{Binding ElementName=Botoes}" Placement="Top" VerticalOffset="-8"
                AllowsTransparency="True" PopupAnimation="Fade">

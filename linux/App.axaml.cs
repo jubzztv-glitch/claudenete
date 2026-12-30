@@ -47,7 +47,11 @@ public partial class App : Application
         AplicarPersonalidade();
         AplicarAviso();
         personagem.Menu.Ligar(config);
-        personagem.Menu.TrocouPersonalidade += AplicarPersonalidade;
+        personagem.VisualAplicado += () =>
+        {
+            if (config.Personalidade != jeito.Nome) AplicarPersonalidade();
+            else config.Salvar();
+        };
         personagem.Menu.TrocouAviso += () => { AplicarAviso(); Chamar(); };
         personagem.Menu.TrocouJogo += config.Salvar;
         personagem.Menu.TrocouAbertura += () =>

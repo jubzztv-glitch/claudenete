@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <Version>1.4.3</Version>
+    <Version>1.5.0-beta.1</Version>
     <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
@@ -22,10 +22,11 @@
     <Using Remove="System.Drawing" />
     <Resource Include="..\sons\*.wav" LinkBase="sons" />
     <Resource Include="claudenete.ico" />
+    <None Include="..\personagem\pronto\figurino.zip" Condition="Exists('..\personagem\pronto\figurino.zip')" Link="figurino.zip" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\personagem\pronto\busto.zip" Link="busto.zip" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <!-- O busto não vai para o git (uns 195 MB): sai do Blender em uns dois minutos. -->
+  <!-- Os pacotes são gerados localmente. Só o busto é obrigatório. -->
   <Target Name="ConferirBusto" BeforeTargets="PrepareForBuild">
     <Error Condition="!Exists('..\personagem\pronto\busto.zip')" Text="Falta o busto 3D. Rode antes: python personagem/busto/gerar.py" />
   </Target>

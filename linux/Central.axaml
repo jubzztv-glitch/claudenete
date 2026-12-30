@@ -1,0 +1,55 @@
+<Window x:Class="Claudenete.Central"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Central da Claudenete" WindowStartupLocation="CenterScreen"
+        Width="804" Height="536" CanResize="False"
+        Background="#103238" Foreground="#F2FAFA"  FontSize="14">
+    <Grid Background="#103238">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="166"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <Border Background="#0B292E" Padding="13,24">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top">
+                    <TextBlock Text="Claudenete" FontSize="20" FontWeight="SemiBold" Margin="10,0,0,31"/>
+                    <Button x:Name="Avatar" Content="Personagem" Click="Pagina" Margin="0,0,0,6"/>
+                    <Button x:Name="Ajustes" Content="Preferências" Click="Pagina"/>
+                </StackPanel>
+                <TextBlock VerticalAlignment="Bottom" Foreground="#93B7BA" Text="Central de opções" FontSize="12" Margin="10,0"/>
+            </DockPanel>
+        </Border>
+        <Grid Grid.Column="1" Margin="25,21">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <TextBlock x:Name="TituloPagina" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,18"/>
+            <ContentControl x:Name="Preferencias" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Grid Grid.Row="1" x:Name="Editor">
+                <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="306"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Background="#19464E" CornerRadius="18" Padding="12,16">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <Ellipse Width="252" Height="252" Fill="#245760" Stroke="#347079"/>
+                        <Image x:Name="Foto" Stretch="Uniform" VerticalAlignment="Bottom"/>
+                        <Border Grid.Row="1" Background="#10343B" CornerRadius="0,0,12,12" Padding="12,11">
+                            <TextBlock Text="Claudenete" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                        </Border>
+                    </Grid>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="26,0,0,0">
+                    <TextBlock Text="Personalidade" Foreground="#B9D3D6" Margin="0,0,0,6"/>
+                    <ComboBox x:Name="Jeito" Height="39" HorizontalAlignment="Stretch" AutomationProperties.Name="Personalidade"/>
+                    <TextBlock Text="Cabelo" Foreground="#B9D3D6" Margin="0,18,0,6"/>
+                    <ComboBox x:Name="Corte" Height="39" HorizontalAlignment="Stretch" AutomationProperties.Name="Cabelo"/>
+                    <StackPanel x:Name="CoresCabelo" Orientation="Horizontal" Margin="0,10,0,0"/>
+                    <TextBlock Text="Cor do suéter" Foreground="#B9D3D6" Margin="0,16,0,6"/>
+                    <StackPanel x:Name="CoresRoupa" Orientation="Horizontal" Margin="0,10,0,0"/>
+                </StackPanel>
+                <Grid Grid.Row="1" Grid.ColumnSpan="2" Margin="0,19,0,0">
+                    <TextBlock x:Name="Status" VerticalAlignment="Center" Foreground="#BCD8D9" FontSize="13" Width="325" HorizontalAlignment="Left" TextWrapping="Wrap"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="Cancelar" Click="Cancelar" Background="Transparent" Margin="0,0,10,0"/>
+                        <Button x:Name="Confirmar" Content="Aplicar" Click="Aplicar" Background="#FF884B" Foreground="#112A2E" FontWeight="SemiBold" Padding="25,10"/>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

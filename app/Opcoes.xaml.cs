@@ -5,12 +5,12 @@ using System.Windows.Threading;
 
 namespace Claudenete;
 
-/// <summary>O menu dos 3 pontinhos. Escreve na configuração e avisa o que mudou.</summary>
+/// <summary>Preferências da central. Escreve na configuração e avisa o que mudou.</summary>
 public partial class Opcoes : UserControl
 {
     readonly DispatcherTimer assentar = new() { Interval = TimeSpan.FromMilliseconds(250) };
 
-    public event Action? TrocouPersonalidade, TrocouAviso, TrocouAbertura, TrocouJogo;
+    public event Action? TrocouAviso, TrocouAbertura, TrocouJogo;
 
     public Opcoes()
     {
@@ -23,8 +23,6 @@ public partial class Opcoes : UserControl
 
     public void Ligar(Config config)
     {
-        Listar(Personalidades, Personalidade.Todas.Select(p => p.Nome), config.Personalidade,
-            nome => { config.Personalidade = nome; TrocouPersonalidade?.Invoke(); });
         Listar(Sons, Aviso.Nomes, config.Som, nome => { config.Som = nome; TrocouAviso?.Invoke(); });
         Volume.Value = config.Volume;
         Quanto.Text = $"{config.Volume}%";

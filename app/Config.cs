@@ -17,6 +17,7 @@ public class Config
     public string Som { get; set; } = Aviso.Padrao;
     public int Volume { get; set; } = Aviso.VolumePadrao; // de 0 a 100
     public string Personalidade { get; set; } = "";
+    public AparenciaAvatar Aparencia { get; set; } = new();
     public bool Silencioso { get; set; }
     public bool SilenciarEmJogo { get; set; } = true;
     public bool AbrirComWindows { get; set; } = true;

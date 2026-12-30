@@ -25,6 +25,8 @@ public partial class Personagem : Window
     readonly DispatcherTimer pensa = new() { Interval = TimeSpan.FromMilliseconds(400) };
     readonly Chacoalho chacoalho = new();
     readonly Config config;
+    public Opcoes Menu { get; } = new();
+    Central? central;
     Personalidade jeito = Personalidade.Todas[0];
     Momento momento = Momento.Ociosa;
     bool esticando, arrastando, andou, soFecha;
@@ -47,7 +49,6 @@ public partial class Personagem : Window
     /// <summary>A mão dela encostou na tela, no toc-toc.</summary>
     public event Action? Bateu;
 
-    public Opcoes Menu => Opcoes;
 
     public Personagem() : this(new Config()) { } // o Avalonia pede um sem nada
 
@@ -58,6 +59,7 @@ public partial class Personagem : Window
         InitializeComponent();
         Width = Math.Clamp(config.Largura, Menor, Maior);
         Height = Width * Proporcao;
+        palco.Aparencia = config.Aparencia;
         Cara.Source = palco.Tela;
         palco.Desenhou += Cara.InvalidateVisual;
         palco.Bateu += () => Bateu?.Invoke();
@@ -74,18 +76,18 @@ public partial class Personagem : Window
         PositionChanged += (_, _) => { if (arrastando || esticando) FecharOpcoes(); };
         SizeChanged += (_, _) => FecharOpcoes();
         Deactivated += (_, _) => FecharOpcoes();
-        foreach (var janelinha in new[] { Janelinha, JanelinhaProjetos, JanelinhaPainel })
+        foreach (var janelinha in new[] { JanelinhaProjetos, JanelinhaPainel })
             janelinha.Closed += (_, _) => { if (!IsPointerOver) some.Start(); };
         Projetos.Escolheu += AbrirProjeto;
         Projetos.PediuOutra += AbrirOutra;
         Conversas.Escolheu += IrPara;
         pensa.Tick += (_, _) => Pensar();
         Opened += (_, _) => Posicionar();
-        Closed += (_, _) => palco.Dispose();
+        Closed += (_, _) => { central?.Close(); palco.Dispose(); };
         MostrarSilencio(false);
     }
 
-    bool TemJanelinha => Janelinha.IsOpen || JanelinhaProjetos.IsOpen || JanelinhaPainel.IsOpen;
+    bool TemJanelinha => JanelinhaProjetos.IsOpen || JanelinhaPainel.IsOpen;
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs mudou)
     {
@@ -274,11 +276,24 @@ public partial class Personagem : Window
         foreach (var parte in new Control[] { Botoes, Moldura }) (parte.IsHitTestVisible, parte.Opacity) = (sim, sim ? 1 : 0);
     }
 
+    public event Action? VisualAplicado;
+
     void AlternarOpcoes(object? sender, RoutedEventArgs e)
     {
-        var abrir = !Janelinha.IsOpen;
         FecharOpcoes();
-        Janelinha.IsOpen = abrir;
+        if (central != null)
+        {
+            central.WindowState = WindowState.Normal;
+            central.Activate();
+            return;
+        }
+        central = new Central(config, Menu, () =>
+        {
+            palco.Aparencia = config.Aparencia;
+            VisualAplicado?.Invoke();
+        }, palco.Caminho);
+        central.Closed += (_, _) => central = null;
+        central.Show();
     }
 
     async void AlternarProjetos(object? sender, RoutedEventArgs e)
@@ -290,7 +305,7 @@ public partial class Personagem : Window
         var (destinos, projetos) = await Task.Run(() => (Destino.Achar(), Projeto.Juntar(Projeto.Listar(), lembradas)));
         foreach (var p in projetos) config.Pastas[p.Pasta] = p.Quando;
         config.Salvar();
-        if (!IsVisible || Janelinha.IsOpen || JanelinhaPainel.IsOpen) return; // ele já foi fazer outra coisa
+        if (!IsVisible || JanelinhaPainel.IsOpen) return; // ele já foi fazer outra coisa
         Projetos.Encher(destinos, projetos, config);
         JanelinhaProjetos.IsOpen = true;
     }
@@ -374,7 +389,7 @@ public partial class Personagem : Window
         }
     }
 
-    void FecharOpcoes() => Janelinha.IsOpen = JanelinhaProjetos.IsOpen = JanelinhaPainel.IsOpen = false;
+    void FecharOpcoes() => JanelinhaProjetos.IsOpen = JanelinhaPainel.IsOpen = false;
 
     void Silenciar(object? sender, RoutedEventArgs e) => PediuSilencio?.Invoke();
     void Minimizar(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

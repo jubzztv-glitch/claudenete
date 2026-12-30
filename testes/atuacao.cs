@@ -216,9 +216,9 @@ ela.Bater();
 var (rodando, zonzo) = Ouvir(ela, 2);
 Certo("chacoalhada, só o som", zonzo.SequenceEqual([0]) && rodando.All(c => c.Sequencia == "tonta"));
 
-using (var pacote = System.IO.Compression.ZipFile.OpenRead("personagem/pronto/busto.zip"))
+using (var pacote = new Pacote("personagem/pronto/busto.zip"))
 {
-    var faltam = trabalho.Concat(turnos.SelectMany(t => t.Cenas)).Concat(batidas).Append(new("parada", 0, Atuacao.Radiante)).SelectMany(c => new[] { $"caras/{c.Cara}", $"{c.Sequencia}/liso_{c.Quadro:00}" }).Distinct().Where(n => pacote.GetEntry(n) is null).ToList();
+    var faltam = trabalho.Concat(turnos.SelectMany(t => t.Cenas)).Concat(batidas).Append(new("parada", 0, Atuacao.Radiante)).SelectMany(c => new[] { $"caras/{c.Cara}", $"{c.Sequencia}/liso_{c.Quadro:00}" }).Distinct().Where(n => !pacote.Contem(n)).ToList();
     Certo("o pacote tem tudo o que ela pede trabalhando", faltam.Count == 0, faltam.Count == 0 ? null : string.Join(' ', faltam));
 }
 

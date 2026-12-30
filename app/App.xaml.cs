@@ -25,6 +25,15 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (e.Args.Contains("--provador"))
+        {
+            var menu = new Opcoes();
+            menu.Ligar(config);
+            var central = new Central(config, menu, () => { }) { Title = "Provador da Claudenete · teste sem salvar" };
+            central.Closed += (_, _) => Shutdown();
+            central.Show();
+            return;
+        }
         chamado = new EventWaitHandle(false, EventResetMode.AutoReset, Nome + ".Mostrar");
         unica = new Mutex(true, Nome, out var primeira);
         if (!primeira)
@@ -52,7 +61,11 @@ public partial class App : Application
         AplicarPersonalidade();
         AplicarAviso();
         personagem.Menu.Ligar(config);
-        personagem.Menu.TrocouPersonalidade += AplicarPersonalidade;
+        personagem.VisualAplicado += () =>
+        {
+            if (config.Personalidade != jeito.Nome) AplicarPersonalidade();
+            else config.Salvar();
+        };
         personagem.Menu.TrocouAviso += () => { AplicarAviso(); Chamar(); };
         personagem.Menu.TrocouJogo += config.Salvar;
         personagem.Menu.TrocouAbertura += () =>

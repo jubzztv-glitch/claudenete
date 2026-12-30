@@ -94,10 +94,15 @@ xdotool mousemove $((JX + 3)) $((JY + 3)); sleep 0.5; xdotool mousedown 1; for i
 largura=$JWIDTH direita=$((JX + JWIDTH)); medir; [ "$JWIDTH" -lt $((largura - 30)) ] && [ $((JX + JWIDTH - direita)) -ge -2 ] && [ $((JX + JWIDTH - direita)) -le 2 ]; caso "encolhe pela moldura, com o outro lado parado" $? "$largura para $JWIDTH, direita $direita para $((JX + JWIDTH))"
 
 botao 3; sleep 0.5; foto 6-opcoes
-topo=$((JY + JHEIGHT - 56 - 8)); clica $((JX + JWIDTH / 2 + 95)) $((topo - 396)); foto 7-fofinha
+topo=$((JY + JHEIGHT - 56 - 8))
+central=$(xdotool search --onlyvisible --name '^Central da Claudenete$' | head -n1)
+eval "$(xdotool getwindowgeometry --shell "$central" | sed 's/^/C/')"
+clica $((CX + CWIDTH - 100)) $((CY + 130))
+xdotool key End Return; sleep 0.3
+clica $((CX + CWIDTH - 76)) $((CY + CHEIGHT - 42)); foto 7-fofinha
 grep -q Fofinha "$conf/config.json"; caso "troca para a Fofinha no menu" $? "$(cat "$conf/config.json")"
 manda UserPromptSubmit ',"prompt":"oi"' | python3 -c 'import json,sys; d=json.load(sys.stdin)["hookSpecificOutput"]; assert "Fofinha" in d["additionalContext"]'; caso "o Claude recebe o jeito dela" $?
-botao 3; sleep 0.5
+xdotool key alt+F4; sleep 0.5
 mkdir -p "$HOME/.claude/projects/x"; printf '{"type":"user","cwd":"%s"}\n' "$HOME/projetos/meu projeto é" > "$HOME/.claude/projects/x/a.jsonl"
 meio() { echo $((JX + JWIDTH / 2 + $1)); }
 botao 2; sleep 1.5; foto 8-projetos; clica $(meio -60) $((topo - 81)); foto 9-abrir-com; clica $(meio -60) $((topo - 165))

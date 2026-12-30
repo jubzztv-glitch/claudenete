@@ -1,5 +1,7 @@
 # Claudenete
 
+> **Windows · 1.5.0-beta.1** — Para experimentar a central, baixe o [ZIP da beta](https://github.com/jubzztv-glitch/claudenete/releases/download/v1.5.0-beta.1/Claudenete-1.5.0-beta.1.zip) e extraia em uma pasta própria. Saia da versão anterior pelo ícone da bandeja antes de abrir o novo executável. A instalação padrão abaixo continua na versão estável. O comando `Claudenete.exe --provador` abre só a prévia, sem salvar preferências.
+
 **Um rosto para o Claude Code.** Ela fica no canto da sua tela, mostra o que o Claude está fazendo e chama você quando ele termina ou precisa de uma resposta.
 
 ![A Claudenete trabalhando no notebook, mexendo no celular, tomando café e batendo na tela](capa.png)
@@ -47,7 +49,7 @@ Você precisa do **Windows 10 ou 11 de 64 bits** e do **Claude Code** já funcio
 
 [O instalador](instalar.ps1) coloca o plugin no Claude Code e baixa o app (cerca de 260 MB) para a sua pasta de usuário, sem pedir administrador. Depois, abra pelo atalho no menu Iniciar ou na área de trabalho, ou digite `/claudenete:abrir` no Claude Code.
 
-Ela também passa a abrir sozinha junto com o Windows e quando você começa uma conversa no Claude Code. Para desligar um ou os dois, use o menu de 3 pontinhos, em **Abrir junto com**.
+Ela também passa a abrir sozinha junto com o Windows e quando você começa uma conversa no Claude Code. Para desligar um ou os dois, abra **Engrenagem → Preferências → Abrir junto com**.
 
 <details>
 <summary>Prefere instalar por dentro do Claude Code?</summary>
@@ -82,7 +84,7 @@ Você precisa de um **Linux de 64 bits (x86_64)** com área de trabalho e do **C
 2. Ele diz o que vai fazer e pergunta se pode. Digite `S` e aperte Enter.
 3. Quando ela aparecer na tela, comece uma conversa nova no Claude Code.
 
-[O instalador](instalar.sh) coloca o plugin no Claude Code e baixa o app (cerca de 240 MB) para `~/.local/share/Claudenete`, sem pedir `sudo`. Ela também passa a abrir com o sistema e com o Claude Code, e dá para desligar no menu de 3 pontinhos.
+[O instalador](instalar.sh) coloca o plugin no Claude Code e baixa o app (cerca de 240 MB) para `~/.local/share/Claudenete`, sem pedir `sudo`. Ela também passa a abrir com o sistema e com o Claude Code, e dá para desligar em **Engrenagem → Preferências**.
 
 **Para abrir de novo**, se você saiu dela ou a fechou: procure `Claudenete` no menu de programas, digite `claudenete` no terminal ou `/claudenete-linux:abrir` no Claude Code. Se ela só estiver escondida, reaparece.
 
@@ -112,8 +114,8 @@ Rode a mesma linha da instalação. Se ela estiver aberta e houver versão nova,
 | Começar numa pasta nova | Na mesma lista, clique em **Outra pasta...**, escolha a pasta e o programa |
 | Mudar de lugar | Arraste |
 | Mudar de tamanho | Roda do mouse, ou puxe a moldura azul |
-| Trocar personalidade, som e volume | Menu de 3 pontinhos |
-| Escolher se ela abre sozinha e se silencia em jogo | Menu de 3 pontinhos |
+| Trocar personalidade, corte e cores do cabelo e do suéter | Engrenagem → Personagem → Aplicar |
+| Ajustar som, volume, inicialização e silêncio em jogo | Engrenagem → Preferências |
 | Silenciar, esconder ou sair | Ícone na bandeja do sistema, botão direito |
 | Deixá-la tonta | Segure e chacoalhe |
 
@@ -135,7 +137,7 @@ Fechar a janela só a esconde na bandeja. No Linux, a bandeja é a barra do sist
 
 No Windows:
 
-1. No menu de 3 pontinhos, desligue **Windows** e **Claude** em **Abrir junto com**. Depois, saia dela pelo ícone da bandeja.
+1. Em **Engrenagem → Preferências**, desligue **Windows** e **Claude** em **Abrir junto com**. Depois, saia dela pelo ícone da bandeja.
 2. No terminal, dentro do Claude Code: `/plugin uninstall claudenete@claudenete`. No VS Code, use a tela do `/plugins`.
 3. Apague as pastas `%LOCALAPPDATA%\Programs\Claudenete` e `%APPDATA%\Claudenete`, e os atalhos do menu Iniciar e da área de trabalho.
 
@@ -162,10 +164,17 @@ Para compilar, você precisa do .NET 10 SDK, do Blender 5.3 e do Python 3.11 ou 
 
 ```
 python personagem/busto/gerar.py
+python personagem/busto/guardarroupa.py
 dotnet build app -c Release
 ```
 
-Para o Linux, a segunda linha é `dotnet build linux -c Release`, e dá para compilar de qualquer sistema.
+Para o Linux, a última linha é `dotnet build linux -c Release`, e dá para compilar de qualquer sistema.
+
+O primeiro comando gera o busto (cerca de 89 MB). O segundo aproveita os mesmos modelos e gera os cortes opcionais (cerca de 108 MB). Sem esse pacote, o menu de corte fica desativado e as cores continuam disponíveis. Gere os dois pacotes novamente se alterar os modelos ou a animação.
+
+Os novos pacotes compartilham blocos idênticos de 64 × 64 pixels sem alterar a resolução, transparência ou cadência. O leitor também aceita o formato antigo. Versões antigas do app precisam dos ZIPs antigos. Veja [como gerar e verificar os pacotes](personagem/busto/PACOTES.md).
+
+No Windows, `dotnet run --project app -- --provador` abre somente a central para experimentar as combinações sem salvar preferências ou iniciar integrações. Para verificar as combinações e a interface, use `dotnet run testes/figurino.cs`.
 
 O primeiro comando gera as animações e leva alguns minutos. Se o Blender não estiver na pasta padrão, aponte para ele com a variável `BLENDER_EXE`. Os comentários dos scripts citam desenhos de `docs/referencias/` e `personagem/expressoes/`, que não estão aqui e não são necessários para compilar.
 

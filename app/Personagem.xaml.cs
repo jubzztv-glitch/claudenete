@@ -20,6 +20,8 @@ public partial class Personagem : Window
     readonly DispatcherTimer pensa = new() { Interval = TimeSpan.FromMilliseconds(400) };
     readonly Chacoalho chacoalho = new();
     readonly Config config;
+    public Opcoes Menu { get; } = new();
+    Central? central;
     Personalidade jeito = Personalidade.Todas[0];
     Momento momento = Momento.Ociosa;
     bool esticando, arrastando, andou;
@@ -48,6 +50,7 @@ public partial class Personagem : Window
         InitializeComponent();
         Width = Math.Clamp(config.Largura, Menor, Maior);
         Height = Width * Proporcao;
+        palco.Aparencia = config.Aparencia;
         Cara.Source = palco.Tela;
         palco.Bateu += () => Bateu?.Invoke();
         MouseLeftButtonDown += Arrastar;
@@ -55,12 +58,12 @@ public partial class Personagem : Window
         CriarBordas();
         MouseEnter += (_, _) => { some.Stop(); MostrarBotoes(true); };
         MouseLeave += (_, _) => some.Start(); // a espera deixa cruzar o vão transparente até os botões
-        some.Tick += (_, _) => { some.Stop(); if (!esticando && !Janelinha.IsOpen && !JanelinhaProjetos.IsOpen && !JanelinhaPainel.IsOpen) MostrarBotoes(false); };
+        some.Tick += (_, _) => { some.Stop(); if (!esticando && !JanelinhaProjetos.IsOpen && !JanelinhaPainel.IsOpen) MostrarBotoes(false); };
         acalma.Tick += (_, _) => { acalma.Stop(); TrocarCara(); };
         LocationChanged += (_, _) => { FecharOpcoes(); Sentir(); };
         SizeChanged += (_, _) => FecharOpcoes();
         Deactivated += (_, _) => FecharOpcoes();
-        foreach (var janelinha in new[] { Janelinha, JanelinhaProjetos, JanelinhaPainel })
+        foreach (var janelinha in new[] { JanelinhaProjetos, JanelinhaPainel })
             janelinha.Closed += (_, _) => { if (!IsMouseOver) some.Start(); };
         Projetos.Escolheu += AbrirProjeto;
         Projetos.PediuOutra += AbrirOutra;
@@ -68,7 +71,7 @@ public partial class Personagem : Window
         pensa.Tick += (_, _) => Pensar();
         IsVisibleChanged += (_, _) => { FecharOpcoes(); if (IsVisible) Posicionar(); Atuar(); };
         StateChanged += (_, _) => Atuar();
-        Closed += (_, _) => palco.Dispose();
+        Closed += (_, _) => { central?.Close(); palco.Dispose(); };
     }
 
     /// <summary>A sequência e a cara que estão na tela, para conferir de fora.</summary>
@@ -175,7 +178,7 @@ public partial class Personagem : Window
 
     void Arrastar(object sender, MouseButtonEventArgs e)
     {
-        var soFecha = Janelinha.IsOpen || JanelinhaProjetos.IsOpen || JanelinhaPainel.IsOpen;
+        var soFecha = JanelinhaProjetos.IsOpen || JanelinhaPainel.IsOpen;
         FecharOpcoes();
         pegou = System.Windows.Forms.Cursor.Position;
         chacoalho.Pegar(pegou.X, pegou.Y);
@@ -223,13 +226,24 @@ public partial class Personagem : Window
         }
     }
 
-    // O StaysOpen="False" do WPF não serve: sem foco na janela, o menu fecha assim que abre.
+    public event Action? VisualAplicado;
+
     void AlternarOpcoes(object sender, RoutedEventArgs e)
     {
-        var abrir = !Janelinha.IsOpen;
         FecharOpcoes();
-        Janelinha.HorizontalOffset = (Botoes.ActualWidth - Menu.Width) / 2;
-        Janelinha.IsOpen = abrir;
+        if (central != null)
+        {
+            central.WindowState = WindowState.Normal;
+            central.Activate();
+            return;
+        }
+        central = new Central(config, Menu, () =>
+        {
+            palco.Aparencia = config.Aparencia;
+            VisualAplicado?.Invoke();
+        }, palco.Caminho);
+        central.Closed += (_, _) => central = null;
+        central.Show();
     }
 
     async void AlternarProjetos(object sender, RoutedEventArgs e)
@@ -241,7 +255,7 @@ public partial class Personagem : Window
         var (destinos, projetos) = await Task.Run(() => (Destino.Achar(), Projeto.Juntar(Projeto.Listar(), lembradas)));
         foreach (var p in projetos) config.Pastas[p.Pasta] = p.Quando;
         config.Salvar();
-        if (!IsVisible || Janelinha.IsOpen || JanelinhaPainel.IsOpen) return; // ele já foi fazer outra coisa
+        if (!IsVisible || JanelinhaPainel.IsOpen) return; // ele já foi fazer outra coisa
         Projetos.Encher(destinos, projetos, config);
         JanelinhaProjetos.HorizontalOffset = (Botoes.ActualWidth - Projetos.Width) / 2;
         JanelinhaProjetos.IsOpen = true;
@@ -320,7 +334,7 @@ public partial class Personagem : Window
         }
     }
 
-    void FecharOpcoes() => Janelinha.IsOpen = JanelinhaProjetos.IsOpen = JanelinhaPainel.IsOpen = false;
+    void FecharOpcoes() => JanelinhaProjetos.IsOpen = JanelinhaPainel.IsOpen = false;
 
     void Silenciar(object sender, RoutedEventArgs e) => PediuSilencio?.Invoke();
     void Minimizar(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

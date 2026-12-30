@@ -390,6 +390,10 @@ def main():
     saida, *resto = sys.argv[sys.argv.index("--") + 1:]
     parte, partes = map(int, resto[0].split("/")) if resto else (0, 1)
     nome = resto[1] if len(resto) > 1 else "parada"
+    variante = resto[2] if len(resto) > 2 else None
+    if variante:
+        import figurino
+        figurino.preparar(variante)
     quadros = QUADROS[nome]
     os.makedirs(saida, exist_ok=True)
     c = bpy.context.scene

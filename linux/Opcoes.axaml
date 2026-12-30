@@ -4,8 +4,6 @@
              Width="300" FontSize="14" Foreground="White">
     <Border Classes="quadro">
         <StackPanel>
-            <TextBlock Classes="titulo" Text="Personalidade" />
-            <UniformGrid x:Name="Personalidades" Columns="3" />
             <TextBlock Classes="titulo" Text="Som do aviso" Margin="4,12,0,6" />
             <UniformGrid x:Name="Sons" Columns="3" />
             <DockPanel Margin="0,12,4,2">
