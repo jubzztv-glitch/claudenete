@@ -451,6 +451,11 @@ public partial class Central
                         Terminar();
                     },true);
                     Botao(comandos,"Cancelar",Terminar);
+                    if (!bugs) Botao(comandos, "Criar bug", () =>
+                    {
+                        var origemNota = Mudou() ? banco.Salvar(r with { Titulo = titulo.Text ?? "", Texto = descricao.Text ?? "", Tags = tags.Text ?? "" }, "Edição rápida") : r;
+                        CriarBug(origemNota);
+                    });
                     descricao.Focus();
                 }
                 if (!lixo) Icone(botoes,false,Rapida);
@@ -639,6 +644,14 @@ public partial class Central
 #endif
     }
 
+    void CriarBug(Registro origem)
+    {
+        if (banco.Projetos().Count == 0) throw new ArgumentException("Cadastre primeiro um projeto.");
+        concluir = null;
+        Abrir(false, Bugs, origem.Projeto > 0 ? origem.Projeto : -1);
+        Editar(new(true, origem.Projeto, origem.Titulo, origem.Texto) { Tags = origem.Tags }, origem.Id);
+    }
+
     void Editar(Registro original, long vinculo = 0)
     {
         Limpar();
@@ -742,7 +755,7 @@ public partial class Central
         Botao(acoes, r.Bug ? "Criar anotação" : "Criar bug", () =>
         {
             Salvar();
-            if (!r.Bug && banco.Projetos().Count == 0) throw new ArgumentException("Cadastre primeiro um projeto.");
+            if (!r.Bug) { CriarBug(r); return; }
             Editar(new(!r.Bug, r.Projeto, r.Titulo, r.Texto) { Tags = r.Tags }, r.Id);
         });
         Botao(acoes, "Histórico e vínculos", () => { Salvar(); Historico(r); });
@@ -778,6 +791,14 @@ public partial class Central
         var opcoes = banco.Itens().Where(i => !i.Excluido && i.Bug != r.Bug).ToArray();
         foreach (var item in opcoes.Where(i => ids.Contains(i.Id)))
             Botao(Linha(pagina), $"#{item.Id}  {item.Titulo}", () => Editar(item));
+#if !LINUX
+        foreach (var lembrete in ids.Select(banco.Atual).OfType<Registro>().Where(i => i.Agenda?.Categoria == Categoria.Lembrete))
+            Botao(Linha(pagina), "Lembrete · " + lembrete.Titulo, () =>
+            {
+                Abrir(false, Lembretes, lembrete.Projeto);
+                EditarLembrete(lembrete);
+            });
+#endif
         var outros = opcoes.Where(i => !ids.Contains(i.Id)).ToArray();
         if (outros.Length > 0)
         {
@@ -818,9 +839,11 @@ public partial class Central
 #if !LINUX
             config.Agentes.Ativa = false;
             SalvarRegras();
-            RodapeAgentes(bugs ? Recurso.Bug : Recurso.Nota);
 #endif
             banco.Restaurar(arquivos[seletor.SelectedIndex]);
+#if !LINUX
+            datasRitos.Clear();
+#endif
             Selecionar(-1);
             avisoDados.Text = "Backup restaurado.";
         });

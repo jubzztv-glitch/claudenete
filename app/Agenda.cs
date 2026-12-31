@@ -6,12 +6,11 @@ namespace Claudenete;
 public partial class Central
 {
     bool agendaAtiva;
-    static readonly string[] frequencias = ["Uma vez", "Diário", "Semanal", "Mensal"];
 
     void AbrirDailyHoje(long destino)
     {
         if (!ConcluirEdicao()) return;
-        diaDaily = DateTime.Today;
+        datasRitos.Clear();
         Abrir(false, Daily, destino);
     }
 
@@ -21,7 +20,7 @@ public partial class Central
         if (r.Agenda!.Convite)
         {
             AbrirDailyHoje(-1);
-            if (r.Agenda.Categoria is Categoria.Personalizado or Categoria.Almoco) Horarios();
+            if (PlanoAtual(r).Modelo != Modelo.Aviso) AbrirEncontro(r, DataAtual(PlanoAtual(r)));
         }
         else Abrir(false, Lembretes, r.Projeto);
     }
@@ -106,38 +105,39 @@ public partial class Central
         };
     }
 
-    void EditarLembrete(Registro? original, bool rito = false)
+    void EditarLembrete(Registro? original)
     {
         Limpar();
         var r = original ?? new Registro(false, Math.Max(projeto, 0), "", "");
         var pasta = Seletor(pagina, PastasAgenda(false), r.Projeto);
-        var titulo = Campo(pagina, rito ? "Nome do rito" : "Lembrete", Limites.TituloLembrete, r.Titulo);
-        var inicio = r.Agenda?.Quando ?? DateTime.Now.AddMinutes(30);
-        var dia = inicio.Date;
-        pagina.Children.Add(Rotulo("Data, horário e repetição", 13));
-        var seletores = Linha(pagina);
-        Calendario(seletores, dia, valor => dia = valor);
-        var hora = Relogio(seletores, inicio.TimeOfDay, "Aviso");
-        var repeticao = Caixa(seletores, frequencias, (int)(r.Agenda?.Frequencia ?? (rito ? Frequencia.Diaria : Frequencia.Unica)), 135);
-        System.Windows.Automation.AutomationProperties.SetName(repeticao, "Repetição");
+        var titulo = Campo(pagina, "Lembrete", Limites.TituloLembrete, r.Titulo);
+        var repeticao = EditorPlano(r.Agenda, false);
         var texto = Campo(pagina, "Descrição", Limites.TextoLembrete, r.Texto, 74);
-        var inicial = (pasta.SelectedIndex, dia, hora(), repeticao.SelectedIndex);
+        var inicial = (pasta.SelectedIndex, repeticao());
         ProtegerRascunho(() => titulo.Text != r.Titulo || texto.Text != r.Texto
-            || inicial != (pasta.SelectedIndex, dia, hora(), repeticao.SelectedIndex));
+            || inicial != (pasta.SelectedIndex, repeticao()));
         var linha = Linha(pagina);
+        Registro SalvarLembrete()
+        {
+            var (plano, hora) = repeticao();
+            var agenda = r.Agenda is { Concluido: false } a && plano == inicial.Item2.Item1 && hora == inicial.Item2.Item2
+                ? a : banco.Agendar(plano, Categoria.Lembrete, hora, DateTime.Now);
+            long id = ((PastaTrabalho)pasta.SelectedItem).Id;
+            return banco.Salvar(r with { Projeto = id, Titulo = titulo.Text.Trim(), Texto = texto.Text, Agenda = agenda });
+        }
         Botao(linha, r.Agenda?.Concluido == true ? "Reagendar" : "Salvar", () =>
         {
-            var quando = dia + hora();
-            var freq = (Frequencia)repeticao.SelectedIndex;
-            var agenda = r.Agenda is { Concluido: false } a && a.Quando == quando && freq == a.Frequencia
-                ? a : new Compromisso(quando, freq, quando.Day)
-                    { Categoria = rito ? Categoria.Personalizado : Categoria.Lembrete };
-            long id = ((PastaTrabalho)pasta.SelectedItem).Id;
-            banco.Salvar(r with { Projeto = id, Titulo = titulo.Text.Trim(), Texto = texto.Text, Agenda = agenda });
-            if (rito) { Horarios(); return; }
+            long id = SalvarLembrete().Projeto;
             if (projeto >= 0) projeto = id;
             ListarAgenda();
         }, true);
-        Botao(linha, "Cancelar", rito ? Horarios : ListarAgenda);
+        Botao(linha, "Cancelar", ListarAgenda);
+        Botao(linha, "Criar bug", () =>
+        {
+            if (banco.Projetos().Count == 0) throw new ArgumentException("Cadastre primeiro um projeto.");
+            CriarBug(SalvarLembrete());
+        }).ToolTip = "Salvar o lembrete e abrir um bug vinculado";
+        foreach (var bug in banco.Relacionados(r.Id).Select(banco.Atual).OfType<Registro>().Where(i => i.Bug))
+            pagina.Children.Add(Rotulo($"Bug vinculado · #{bug.Id} {bug.Titulo}"));
     }
 }

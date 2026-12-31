@@ -27,7 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\app\Atuacao.cs;..\app\Busto.cs;..\app\Pacote.cs;..\app\Figurino.cs;..\app\Central.cs;..\app\Caderno.cs;..\app\Trabalho.cs;..\app\Chacoalho.cs;..\app\Config.cs;..\app\Catalogo.cs;..\app\Escuta.cs;..\app\Evento.cs;..\app\Fala.cs;..\app\Humor.cs;..\app\Interrupcao.cs;..\app\Palco.cs;..\app\Personalidade.cs;..\app\Piscada.cs;..\app\Projetos.cs;..\app\Sessao.cs" LinkBase="comum" />
+    <Compile Include="..\app\Atuacao.cs;..\app\Busto.cs;..\app\Pacote.cs;..\app\Figurino.cs;..\app\Central.cs;..\app\Caderno.cs;..\app\RitosDados.cs;..\app\Trabalho.cs;..\app\Chacoalho.cs;..\app\Config.cs;..\app\Catalogo.cs;..\app\Escuta.cs;..\app\Evento.cs;..\app\Fala.cs;..\app\Humor.cs;..\app\Interrupcao.cs;..\app\Palco.cs;..\app\Personalidade.cs;..\app\Piscada.cs;..\app\Projetos.cs;..\app\Sessao.cs" LinkBase="comum" />
     <AvaloniaResource Include="..\sons\*.wav" Link="sons\%(Filename)%(Extension)" />
     <AvaloniaResource Include="claudenete.png" />
     <None Include="..\personagem\pronto\figurino.zip" Condition="Exists('..\personagem\pronto\figurino.zip')" Link="figurino.zip" CopyToOutputDirectory="PreserveNewest" />

@@ -208,7 +208,6 @@
             </DockPanel>
         </Border>
         <DockPanel x:Name="Centro" Grid.Column="1">
-        <StackPanel x:Name="PermissoesGlobais" DockPanel.Dock="Bottom" Margin="26,0,26,8" MaxWidth="790"/>
         <ScrollViewer x:Name="Rolagem" Margin="26,16,26,26" VerticalAlignment="Center"
                       Focusable="False" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
             <StackPanel>

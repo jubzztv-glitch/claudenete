@@ -67,7 +67,7 @@
                     <TextBlock x:Name="Nome" FontWeight="SemiBold" TextWrapping="Wrap"/>
                 </DockPanel>
             </Border>
-            <TextBlock Foreground="#C3DADB" TextWrapping="Wrap" LineHeight="21"
+            <TextBlock x:Name="Consequencia" Foreground="#C3DADB" TextWrapping="Wrap" LineHeight="21"
                        Text="A exclusão é permanente e apaga também o histórico. Backups anteriores podem conter cópias."/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,23,0,0">
                 <Button x:Name="Cancelar" Content="Cancelar" IsCancel="True" Margin="0,0,10,0"/>

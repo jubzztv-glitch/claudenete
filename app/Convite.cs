@@ -37,17 +37,24 @@ public partial class App
         agenda?.Dispose();
     }
 
+    DateTime manutencao;
     void ConferirAgenda()
     {
         try
         {
+            agenda ??= new(Config.Pasta);
+            if (manutencao != DateTime.Today)
+            {
+                manutencao = DateTime.Today;
+                try { agenda.Manutencao(manutencao); }
+                catch (Exception ex) { System.Diagnostics.Trace.WriteLine(ex); }
+            }
             Calar();
             if (humor.Quieta || humor.Andamento().Espera || Ocupada())
             {
                 convite?.Close();
                 return;
             }
-            agenda ??= new(Config.Pasta);
             if (convite != null)
             {
                 var atual = agenda.Atual(convite.Item.Id);

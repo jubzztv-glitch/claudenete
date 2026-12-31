@@ -30,6 +30,7 @@ internal enum Frequencia { Unica, Diaria, Semanal, Mensal }
 
 internal record Compromisso(DateTime Quando, Frequencia Frequencia, int Dia, DateTime? Adiado = null, bool Concluido = false)
 {
+    public Plano? Plano { get; init; }
     public Categoria Categoria { get; init; }
     public bool Dispensado { get; init; }
     public bool Convite => Categoria is Categoria.Convite or Categoria.Fechamento or Categoria.Almoco or Categoria.Personalizado;
@@ -38,15 +39,21 @@ internal record Compromisso(DateTime Quando, Frequencia Frequencia, int Dia, Dat
         Categoria.Convite => "Daily", Categoria.Fechamento => "Fechamento", Categoria.Almoco => "Almoço",
         Categoria.Personalizado => "Rito", _ => "Lembrete"
     };
-    public bool Notificar => !Dispensado && !Concluido && (Convite || Categoria == Categoria.Lembrete);
+    public bool Notificar => Plano?.Avisar != false && Plano?.Oculto != true && !Dispensado && !Concluido && (Convite || Categoria == Categoria.Lembrete);
     public DateTime Vencimento => Adiado ?? Quando;
-    public string Resumo => $"{Quando:dd/MM/yyyy HH:mm} · {Frequencia switch
+    public string Resumo => Plano != null ? $"{Quando:dd/MM/yyyy HH:mm} · {Plano.Descrever()}" : $"{Quando:dd/MM/yyyy HH:mm} · {Frequencia switch
     {
         Frequencia.Diaria => "Diário", Frequencia.Semanal => "Semanal", Frequencia.Mensal => "Mensal", _ => "Uma vez"
     }}";
 
-    public Compromisso Concluir(DateTime agora)
+    public Compromisso Concluir(DateTime agora, int trabalho = 62)
     {
+        if (Plano != null)
+        {
+            var depois = agora > Quando ? agora : Quando;
+            var dia = Plano.Buscar(depois.Date, 1, trabalho, depois.TimeOfDay < Quando.TimeOfDay);
+            return this with { Quando = dia?.Add(Quando.TimeOfDay) ?? Quando, Concluido = dia == null, Adiado = null };
+        }
         if (Frequencia == Frequencia.Unica) return this with { Concluido = true, Adiado = null };
         var proxima = Quando;
         do
@@ -64,6 +71,7 @@ internal record Compromisso(DateTime Quando, Frequencia Frequencia, int Dia, Dat
 
 internal record Registro(bool Bug, long Projeto, string Titulo, string Texto)
 {
+    public Ata? Ata { get; init; }
     public Compromisso? Agenda { get; init; }
     public long Id { get; init; }
     public int Revisao { get; init; }
@@ -79,7 +87,7 @@ internal record Registro(bool Bug, long Projeto, string Titulo, string Texto)
     public bool Excluido { get; init; }
     public DateTime Criado { get; init; } = DateTime.UtcNow;
     public DateTime Alterado { get; init; }
-    public string Markdown => $"# {Titulo}\n\n{Texto}\n\n" +
+    public string Markdown => Ata != null ? $"# {Titulo} · {Ata.Data:dd/MM/yyyy}\n\n{Ata.Conteudo()}" : $"# {Titulo}\n\n{Texto}\n\n" +
         (Agenda?.Categoria == Categoria.Resumo ? $"## Próximos passos\n{Passos}\n\n## Impedimentos\n{Esperado}\n\n" : "") +
         (Bug ? $"**{Estado} · {Prioridade}**\n\n## Passos\n{Passos}\n\n## Esperado\n{Esperado}\n\n## Solução\n{Solucao}\n\n" : "") +
         $"{Tags}\n\n{string.Join("\n\n", Comentarios)}";
@@ -140,7 +148,7 @@ internal record Pedido(string Agente, string Pasta, bool Bug, string Titulo, str
 internal record Versao(Registro Item, string Acao);
 
 /// <summary>Uma conexão por operação de interface ou solicitação local. Revisões são imutáveis.</summary>
-internal sealed class Caderno : IDisposable
+internal sealed partial class Caderno : IDisposable
 {
     readonly SqliteConnection db;
     readonly string backups, diretorio;
@@ -162,7 +170,7 @@ internal sealed class Caderno : IDisposable
         try
         {
             var versao = Numero("pragma user_version");
-            if (versao > 2) throw new InvalidOperationException("Atualize a Claudenete para abrir estes dados.");
+            if (versao > 3) throw new InvalidOperationException("Atualize a Claudenete para abrir estes dados.");
             if (versao == 0)
             {
                 if (Numero("select count(*) from sqlite_master") > 0) Backup("antes-da-migracao");
@@ -186,6 +194,15 @@ internal sealed class Caderno : IDisposable
                 using var tx = db.BeginTransaction();
                 transacao = tx;
                 Executar(MigracaoAgenda);
+                tx.Commit();
+                transacao = null;
+            }
+            if (versao < 3)
+            {
+                if (versao == 2) Backup($"antes-dos-ritos-{DateTime.Now:yyyyMMdd-HHmmssfff}", false);
+                using var tx = db.BeginTransaction();
+                transacao = tx;
+                Executar(MigracaoRitos);
                 tx.Commit();
                 transacao = null;
             }
@@ -285,14 +302,14 @@ internal sealed class Caderno : IDisposable
     {
         var a = item.Agenda!;
         Salvar(item with { Agenda = a.Frequencia == Frequencia.Unica
-            ? a with { Dispensado = true, Adiado = null } : a.Concluir(agora) }, "Aviso dispensado");
+            ? a with { Dispensado = true, Adiado = null } : a.Concluir(agora, DiasTrabalho) }, "Aviso dispensado");
     }
 
     public Registro Resolver(Registro item, DateTime agora, int minutos = 0)
     {
         var a = item.Agenda!;
         if (!a.Notificar && !a.Dispensado) throw new InvalidOperationException("Este registro não tem aviso pendente.");
-        var alterado = minutos > 0 ? a with { Adiado = agora.AddMinutes(minutos), Dispensado = false } : a.Concluir(agora);
+        var alterado = minutos > 0 ? a with { Adiado = agora.AddMinutes(minutos), Dispensado = false } : a.Concluir(agora, DiasTrabalho);
         return Salvar(item with { Agenda = alterado }, minutos > 0 ? "Adiamento" : "Conclusão");
     }
 
@@ -328,16 +345,22 @@ internal sealed class Caderno : IDisposable
         transacao = tx;
         try
         {
-            if (Executar("delete from itens where id=$0 and revisao=$1", item.Id, item.Revisao) != 1)
-                throw new InvalidOperationException("O registro mudou. Atualize a lista antes de excluir.");
-            Executar("delete from agenda where id=$0", item.Id);
-            Executar("delete from historico where id=$0", item.Id);
-            Executar("delete from vinculos where a=$0 or b=$0", item.Id);
-            // Preserve somente o identificador da solicitação para impedir recriação por repetição.
-            Executar("update pedidos set dados='', item=0 where item=$0", item.Id);
+            Remover(item);
             tx.Commit();
         }
         finally { transacao = null; }
+    }
+
+    void Remover(Registro item)
+    {
+        Executar("delete from encontros where item=$0", item.Id);
+        if (Executar("delete from itens where id=$0 and revisao=$1", item.Id, item.Revisao) != 1)
+            throw new InvalidOperationException("O registro mudou. Atualize a lista antes de excluir.");
+        Executar("delete from agenda where id=$0", item.Id);
+        Executar("delete from historico where id=$0", item.Id);
+        Executar("delete from vinculos where a=$0 or b=$0", item.Id);
+        // Preserve somente o identificador da solicitação para impedir recriação por repetição.
+        Executar("update pedidos set dados='', item=0 where item=$0", item.Id);
     }
 
     public Registro Salvar(Registro item, string acao = "Edição manual", long vinculo = 0)
@@ -387,6 +410,12 @@ internal sealed class Caderno : IDisposable
             throw new InvalidOperationException("Outra edição foi salva. Copie suas alterações antes de recarregar.");
         item = item with { Revisao = item.Revisao + 1, Alterado = DateTime.UtcNow };
         Executar("insert into historico values($0,$1,$2,$3)", item.Id, item.Revisao, JsonSerializer.Serialize(item), acao);
+        if (item.Ata is { } ata)
+        {
+            if (Numero("select count(*) from encontros where rito=$0 and dia=$1 and item<>$2", ata.Rito, ata.Data.Date.Ticks, item.Id) != 0)
+                throw new InvalidOperationException("Este encontro já foi salvo. Reabra pelo histórico.");
+            Executar("insert or replace into encontros values($0,$1,$2)", ata.Rito, ata.Data.Date.Ticks, item.Id);
+        }
         if (item.Agenda is { } ag)
             Executar("insert or replace into agenda(id,vencimento) values($0,$1)", item.Id, ag.Notificar ? ag.Vencimento.Ticks : DBNull.Value);
         return item;
@@ -454,8 +483,12 @@ internal sealed class Caderno : IDisposable
             if (alvo != null && (Atual(alvo.Id) is not { } atual
                 || atual.Projeto != id || atual.Origem != alvo.Origem || atual.Criado != alvo.Criado))
                 throw new UnauthorizedAccessException();
+            var agenda = p.Tipo == Recurso.Daily ? alvo?.Agenda : p.Agenda;
+            if (agenda != null && alvo?.Agenda?.Plano is { } plano && p.Tipo != Recurso.Daily)
+                agenda = agenda with { Plano = plano with { Inicio = agenda.Quando.Date, Unidade = agenda.Frequencia,
+                    Intervalo = 1, Dias = 0, Fim = null } };
             var item = alvo != null
-                ? Gravar(alvo with { Titulo = p.Titulo, Texto = p.Texto, Agenda = p.Tipo == Recurso.Daily ? alvo.Agenda : p.Agenda }, "Edição por " + p.Agente)
+                ? Gravar(alvo with { Titulo = p.Titulo, Texto = p.Texto, Agenda = agenda }, "Edição por " + p.Agente)
                 : Gravar(new Registro(p.Bug, id, p.Titulo, p.Texto) { Origem = p.Agente, Agenda = p.Agenda }, "Criação por " + p.Agente);
             Executar("insert into pedidos values($0,$1,$2,$3,$4)", p.Agente, id, p.Chave, dados, item.Id);
             tx.Commit();
@@ -496,13 +529,13 @@ internal sealed class Caderno : IDisposable
         cmd.CommandText = "pragma integrity_check";
         if ((string?)cmd.ExecuteScalar() != "ok") throw new IOException("Cópia danificada.");
         cmd.CommandText = "pragma user_version";
-        if (Convert.ToInt64(cmd.ExecuteScalar()) is not (1 or 2)) throw new IOException("Formato incompatível.");
+        if (Convert.ToInt64(cmd.ExecuteScalar()) is not (1 or 2 or 3)) throw new IOException("Formato incompatível.");
         Backup($"antes-de-restaurar-{DateTime.Now:yyyyMMdd-HHmmssfff}");
         // Remova as autorizações antes de publicar a cópia, inclusive para clientes concorrentes.
         using var limpa = Abrir(":memory:");
         copia.BackupDatabase(limpa);
         using var limpar = limpa.CreateCommand();
-        limpar.CommandText = MigracaoAgenda + "; update agenda set reserva=0; delete from opcoes where nome like 'agente/%'";
+        limpar.CommandText = MigracaoAgenda + "; " + MigracaoRitos + "; update agenda set reserva=0; delete from opcoes where nome like 'agente/%'";
         limpar.ExecuteNonQuery();
         limpa.BackupDatabase(db);
     }

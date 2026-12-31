@@ -49,7 +49,7 @@ public partial class Central
         return () => new TimeSpan(horas.SelectedIndex, minutos.SelectedIndex, 0);
     }
 
-    void Calendario(Panel pai, DateTime data, Action<DateTime> escolher)
+    void Calendario(Panel pai, DateTime data, Action<DateTime> escolher, Func<DateTime, bool>? ocorre = null, HashSet<DateTime>? registros = null)
     {
         var corpo = new StackPanel { Width = 292 };
         var borda = MolduraAgenda(corpo);
@@ -105,6 +105,15 @@ public partial class Central
                 b.Margin = new Thickness(2);
                 if (!selecionado) b.Background = Brushes.Transparent;
                 if (dia == DateTime.Today && !selecionado) b.Foreground = Destaque;
+                bool salvo = registros?.Contains(dia) == true;
+                b.IsEnabled = salvo || ocorre == null || ocorre(dia);
+                if (!b.IsEnabled) b.Foreground = Brushes.SlateGray;
+                if (salvo)
+                {
+                    b.FontWeight = FontWeights.Bold;
+                    b.ToolTip = "Com registro";
+                    if (!selecionado) b.Background = new SolidColorBrush(Color.FromRgb(36, 105, 109));
+                }
                 AutomationProperties.SetName(b, DataAmigavel(dia));
             }
         }

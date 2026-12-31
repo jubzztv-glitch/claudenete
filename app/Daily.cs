@@ -1,157 +1,318 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace Claudenete;
 
 public partial class Central
 {
     bool dailyAtiva;
-    DateTime diaDaily = DateTime.Today;
+    readonly Dictionary<long, DateTime> datasRitos = [];
+    static readonly string[] modelos = ["Apenas aviso", "Daily", "Fechamento", "Reunião", "Personalizado"];
+
+    DateTime DataAtual(Plano plano) => plano.Buscar(DateTime.Today, 1, banco.DiasTrabalho, true)
+        ?? plano.Buscar(DateTime.Today, -1, banco.DiasTrabalho, true) ?? plano.Inicio.Date;
+
+    static List<Registro> Ritos(List<Registro> itens)
+    {
+        List<Registro> ritos = [];
+        void Padrao(Categoria tipo, string nome, Modelo modelo, int hora)
+        {
+            var existente = itens.FirstOrDefault(r => r.Agenda!.Categoria == tipo);
+            ritos.Add(existente ?? new Registro(false, 0, nome, "")
+            {
+                Agenda = new(DateTime.Today.AddHours(hora), Frequencia.Diaria, 1)
+                {
+                    Categoria = tipo, Plano = new(DateTime.Today, Frequencia.Diaria, 1, -1)
+                    { Modelo = modelo, Avisar = false }
+                }
+            });
+        }
+        Padrao(Categoria.Convite, "Daily", Modelo.Daily, 9);
+        Padrao(Categoria.Almoco, "Almoço", Modelo.Aviso, 12);
+        Padrao(Categoria.Fechamento, "Fechamento do expediente", Modelo.Fechamento, 18);
+        ritos.AddRange(itens.Where(r => r.Agenda!.Categoria == Categoria.Personalizado));
+        return ritos;
+    }
+
+    static string NomeRito(Registro r) => r.Agenda!.Categoria == Categoria.Personalizado ? r.Titulo : r.Agenda.Nome;
 
     void ListarDaily()
     {
-        var pastas = PastasAgenda(true);
-        var pasta = Seletor(pagina, pastas, projeto);
+        var pasta = Seletor(pagina, PastasAgenda(true), projeto);
         pasta.SelectionChanged += (_, _) => Tentar(() =>
         {
             projeto = ((PastaTrabalho)pasta.SelectedItem).Id;
             ListarAgenda();
         });
         var topo = Linha(pagina);
-        void Dia(DateTime dia) { diaDaily = dia; ListarAgenda(); }
-        Botao(topo, "‹", () => Dia(diaDaily.AddDays(-1))).ToolTip = "Dia anterior";
-        Calendario(topo, diaDaily, Dia);
-        Botao(topo, "›", () => Dia(diaDaily.AddDays(1))).ToolTip = "Próximo dia";
-        Botao(topo, "Ontem", () => Dia(DateTime.Today.AddDays(-1)));
-        Botao(topo, "Hoje", () => Dia(DateTime.Today));
-        Botao(topo, "Horários", Horarios);
-        var acoes = Linha(pagina);
-        Botao(acoes, "+ Atividade", () => EditarDaily(null, false), true);
-        Botao(acoes, "Preparar Daily", () => EditarDaily(null, true));
-        Botao(acoes, "Fechar expediente", () => EditarDaily(null, true, true));
+        Botao(topo, "+ Novo rito", () => ConfigurarRito(null), true);
+        Botao(topo, "Histórico", () => HistoricoRitos());
+        Botao(topo, "Exportar", () => ExportarRitos());
+        var ocultos = ChaveUI(topo, "Mostrar ocultos", false);
+        ocultos.Style = (Style)PainelAgentes.FindResource("Interruptor");
         var lista = new StackPanel();
         pagina.Children.Add(lista);
 
-        void AtualizarDaily()
+        void Atualizar()
         {
             lista.Children.Clear();
-            var registros = banco.Itens(true).Where(r => (projeto < 0 || r.Projeto == projeto) && r.Agenda!.Quando.Date == diaDaily
-                && r.Agenda.Categoria is Categoria.Atividade or Categoria.Resumo).OrderByDescending(r => r.Alterado).ToList();
-            if (registros.Count == 0)
+            var itens = banco.Itens(true);
+            var agora = DateTime.Today;
+            atualizarNoHorario = () => DateTime.Today != agora;
+            foreach (var rito in Ritos(itens))
             {
-                var vazio = CartaoAgenda(lista);
-                vazio.Children.Add(Rotulo("Ainda não há atividades neste dia", 17, true));
-                vazio.Children.Add(Rotulo("Adicione uma atividade ou escolha outra data no calendário."));
-            }
-            foreach (var r in registros)
-            {
+                var a = rito.Agenda!;
+                var plano = PlanoAtual(rito);
+                if (plano.Oculto && ocultos.IsChecked != true || projeto >= 0 && rito.Projeto > 0 && rito.Projeto != projeto) continue;
+                long chave = Caderno.ChaveRito(rito);
                 var card = CartaoAgenda(lista);
-                string tipo = r.Agenda!.Categoria == Categoria.Resumo ? "Resumo" : "Atividade";
-                if (r.Projeto > 0) tipo += "   ·   " + pastas.Find(p => p.Id == r.Projeto)?.Nome;
-                card.Children.Add(Rotulo(tipo, 13, true));
-                var titulo = Rotulo(r.Titulo, 18);
-                titulo.FontWeight = FontWeights.SemiBold;
-                card.Children.Add(titulo);
-                if (r.Texto != "") card.Children.Add(Rotulo(r.Texto));
-                if (r.Passos != "") card.Children.Add(Rotulo($"Próximos passos · {r.Passos}"));
-                if (r.Esperado != "") card.Children.Add(Rotulo($"Impedimentos · {r.Esperado}"));
-                var linha = Linha(card);
-                Botao(linha, "Editar", () => EditarDaily(r, r.Agenda.Categoria == Categoria.Resumo));
-                Botao(linha, "Copiar", () => Clipboard.SetText($"{r.Titulo}\n{r.Texto}" +
-                    (r.Agenda.Categoria == Categoria.Resumo ? $"\nPróximos passos: {r.Passos}\nImpedimentos: {r.Esperado}" : "")));
-                Botao(linha, "Excluir", () =>
+                var nome = NomeRito(rito);
+                var cabecalho = new DockPanel();
+                card.Children.Add(cabecalho);
+                var editar = Botao(cabecalho, plano.Oculto ? "Mostrar" : "Configurar", () =>
                 {
-                    if (new ConfirmarExclusao(r) { Owner = this }.ShowDialog() == true) banco.Excluir(r);
-                    AtualizarDaily();
+                    if (!plano.Oculto) { ConfigurarRito(rito); return; }
+                    banco.Salvar(rito with { Agenda = a with { Plano = plano with { Oculto = false, Avisar = false } } });
+                    Atualizar();
                 });
+                DockPanel.SetDock(editar, Dock.Right);
+                var titulo = Rotulo(nome, 19);
+                titulo.FontWeight = FontWeights.SemiBold;
+                cabecalho.Children.Add(titulo);
+                card.Children.Add(Rotulo($"{plano.Descrever()}   ·   {a.Quando:HH:mm}   ·   " +
+                    (plano.Oculto ? "Oculto" : a.Concluido ? "Encerrado" : plano.Avisar ? "Aviso ligado" : "Aviso desligado"), 13, true));
+                if (rito.Texto != "") card.Children.Add(Rotulo(rito.Texto));
+                if (plano.Modelo == Modelo.Aviso || plano.Oculto) continue;
+                var atual = DataAtual(plano);
+                // Ritos fixos podem consultar dias anteriores à ativação dos avisos.
+                var navegacao = a.Categoria != Categoria.Personalizado && plano.Unidade == Frequencia.Diaria
+                    && plano.Intervalo == 1 ? plano with { Inicio = DateTime.MinValue } : plano;
+                var dia = datasRitos.GetValueOrDefault(chave, atual);
+                var salvos = itens.Where(i => i.Agenda!.Categoria == Categoria.Resumo && Caderno.LerAta(i).Rito == chave).ToList();
+                var marcados = salvos.Select(i => i.Agenda!.Quando.Date).ToHashSet();
+                void SelecionarDia(DateTime data) { datasRitos[chave] = data; Atualizar(); }
+                var nav = Linha(card);
+                void Seta(int sentido)
+                {
+                    var destino = navegacao.Buscar(dia, sentido, banco.DiasTrabalho);
+                    var b = Botao(nav, sentido < 0 ? "‹" : "›", () => SelecionarDia(destino!.Value));
+                    b.IsEnabled = destino != null;
+                    b.ToolTip = sentido < 0 ? "Ocorrência anterior" : "Próxima ocorrência";
+                }
+                Seta(-1);
+                int semana = banco.DiasTrabalho;
+                Calendario(nav, dia, SelecionarDia, d => navegacao.Ocorre(d, semana), marcados);
+                Seta(1);
+                Botao(nav, "Atual", () => SelecionarDia(atual));
+                var encontro = salvos.Where(r => r.Agenda!.Quando.Date == dia)
+                    .OrderByDescending(r => r.Ata != null).ThenByDescending(r => r.Alterado).FirstOrDefault();
+                var situacao = encontro == null ? "Sem registro" : Caderno.LerAta(encontro).Finalizada ? "Concluído" : "Rascunho";
+                if (plano.Modelo is Modelo.Daily or Modelo.Fechamento)
+                {
+                    var anterior = plano.Modelo == Modelo.Daily ? DiaAnterior(dia, plano) : dia;
+                    int n = encontro != null ? Caderno.LerAta(encontro).Filtrar(projeto).Atividades.Length :
+                        itens.Count(i => i.Agenda!.Categoria == Categoria.Atividade && i.Agenda.Quando.Date == anterior
+                            && (projeto < 0 || i.Projeto == projeto) && (rito.Projeto == 0 || i.Projeto == rito.Projeto));
+                    situacao += n == 1 ? "   ·   1 atividade" : $"   ·   {n} atividades";
+                }
+                card.Children.Add(Rotulo((dia < agora ? "Data passada   ·   " : dia > agora ? "Data futura   ·   " : "") + situacao, 13));
+                var acoes = Linha(card);
+                Botao(acoes, "Abrir " + nome, () => AbrirEncontro(rito, dia), true);
+                Botao(acoes, "Histórico", () => HistoricoRitos(chave));
             }
             AtualizarLaterais(null);
         }
-        atualizarLista = AtualizarDaily;
-        AtualizarDaily();
+        ocultos.Click += (_, _) => Tentar(Atualizar);
+        atualizarLista = Atualizar;
+        Atualizar();
     }
 
-    void EditarDaily(Registro? original, bool resumo, bool fechar = false)
+    void ConfigurarRito(Registro? original)
     {
         Limpar();
-        fechar |= original?.Titulo.StartsWith("Fechamento · ") == true;
-        string nome = fechar ? "Fechamento" : "Daily";
-        string sugestao = "";
-        if (resumo && original == null)
+        var r = original ?? new Registro(false, Math.Max(0, projeto), "", "");
+        bool fixo = r.Agenda != null && r.Agenda.Categoria != Categoria.Personalizado;
+        var plano = original == null ? null : PlanoAtual(r);
+        var topo = Linha(pagina);
+        var avisar = ChaveUI(topo, "Ativar aviso", plano?.Avisar ?? false);
+        var ocultar = ChaveUI(topo, "Ocultar rito", plano?.Oculto ?? false);
+        avisar.Style = ocultar.Style = (Style)PainelAgentes.FindResource("Interruptor");
+        var tipo = Caixa(topo, modelos, (int)(plano?.Modelo ?? Modelo.Reuniao), 170);
+        tipo.IsEnabled = !fixo;
+        ocultar.Click += (_, _) => avisar.IsEnabled = ocultar.IsChecked != true;
+        var pasta = fixo ? null : Seletor(pagina, PastasAgenda(false), r.Projeto);
+        var titulo = Campo(pagina, "Nome", Limites.TituloLembrete, fixo ? NomeRito(r) : r.Titulo);
+        titulo.IsReadOnly = fixo;
+        var descricao = Campo(pagina, "Descrição", Limites.TextoLembrete, r.Texto, 58);
+        var repeticao = EditorPlano(r.Agenda, true);
+        var painel = new StackPanel();
+        pagina.Children.Add(painel);
+        var perguntas = Campo(painel, "Perguntas do rito · uma por linha", 3000, string.Join("\n", plano?.Perguntas ?? []), 100);
+        void ModeloAtual() => Visivel(painel, tipo.SelectedIndex == (int)Modelo.Personalizado);
+        tipo.SelectionChanged += (_, _) => ModeloAtual();
+        ModeloAtual();
+        var inicial = (titulo.Text, descricao.Text, perguntas.Text, tipo.SelectedIndex, pasta?.SelectedIndex, avisar.IsChecked, ocultar.IsChecked, repeticao());
+        ProtegerRascunho(() => inicial != (titulo.Text, descricao.Text, perguntas.Text, tipo.SelectedIndex, pasta?.SelectedIndex, avisar.IsChecked, ocultar.IsChecked, repeticao()));
+        var linha = Linha(pagina);
+        Botao(linha, "Salvar", () =>
         {
-            var referencia = fechar ? diaDaily : diaDaily.AddDays(-1);
-            sugestao = string.Join("\n", banco.Itens(true)
-                .Where(r => r.Agenda!.Categoria == Categoria.Atividade && r.Agenda.Quando.Date == referencia
-                    && (projeto < 0 || projeto == r.Projeto))
-                .Select(r => "• " + r.Titulo));
-        }
-        var r = original ?? new Registro(false, Math.Max(projeto, 0), resumo ? $"{nome} · {diaDaily:dd/MM/yyyy}" : "", sugestao)
-        {
-            Agenda = new(diaDaily, Frequencia.Unica, diaDaily.Day) { Categoria = resumo ? Categoria.Resumo : Categoria.Atividade }
-        };
-        pagina.Children.Add(Rotulo($"{(resumo ? nome : "Atividade")} · {diaDaily:dd/MM/yyyy}", 18, true));
-        var pasta = Seletor(pagina, PastasAgenda(false), r.Projeto);
-        var titulo = Campo(pagina, "Título", Limites.Titulo, r.Titulo);
-        var feito = Campo(pagina, resumo ? fechar ? "O que foi concluído?" : "O que você fez no dia anterior?" : "Detalhes", Limites.Nota, r.Texto, 95);
-        var planos = resumo ? Campo(pagina, "Quais são os próximos passos?", Limites.Passos, r.Passos, 76) : null;
-        var bloqueios = resumo ? Campo(pagina, "Há algum impedimento?", Limites.Esperado, r.Esperado, 76) : null;
-        ProtegerRascunho(() => titulo.Text != r.Titulo || feito.Text != r.Texto
-            || ((PastaTrabalho)pasta.SelectedItem).Id != r.Projeto
-            || (resumo && (planos!.Text != r.Passos || bloqueios!.Text != r.Esperado)));
-        var acoes = Linha(pagina);
-        Botao(acoes, fechar ? "Salvar fechamento" : "Salvar", () =>
-        {
-            var id = ((PastaTrabalho)pasta.SelectedItem).Id;
-            banco.Salvar(r with { Projeto = id, Titulo = titulo.Text.Trim(), Texto = feito.Text,
-                Passos = planos?.Text ?? "", Esperado = bloqueios?.Text ?? "" });
-            if (projeto >= 0) projeto = id;
+            var (regra, hora) = repeticao();
+            var modelo = (Modelo)tipo.SelectedIndex;
+            string[] campos = modelo == Modelo.Personalizado
+                ? perguntas.Text.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) : [];
+            if (modelo == Modelo.Personalizado && campos.Length == 0) throw new ArgumentException("Inclua pelo menos uma pergunta.");
+            regra = regra with { Modelo = modelo, Perguntas = campos, Avisar = avisar.IsChecked == true && ocultar.IsChecked != true, Oculto = ocultar.IsChecked == true };
+            var agenda = banco.Agendar(regra, r.Agenda?.Categoria ?? Categoria.Personalizado, hora, DateTime.Now);
+            long id = (pasta?.SelectedItem as PastaTrabalho)?.Id ?? 0;
+            var salvo = banco.Salvar(r with { Titulo = titulo.Text.Trim(), Projeto = id, Texto = descricao.Text, Agenda = agenda });
+            if (projeto >= 0 && id > 0) projeto = id;
+            datasRitos.Remove(Caderno.ChaveRito(salvo));
             ListarAgenda();
         }, true);
-        Botao(acoes, "Cancelar", ListarAgenda);
+        Botao(linha, "Cancelar", ListarAgenda);
+        if (!fixo && r.Id != 0) Botao(linha, "Excluir rito", () =>
+        {
+            if (new ConfirmarExclusao(r) { Owner = this }.ShowDialog() != true) return;
+            banco.Excluir(r);
+            ListarAgenda();
+        });
     }
 
-    void Horarios()
+    void AbrirEncontro(Registro rito, DateTime dia, Registro? existente = null)
     {
         Limpar();
+        var plano = PlanoAtual(rito);
+        var chave = Caderno.ChaveRito(rito);
+        var salvo = existente ?? banco.Encontro(chave, dia);
+        var referencia = salvo?.Ata?.Referencia ?? (plano.Modelo == Modelo.Daily ? DiaAnterior(dia, plano) : dia);
+        bool atividades = plano.Modelo is Modelo.Daily or Modelo.Fechamento;
+        string[] perguntas = plano.Modelo switch
+        {
+            Modelo.Daily => ["O que fiz no último dia de trabalho?", "O que pretendo fazer hoje?", "Impedimentos"],
+            Modelo.Fechamento => ["O que concluí?", "Próximos passos", "Impedimentos"],
+            Modelo.Personalizado => plano.Perguntas,
+            _ => ["Anotações", "Decisões", "Próximos passos"]
+        };
+        var ata = salvo == null ? new Ata(chave, NomeRito(rito), dia, perguntas, new string[perguntas.Length],
+            atividades ? banco.Capturar(referencia, rito.Projeto > 0 ? rito.Projeto : -1) : [], false)
+            { Referencia = referencia, Projeto = banco.Projetos().Find(p => p.Id == rito.Projeto)?.Nome }
+            : Caderno.LerAta(salvo);
         var topo = Linha(pagina);
-        Botao(topo, "‹ Voltar", ListarAgenda);
-        Botao(topo, "+ Novo rito", () => EditarLembrete(null, true), true);
-        pagina.Children.Add(Rotulo("Os três avisos abaixo são diários e usam o horário local. Mantenha a Claudenete aberta.", 13));
-        var agenda = banco.Itens(true);
-        void Horario(Categoria tipo, string titulo, int padrao)
+        var status = Rotulo("", 13, true);
+        var campos = new List<TextBox>();
+        bool mudou = false;
+        void Salvar(bool finalizar = false)
         {
-            var atual = agenda.SingleOrDefault(r => r.Agenda!.Categoria == tipo);
-            var card = CartaoAgenda(pagina);
-            var linha = Linha(card);
-            var ativa = ChaveUI(linha, titulo, atual != null);
-            ativa.Style = (Style)PainelAgentes.FindResource("Interruptor");
-            ativa.MinWidth = 196;
-            var hora = Relogio(linha, atual?.Agenda!.Quando.TimeOfDay ?? TimeSpan.FromHours(padrao), titulo);
-            Botao(linha, "Aplicar", () =>
-            {
-                banco.Programar(tipo, ativa.IsChecked == true ? hora() : null, DateTime.Now);
-                Avisar(titulo + (ativa.IsChecked == true ? " · horário salvo" : " · desligado"));
-            });
+            if (!mudou && !finalizar) return;
+            var nova = ata with { Respostas = campos.Select(t => t.Text).ToArray(), Finalizada = finalizar };
+            salvo = banco.SalvarAta(salvo, nova, rito.Projeto);
+            ata = nova;
+            mudou = false;
+            status.Text = finalizar ? "Concluído" : "Rascunho salvo";
         }
-        Horario(Categoria.Convite, "Daily", 9);
-        Horario(Categoria.Almoco, "Almoço", 12);
-        Horario(Categoria.Fechamento, "Fim do expediente", 18);
-        foreach (var r in agenda.Where(r => r.Agenda!.Categoria == Categoria.Personalizado))
+        void Mudou()
         {
-            var card = CartaoAgenda(pagina);
-            card.Children.Add(Rotulo(r.Titulo, 16, true));
-            card.Children.Add(Rotulo(r.Agenda!.Concluido ? "Concluído" : r.Agenda.Dispensado ? "Dispensado" : r.Agenda.Resumo));
-            if (r.Texto != "") card.Children.Add(Rotulo(r.Texto));
-            var linha = Linha(card);
-            Botao(linha, "Editar", () => EditarLembrete(r, true));
-            Botao(linha, "Excluir", () =>
+            mudou = true;
+            status.Text = "Salvando…";
+            atraso.Stop();
+            atraso.Start();
+        }
+        concluir = () => { Salvar(); return true; };
+        Botao(topo, "‹ Voltar", () => { Salvar(); ListarAgenda(); });
+        Botao(topo, "Copiar", () => { Salvar(); Copiar(ata.Filtrar(projeto).Conteudo()); });
+        if (!ata.Finalizada) Botao(topo, "Concluir", () => { Salvar(true); ListarAgenda(); }, true);
+        topo.Children.Add(status);
+        pagina.Children.Add(Rotulo(ata.Nome + "   ·   " + DataAmigavel(dia), 19, true));
+        if (dia < DateTime.Today) pagina.Children.Add(Rotulo("Você está consultando uma data passada.", 13, true));
+        var filtros = Seletor(pagina, PastasAgenda(true), projeto);
+        Visivel(filtros, atividades);
+        if (atividades) pagina.Children.Add(Rotulo("O filtro seleciona as atividades para ver e copiar. As respostas são gerais.", 13));
+        var lista = new StackPanel();
+        pagina.Children.Add(lista);
+        void Mostrar()
+        {
+            lista.Children.Clear();
+            foreach (var item in ata.Filtrar(projeto).Atividades)
             {
-                if (new ConfirmarExclusao(r) { Owner = this }.ShowDialog() == true)
+                var card = CartaoAgenda(lista);
+                card.Children.Add(Rotulo(item.Pasta + "   ·   " + item.Titulo, 15, true));
+                if (item.Texto != "") card.Children.Add(Rotulo(item.Texto));
+                if (!ata.Finalizada)
                 {
-                    banco.Excluir(r);
-                    Horarios();
+                    var acoes = Linha(card);
+                    Botao(acoes, "Editar cópia", () => EditarAtividade(item));
+                    Botao(acoes, "Remover da lista", () =>
+                    {
+                        ata = ata with { Atividades = ata.Atividades.Where(a => a != item).ToArray() };
+                        Mudou(); Mostrar();
+                    });
                 }
+            }
+        }
+        filtros.SelectionChanged += (_, _) => { projeto = ((PastaTrabalho)filtros.SelectedItem).Id; Mostrar(); };
+        Mostrar();
+        var comandos = Linha(pagina);
+        if (atividades)
+        {
+            Botao(comandos, "+ Atividade", () => EditarAtividade(null));
+            Botao(comandos, "Incluir novas atividades", () =>
+            {
+                var novas = banco.Capturar(referencia, rito.Projeto > 0 ? rito.Projeto : -1).Where(x => !ata.Atividades.Any(y => y.Id == x.Id)).ToArray();
+                if (novas.Length == 0) return;
+                ata = ata with { Atividades = [.. ata.Atividades, .. novas] };
+                Mudou(); Mostrar();
+            });
+            comandos.Children.Add(Rotulo($"Referência · {referencia:dd/MM/yyyy}", 13));
+        }
+        for (int i = 0; i < ata.Perguntas.Length; i++)
+        {
+            var t = Campo(pagina, ata.Perguntas[i], Limites.Nota, ata.Respostas[i] ?? "", 84);
+            t.TextChanged += (_, _) => Mudou();
+            campos.Add(t);
+        }
+        void EditarAtividade(Captura? item)
+        {
+            Salvar();
+            Limpar();
+            var destino = Seletor(pagina, PastasAgenda(false), item?.Projeto ?? (rito.Projeto > 0 ? rito.Projeto : Math.Max(0, projeto)));
+            destino.IsEnabled = rito.Projeto == 0;
+            var nome = Campo(pagina, "Atividade", Limites.Titulo, item?.Titulo ?? "");
+            var texto = Campo(pagina, "Detalhes", Limites.Nota, item?.Texto ?? "", 110);
+            ProtegerRascunho(() => nome.Text != (item?.Titulo ?? "") || texto.Text != (item?.Texto ?? ""));
+            var linha = Linha(pagina);
+            Botao(linha, "Salvar", () =>
+            {
+                var pasta = (PastaTrabalho)destino.SelectedItem;
+                if (string.IsNullOrWhiteSpace(nome.Text)) throw new ArgumentException("Informe a atividade.");
+                var id = item?.Id ?? banco.Salvar(new(false, pasta.Id, nome.Text, texto.Text)
+                { Agenda = new(referencia, Frequencia.Unica, referencia.Day) { Categoria = Categoria.Atividade } }).Id;
+                var captura = new Captura(id, pasta.Id, pasta.Nome, nome.Text, texto.Text);
+                ata = ata with { Atividades = item == null ? [.. ata.Atividades, captura] :
+                    ata.Atividades.Select(x => x == item ? captura : x).ToArray(), Finalizada = false };
+                salvo = banco.SalvarAta(salvo, ata, rito.Projeto);
+                AbrirEncontro(rito, dia, salvo);
+            }, true);
+            Botao(linha, "Cancelar", () => AbrirEncontro(rito, dia, salvo));
+        }
+        if (ata.Finalizada)
+        {
+            foreach (var t in campos) t.IsReadOnly = true;
+            Visivel(comandos, false);
+            status.Text = "Concluído";
+            Botao(topo, "Reabrir", () =>
+            {
+                salvo = banco.SalvarAta(salvo, ata with { Finalizada = false });
+                AbrirEncontro(rito, dia, salvo);
             });
         }
+        else if (salvo == null && ata.Atividades.Length > 0) Mudou();
+    }
+
+    DateTime DiaAnterior(DateTime dia, Plano plano)
+    {
+        var mascara = plano.Dias > 0 ? plano.Dias : plano.Dias == 0 ? 127 : banco.DiasTrabalho;
+        do { if (dia == DateTime.MinValue) return dia; dia = dia.AddDays(-1); } while ((mascara & 1 << (int)dia.DayOfWeek) == 0);
+        return dia;
     }
 }

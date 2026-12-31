@@ -176,6 +176,30 @@ static class Testes
             migrado.Restaurar(copia);
             Exigir(migrado.Itens().Single().Titulo == "Preservar" && migrado.Itens(true).Count == 0);
         }
+        var anterior = Path.Combine(raiz, "v2");
+        using (var antigo = new Caderno(anterior))
+            antigo.Salvar(new(false, 0, "Daily · antiga", "Original") {
+                Agenda = new(DateTime.Today, Frequencia.Unica, DateTime.Today.Day) { Categoria = Categoria.Resumo }
+            });
+        using (var db = new Microsoft.Data.Sqlite.SqliteConnection(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder {
+            DataSource = Path.Combine(anterior, "dados", "claudenete.db"), Pooling = false
+        }.ToString()))
+        {
+            db.Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = "drop table encontros; pragma user_version=2";
+            cmd.ExecuteNonQuery();
+        }
+        using (var migrado = new Caderno(anterior))
+        {
+            var copia = migrado.Copias().Single(p => Path.GetFileName(p).StartsWith("antes-dos-ritos-"));
+            var antigo = migrado.Encontro(-(long)Categoria.Convite, DateTime.Today)!;
+            Exigir(antigo.Texto == "Original");
+            migrado.SalvarAta(antigo, Caderno.LerAta(antigo));
+            Exigir(migrado.Itens(true).Single().Ata!.Respostas[0] == "Original");
+            migrado.Restaurar(copia);
+            Exigir(migrado.Encontro(-(long)Categoria.Convite, DateTime.Today)!.Texto == "Original");
+        }
         var agora = new DateTime(2028, 1, 31, 9, 0, 0);
         var a = new Compromisso(agora, Frequencia.Mensal, 31);
         var fev = a.Concluir(agora);
@@ -225,6 +249,67 @@ static class Testes
         Console.WriteLine("OK: reserva, adiamento, recorrências e exclusão de lembrete.");
     }
 
+    static void ValidarRitos(string raiz)
+    {
+        var pasta = Path.Combine(raiz, "ritos");
+        using var b = new Caderno(pasta);
+        var segunda = new DateTime(2027, 1, 4);
+        var diaria = new Plano(segunda.AddMonths(-1), Frequencia.Diaria, 1, -1);
+        Exigir(diaria.Buscar(segunda, -1, 62) == segunda.AddDays(-3));
+        var planning = new Plano(segunda, Frequencia.Semanal, 2);
+        Exigir(planning.Buscar(segunda, 1, 62) == segunda.AddDays(14));
+        Exigir(planning.Buscar(segunda.AddDays(14), -1, 62) == segunda);
+        Exigir(new Plano(segunda, Frequencia.Diaria, 15).Buscar(segunda, 1, 62) == segunda.AddDays(15));
+        Exigir(new Plano(segunda, Frequencia.Semanal, 2, 10).Buscar(segunda, 1, 62) == segunda.AddDays(2));
+        Exigir((planning with { Fim = segunda.AddDays(8) }).Buscar(segunda, 1, 62) == null);
+        var projeto = b.Adicionar(pasta);
+        var atividade = b.Salvar(new(false, projeto, "Revisão", "Texto original") {
+            Agenda = new(segunda, Frequencia.Unica, 4) { Categoria = Categoria.Atividade }
+        });
+        var ata = new Ata(-3, "Daily", segunda, ["Entrega?"], ["Feita"], b.Capturar(segunda, -1), true);
+        var salvo = b.SalvarAta(null, ata);
+        Falha<InvalidOperationException>(() => b.SalvarAta(null, ata));
+        b.Excluir(atividade);
+        Exigir(b.Encontro(-3, segunda)!.Ata!.Atividades.Single().Texto == "Texto original");
+        Exigir(ata.Filtrar(999).Atividades.Length == 0);
+        foreach (string ext in new[] { "pdf", "json", "md", "csv" })
+        {
+            var arquivo = Path.Combine(raiz, "relatorio." + ext);
+            RelatorioRitos.Gravar(arquivo, [ata, ata with { Nome = "Reunião", Respostas = [new string('a', 7000)] }]);
+            Exigir(new FileInfo(arquivo).Length > 100);
+            if (ext == "pdf")
+            {
+                using var pdf = PdfSharp.Pdf.IO.PdfReader.Open(arquivo, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import);
+                Exigir(pdf.PageCount >= 2);
+            }
+            else Exigir(File.ReadAllText(arquivo).Contains("Texto original"));
+        }
+        var nota = b.Salvar(new(false, 0, "Preservar", ""));
+        var protegido = b.Salvar(salvo with { Fixada = true });
+        var remover = b.SalvarAta(null, ata with { Data = segunda.AddDays(1) });
+        var hoje = segunda.AddDays(80);
+        b.Manutencao(hoje);
+        Exigir(b.Atual(remover.Id) != null);
+        b.Opcao("retencao", 1);
+        b.Opcao("arquivar", 1);
+        b.Manutencao(hoje);
+        Exigir(b.Atual(remover.Id) == null && b.Atual(protegido.Id) != null && b.Atual(nota.Id) != null);
+        Exigir(Directory.GetFiles(Path.Combine(pasta, "exportacoes")).Length == 1);
+        Exigir(b.Encontro(-3, segunda.AddDays(1)) == null);
+        var preservado = b.SalvarAta(null, ata with { Data = segunda.AddDays(2) });
+        b.Manutencao(hoje.AddDays(6));
+        Exigir(b.Atual(preservado.Id) != null);
+        b.Manutencao(hoje.AddDays(7));
+        Exigir(b.Atual(preservado.Id) == null && b.Atual(protegido.Id)!.Fixada);
+        var plano = new Plano(segunda, Frequencia.Diaria, 1, -1);
+        var alerta = b.Salvar(new(false, 0, "Rito", "") {
+            Agenda = b.Agendar(plano, Categoria.Personalizado, TimeSpan.FromHours(9), segunda)
+        });
+        b.Semana(4, segunda);
+        Exigir(b.Atual(alerta.Id)!.Agenda!.Quando == segunda.AddDays(1).AddHours(9));
+        Exigir(b.Agendar(planning, Categoria.Personalizado, TimeSpan.FromHours(8), segunda).Concluir(segunda.AddHours(8)).Quando == segunda.AddDays(14).AddHours(8));
+        Console.WriteLine("OK: recorrências, cópias, unicidade, quatro exportações e limpeza semanal com proteção.");
+    }
     static void Janela(string raiz, Caderno b)
     {
         var dialogos = new Thread(() =>
@@ -285,6 +370,7 @@ static class Testes
         Console.WriteLine("OK: fila sonora, batida sincronizada e silêncio.");
         var appWpf = new App { SomenteRecursos = true };
         appWpf.InitializeComponent();
+        ValidarRitos(raiz);
         var config = new Config();
         var menu = new Opcoes();
         menu.Ligar(config);
@@ -359,27 +445,60 @@ static class Testes
         Exigir(b.Itens(true).Single().Titulo == "Conferir prazos" && central.Rolagem.ScrollableWidth == 0);
         Exigir(b.Itens(true).Single().Agenda!.Quando.TimeOfDay == new TimeSpan(14, 37, 0));
         Clicar(central.Daily);
-        Exigir(central.PermissoesGlobais.Children.Count == 0);
+        Exigir(central.FindName("PermissoesGlobais") == null);
+        StackPanel Cartao(int indice) => (StackPanel)Pagina().Children.OfType<StackPanel>().Last().Children.OfType<Border>().ElementAt(indice).Child;
+        void AcaoRito(int indice, string nome) => Clicar(Cartao(indice).Children.OfType<Panel>().SelectMany(p => p.Children.OfType<Button>()).First(x => Equals(x.Content, nome)));
+        Foto("ritos");
+        AcaoRito(0, "Abrir Daily");
         Botao("+ Atividade");
         Pagina().Children.OfType<TextBox>().First().Text = "Finalizei o cadastro";
         Clicar(central.Bugs);
         Exigir(Pagina().Children.OfType<TextBox>().First().Text == "Finalizei o cadastro");
         Botao("Salvar");
-        Botao("›");
-        Botao("Preparar Daily");
-        Exigir(Pagina().Children.OfType<TextBox>().ElementAt(1).Text.Contains("Finalizei o cadastro"));
-        Botao("Salvar");
-        Botao("Fechar expediente");
-        Botao("Salvar fechamento");
-        Foto("daily");
-        Exigir(central.Rolagem.ScrollableWidth == 0 && b.Itens(true).Count == 4);
-        Botao("Horários");
-        Foto("horarios");
-        Exigir(central.Rolagem.ScrollableWidth == 0);
+        Pagina().Children.OfType<TextBox>().First().Text = "Revisei o cadastro";
+        Botao("Concluir");
+        var encontro = b.Itens(true).Single(r => r.Ata != null);
+        Exigir(encontro.Ata!.Finalizada && encontro.Ata.Atividades.Single().Titulo == "Finalizei o cadastro");
+        AcaoRito(0, "Abrir Daily");
+        Botao("Reabrir");
+        Exigir(Pagina().Children.OfType<TextBox>().First().Text == "Revisei o cadastro");
+        Botao("Concluir");
+        Exigir(b.Itens(true).Single(r => r.Ata != null).Id == encontro.Id);
+        Botao("Histórico");
+        Foto("historico");
+        Botao("‹ Ritos");
         Botao("+ Novo rito");
         Pagina().Children.OfType<TextBox>().First().Text = "Revisão do time";
+        Foto("novo-rito");
         Botao("Salvar");
         Exigir(b.Itens(true).Single(x => x.Agenda!.Categoria == Categoria.Personalizado).Agenda!.Frequencia == Frequencia.Diaria);
+        AcaoRito(0, "Configurar");
+        Foto("configurar-daily");
+        Botao("Cancelar");
+        Clicar(central.Ajustes);
+        Clicar(menu.DadosRitos);
+        Foto("armazenamento");
+        Exigir(central.TituloPagina.Text == "Dados e armazenamento");
+        Clicar(central.Daily);
+        var dataDaDaily = Cartao(0).Children.OfType<WrapPanel>().First().Children.OfType<Button>().ElementAt(1).Content;
+        AcaoRito(3, "Configurar");
+        ((ComboBox)Pagina().Children.OfType<WrapPanel>().First().Children.OfType<ComboBox>().First()).SelectedIndex = 4;
+        var periodicidade = Pagina().Children.OfType<WrapPanel>().ElementAt(1);
+        periodicidade.Children.OfType<ComboBox>().First().SelectedIndex = 4;
+        var questoes = Pagina().Children.OfType<StackPanel>().Last().Children.OfType<TextBox>().Single();
+        questoes.Text = "O que funcionou?\nO que melhorar?";
+        Botao("Salvar");
+        var ritoTime = b.Itens(true).Single(x => x.Agenda!.Categoria == Categoria.Personalizado);
+        Exigir(ritoTime.Agenda!.Plano!.Intervalo == 2 && ritoTime.Agenda.Plano.Perguntas.Length == 2);
+        AcaoRito(3, "›");
+        Exigir(Equals(dataDaDaily, Cartao(0).Children.OfType<WrapPanel>().First().Children.OfType<Button>().ElementAt(1).Content));
+        AcaoRito(3, "Abrir Revisão do time");
+        Exigir(Pagina().Children.OfType<TextBox>().Count() == 2);
+        Pagina().Children.OfType<TextBox>().First().Text = "Planejamento";
+        Botao("‹ Voltar");
+        Exigir(b.Itens(true).Any(x => x.Ata?.Rito == ritoTime.Id && x.Ata.Respostas[0] == "Planejamento"));
+        Foto("ritos-amplo", 1650, 1080);
+        Console.WriteLine("OK: perguntas próprias, navegação independente e salvamento ao sair.");
         int minutos = 0;
         var convite = new Convite(new(false, 0, "Daily", "") {
             Agenda = new(DateTime.Now, Frequencia.Diaria, 1) { Categoria = Categoria.Convite }
@@ -389,7 +508,6 @@ static class Testes
         Clicar(convite.Menos);
         Clicar(convite.Adiar);
         Exigir(minutos == 10 && Equals(convite.Abrir.Content, "Abrir Daily"));
-        Botao("‹ Voltar");
         Clicar((Button)central.FindName("Bugs"));
         var inicial = b.Projetos().Single(p => p.Id == b.Opcao("ultimo/True"));
         var agente = b.Acesso(new("Codex", inicial.Caminho, false, "", "", ""));
@@ -422,12 +540,7 @@ static class Testes
         Console.WriteLine("OK: apelido, restauração do nome, permissões e limites.");
         Botao("Projeto e agentes");
         Foto("permissoes", 790);
-        var chaves = ((WrapPanel)central.PermissoesGlobais.Children[1]).Children.OfType<StackPanel>()
-            .Select(p => p.Children.OfType<CheckBox>().Single()).ToList();
-        Exigir(chaves[0].IsChecked == true);
-        AlternarChave(chaves[0]);
-        Exigir(!Reabrir().Agentes.Bugs.Criar && painelAgentes.CriarBugs.IsChecked == false);
-        Console.WriteLine("OK: sincronização das permissões globais.");
+        Exigir(Reabrir().Agentes.Bugs.Criar && painelAgentes.CriarBugs.IsChecked == true);
         Botao("‹ Voltar");
         Botao("+ Novo bug");
         Pagina().Children.OfType<TextBox>().First().Text = "Bug manual";
@@ -482,6 +595,27 @@ static class Testes
         Clicar((Button)central.FindName("Notas"));
         Rapida(false);
         Foto("notas",790);
+        var listaNotas = Pagina().Children.OfType<StackPanel>().Last();
+        var blocoNota = listaNotas.Children.OfType<StackPanel>().Single();
+        var faixaNota = (DockPanel)((Border)blocoNota.Children[0]).Child;
+        Clicar((Button)((StackPanel)faixaNota.Children[0]).Children[0]);
+        var editorNota = (StackPanel)blocoNota.Children[1];
+        Clicar(editorNota.Children.OfType<WrapPanel>().Single().Children.OfType<Button>().Single(x => Equals(x.Content, "Criar bug")));
+        Exigir(Pagina().Children.OfType<TextBox>().First().Text == "Nota manual");
+        Pagina().Children.OfType<ComboBox>().First().SelectedIndex = 1;
+        Botao("Salvar");
+        var notaOriginal = b.Itens().Single(r => !r.Bug && r.Titulo == "Nota manual");
+        Exigir(b.Relacionados(notaOriginal.Id).Any(id => b.Atual(id)!.Bug));
+        Clicar(central.Lembretes);
+        AcaoRito(0, "Editar");
+        Pagina().Children.OfType<TextBox>().Last().Text = "Descrição para o bug";
+        Botao("Criar bug");
+        Exigir(Pagina().Children.OfType<TextBox>().ElementAt(1).Text == "Descrição para o bug");
+        Pagina().Children.OfType<ComboBox>().First().SelectedIndex = 1;
+        Botao("Salvar");
+        var origem = b.Itens(true).Single(r => r.Agenda!.Categoria == Categoria.Lembrete);
+        Exigir(b.Relacionados(origem.Id).Any(id => b.Atual(id)!.Bug));
+        Console.WriteLine("OK: criação de bugs vinculados na edição rápida da nota e edição do lembrete.");
         Console.WriteLine("OK: editar e cancelar diretamente nas duas listas, preservando a busca.");
         var avatar = new Personagem(config) { PodeFechar = true };
         avatar.Show();
@@ -493,7 +627,7 @@ static class Testes
         Exigir(central.ActualWidth >= central.MinWidth - 1 && central.ActualHeight >= central.MinHeight - 1);
         Clicar(central.Daily);
         EsperarLayout();
-        var faixaDia = Pagina().Children.OfType<WrapPanel>().First();
+        var faixaDia = Cartao(0).Children.OfType<WrapPanel>().First();
         var popup = faixaDia.Children.OfType<System.Windows.Controls.Primitives.Popup>().Single();
         Clicar((Button)popup.PlacementTarget);
         EsperarLayout();
@@ -509,10 +643,12 @@ static class Testes
         Clicar(calendario.Children.OfType<WrapPanel>().First().Children.OfType<Button>().Last());
         EsperarLayout();
         Exigir(grade.Children.OfType<Button>().Count() >= 28);
-        Clicar(grade.Children.OfType<Button>().Single(x => Equals(x.Content, "17")));
+        var diaEscolhido = grade.Children.OfType<Button>().First(x => x.IsEnabled);
+        string dataEscolhida = System.Windows.Automation.AutomationProperties.GetName(diaEscolhido);
+        Clicar(diaEscolhido);
         EsperarLayout();
-        Exigir(!popup.IsOpen && Pagina().Children.OfType<WrapPanel>().First().Children.OfType<Button>()
-            .Any(x => x.Content?.ToString()?.Contains("17 de") == true));
+        Exigir(!popup.IsOpen && Cartao(0).Children.OfType<WrapPanel>().First().Children.OfType<Button>()
+            .Any(x => x.Content?.ToString()?.Contains(dataEscolhida) == true));
         Clicar(central.Notas);
         var area = Tela.AreaDe(Tela.Onde(avatar));
         bool dispensou = false;

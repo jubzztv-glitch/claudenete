@@ -43,6 +43,8 @@ public partial class Central : Window
         PainelAgentes.DataContext = config.Agentes;
         Loaded += (_, _) => PainelAgentes.IsEnabled = LembrarTamanho || RaizTeste != null;
         PainelAgentes.Alterado += PersistirAgentes;
+        menu.DadosRitos.Click += AbrirDados;
+        Closed += (_, _) => menu.DadosRitos.Click -= AbrirDados;
         minimoCentral = new System.Windows.Size(MinWidth, MinHeight);
         if (config.LarguraCentral is > 0 and < double.PositiveInfinity)
             Width = Math.Max(MinWidth, config.LarguraCentral.Value);
@@ -142,8 +144,6 @@ public partial class Central : Window
 #endif
         Visivel(Trabalho, trabalho);
 #if !LINUX
-        PermissoesGlobais.Children.Clear();
-        if (trabalho && !agendaAtiva) RodapeAgentes(outra == Bugs ? Recurso.Bug : Recurso.Nota);
         Visivel(PainelAgentes, outra == Agentes);
         Rolagem.VerticalAlignment = outra != null ? System.Windows.VerticalAlignment.Top : System.Windows.VerticalAlignment.Center;
         Rolagem.ScrollToTop();
@@ -177,6 +177,13 @@ public partial class Central : Window
     }
 
 #if !LINUX
+    void AbrirDados(object sender, RoutedEventArgs e)
+    {
+        if (!LembrarTamanho && RaizTeste == null) return;
+        Abrir(false, Daily);
+        if (banco != null) Tentar(Armazenamento);
+    }
+
     bool PersistirAgentes()
     {
         if (!config.SalvarEm(RaizTeste ?? Config.Pasta)) return false;
@@ -191,35 +198,6 @@ public partial class Central : Window
         PainelAgentes.DataContext = config.Agentes;
         if (!PersistirAgentes())
             throw new InvalidOperationException("Não foi possível salvar as permissões.");
-    }
-
-    void RodapeAgentes(Recurso tipo)
-    {
-        var painel = PermissoesGlobais;
-        painel.Children.Clear();
-        var regras = config.Agentes.Regras(tipo);
-        var topo = Linha(painel);
-        Botao(topo, "Agentes", () => Abrir(false, Agentes));
-        var alcance = config.Agentes.Ativa ? "Todos os projetos" : "Todos os projetos · integração desligada";
-        topo.Children.Add(Rotulo(alcance, 13, true));
-        var linha = Linha(painel);
-        linha.IsEnabled = config.Agentes.Ativa && (RaizTeste != null || LembrarTamanho);
-        void Opcao(string nome, string ajuda, bool valor, Action<bool> mudar)
-        {
-            var coluna = new StackPanel { MinWidth = 152 };
-            linha.Children.Add(coluna);
-            var chave = ChaveUI(coluna, nome, valor);
-            chave.Style = (Style)PainelAgentes.FindResource("Interruptor");
-            coluna.Children.Add(Rotulo(ajuda, 12));
-            chave.Click += (_, _) => Tentar(() =>
-            {
-                mudar(chave.IsChecked == true);
-                SalvarRegras();
-            });
-        }
-        Opcao("Permitir criação", "Adicionar registros", regras.Criar, v => regras.Criar = v);
-        Opcao("Permitir edição", config.Agentes.EditarDeOutros ? "Qualquer autor" : "Só do próprio agente", regras.Editar, v => regras.Editar = v);
-        Opcao("Pedir confirmação", "Aprovar antes de salvar", regras.Confirmar, v => regras.Confirmar = v);
     }
 
     void AcompanharContorno()
