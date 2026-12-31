@@ -31,6 +31,7 @@ public partial class Central : Window
     public Central() : this(new Config(), new Opcoes(), () => { }) { }
 #else
     public bool LembrarTamanho { get; init; } = true;
+    internal Aprovacoes? FilaAprovacoes { get; set; }
 #endif
     public Central(Config config, Opcoes menu, Action confirmar, string? caminho = null)
     {
@@ -39,6 +40,8 @@ public partial class Central : Window
         this.config = config;
         this.confirmar = confirmar;
 #if !LINUX
+        PainelAgentes.DataContext = config.Agentes;
+        PainelAgentes.Alterado += () => config.SalvarEm(RaizTeste ?? Config.Pasta);
         minimoCentral = new System.Windows.Size(MinWidth, MinHeight);
         if (config.LarguraCentral is > 0 and < double.PositiveInfinity)
             Width = Math.Max(MinWidth, config.LarguraCentral.Value);
@@ -129,36 +132,39 @@ public partial class Central : Window
     void Abrir(bool editar, Button? outra = null, long? destino = null, long? nota = null)
     {
         if (!ConcluirEdicao()) return;
-        bool trabalho = outra != null;
+        bool trabalho = outra == Bugs || outra == Notas;
+        bool preferencias = !editar && outra == null;
         Visivel(Trabalho, trabalho);
 #if !LINUX
-        Rolagem.VerticalAlignment = trabalho ? System.Windows.VerticalAlignment.Top : System.Windows.VerticalAlignment.Center;
+        Visivel(PainelAgentes, outra == Agentes);
+        Rolagem.VerticalAlignment = outra != null ? System.Windows.VerticalAlignment.Top : System.Windows.VerticalAlignment.Center;
         Rolagem.ScrollToTop();
 #else
         Visivel(RolagemTrabalho, trabalho);
 #endif
-        TituloPagina.Text = editar ? "Personagem" : "Preferências";
+        var ativa = outra ?? (editar ? Avatar : Ajustes);
+        TituloPagina.Text = ativa.Content?.ToString() ?? "";
         Visivel(Editor, editar && !trabalho);
-        Visivel(Preferencias, !editar && !trabalho);
+        Visivel(Preferencias, preferencias);
 #if !LINUX
         var menu = (Opcoes)Preferencias.Content;
-        if (editar || trabalho)
+        if (!preferencias)
         {
             menu.Parar();
-            if (!trabalho) Atualizar();
+            if (editar) Atualizar();
         }
         else menu.Mostrar(previa);
 #endif
-        if (outra != null)
+        if (trabalho) IniciarTrabalho(outra == Bugs, destino, nota);
+#if LINUX
+        Button[] paginas = [Avatar, Ajustes, Bugs, Notas];
+#else
+        Button[] paginas = [Avatar, Ajustes, Bugs, Notas, Agentes];
+#endif
+        foreach (var b in paginas)
         {
-            TituloPagina.Text = outra == Bugs ? "Bugs" : "Anotações";
-            IniciarTrabalho(outra == Bugs, destino, nota);
-        }
-        foreach (var b in new[] { Avatar, Ajustes, Bugs, Notas })
-        {
-            bool ativa = b == (outra ?? (editar ? Avatar : Ajustes));
-            b.Background = ativa ? new SolidColorBrush(Color.FromRgb(35, 71, 76)) : Brushes.Transparent;
-            b.Foreground = ativa ? new SolidColorBrush(Color.FromRgb(255, 136, 75)) : Brushes.White;
+            b.Background = b == ativa ? new SolidColorBrush(Color.FromRgb(35, 71, 76)) : Brushes.Transparent;
+            b.Foreground = b == ativa ? new SolidColorBrush(Color.FromRgb(255, 136, 75)) : Brushes.White;
         }
     }
 
@@ -261,7 +267,7 @@ public partial class Central : Window
     }
 #endif
 
-    void Pagina(object? sender, RoutedEventArgs e) => Abrir(sender == Avatar, sender == Bugs || sender == Notas ? (Button?)sender : null);
+    void Pagina(object? sender, RoutedEventArgs e) => Abrir(sender == Avatar, sender == Avatar || sender == Ajustes ? null : (Button?)sender);
     void Cancelar(object? sender, RoutedEventArgs e) => Close();
     void Aplicar(object? sender, RoutedEventArgs e)
     {

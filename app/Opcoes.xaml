@@ -3,54 +3,23 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FontFamily="Segoe UI" FontSize="14" Foreground="White">
     <UserControl.Resources>
-        <Style x:Key="Trilho" TargetType="RepeatButton">
-            <Setter Property="Focusable" Value="False" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="RepeatButton">
-                        <Border Background="#01000000">
-                            <Border Height="6" CornerRadius="3" Background="{TemplateBinding Background}" />
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="Interruptor" TargetType="CheckBox">
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Margin" Value="0,9,0,0"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="CheckBox">
-                        <DockPanel Background="Transparent">
-                            <Border DockPanel.Dock="Right" x:Name="Trilho" Background="#365C62" CornerRadius="11"
-                                    Width="38" Height="22" Padding="3" Margin="8,0,0,0" VerticalAlignment="Center">
-                                <Ellipse x:Name="Chave" Width="16" Height="16" HorizontalAlignment="Left" Fill="White"/>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="EstilosOpcoes.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="Trilho" TargetType="RepeatButton">
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RepeatButton">
+                            <Border Background="#01000000">
+                                <Border Height="6" CornerRadius="3" Background="{TemplateBinding Background}" />
                             </Border>
-                            <TextBlock Text="{TemplateBinding Content}" TextWrapping="Wrap" Foreground="#E6F3F3" VerticalAlignment="Center"/>
-                        </DockPanel>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Trilho" Property="Background" Value="#FF884B"/>
-                                <Setter TargetName="Chave" Property="HorizontalAlignment" Value="Right"/>
-                                <Setter TargetName="Chave" Property="Fill" Value="#103238"/>
-                            </Trigger>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Trilho" Property="Opacity" Value="0.8"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="Secao" TargetType="TextBlock">
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="FontSize" Value="16"/>
-        </Style>
-        <Style x:Key="Cartao" TargetType="Border">
-            <Setter Property="Background" Value="#173D44"/>
-            <Setter Property="CornerRadius" Value="16"/>
-            <Setter Property="Padding" Value="18,15"/>
-        </Style>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
     </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>

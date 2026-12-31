@@ -22,6 +22,18 @@ public class Aviso
     public string Escolher(string nome, int volume)
     {
         if (!Nomes.Contains(nome)) nome = Padrao;
+        Carregar(nome, volume);
+        return nome;
+    }
+
+    internal void TocarSino(int volume)
+    {
+        Carregar("sino", volume);
+        Tocar();
+    }
+
+    void Carregar(string nome, int volume)
+    {
         using var arquivo = Application.GetResourceStream(
             new Uri($"pack://application:,,,/Claudenete;component/sons/{nome.ToLowerInvariant()}.wav")).Stream;
         using var memoria = new MemoryStream();
@@ -37,7 +49,6 @@ public class Aviso
         som?.Dispose();
         som = new SoundPlayer(new MemoryStream(wav));
         som.Load();
-        return nome;
     }
 
     public void Tocar() => som?.Play();

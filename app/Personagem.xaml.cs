@@ -22,6 +22,8 @@ public partial class Personagem : Window
     readonly Config config;
     public Opcoes Menu { get; } = new();
     Central? central;
+    internal Aprovacoes Fila { get; } = new();
+    internal event Action? TocouSino;
     Personalidade jeito = Personalidade.Todas[0];
     Momento momento = Momento.Ociosa;
     bool esticando, arrastando, andou;
@@ -49,6 +51,11 @@ public partial class Personagem : Window
         this.config = config;
         palco = new(System.IO.Path.Combine(AppContext.BaseDirectory, config.Atual.Pacote));
         InitializeComponent();
+        Loaded += (_, _) => Fila.Owner = this;
+        LocationChanged += (_, _) => Fila.Posicionar();
+        SizeChanged += (_, _) => Fila.Posicionar();
+        IsVisibleChanged += (_, _) => { if (!IsVisible) Fila.Hide(); };
+        Fila.Mudou += AtualizarSino;
         Width = Math.Clamp(config.Largura, Menor, Maior);
         Height = Width * Proporcao;
         palco.Aparencia = config.Aparencia;
@@ -85,6 +92,32 @@ public partial class Personagem : Window
 
     /// <summary>A sequência e a cara que estão na tela, para conferir de fora.</summary>
     public string NaTela => palco.Agora;
+
+    void VerAprovacoes(object sender, RoutedEventArgs e)
+    {
+        FecharOpcoes();
+        Fila.Alternar();
+    }
+
+    void AtualizarSino(int total, bool chegou)
+    {
+        Sino.Visibility = total == 0 ? Visibility.Collapsed : Visibility.Visible;
+        Pendencias.Text = total > 99 ? "99+" : total.ToString();
+        Sino.ToolTip = total == 1 ? "1 aprovação pendente" : $"{total} aprovações pendentes";
+        AutomationProperties.SetName(Sino, Sino.ToolTip.ToString());
+        if (!chegou) return;
+        static void Balancar(System.Windows.Media.RotateTransform parte, double amplitude, int atraso)
+        {
+            var movimento = new DoubleAnimationUsingKeyFrames();
+            for (int i = 0; i < 9; i++)
+                movimento.KeyFrames.Add(new SplineDoubleKeyFrame(i == 8 ? 0 : amplitude * Math.Pow(-0.71, i),
+                    TimeSpan.FromMilliseconds(atraso + 110 + i * 188), new KeySpline(.42, 0, .58, 1)));
+            parte.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, movimento);
+        }
+        Balancar(Pendulo, 24, 0);
+        Balancar(Badalo, -21, 65);
+        TocouSino?.Invoke();
+    }
 
     /// <summary>A boca passa a seguir esta voz.</summary>
     public void Falar(Voz voz) => palco.Voz = voz.Colher;
@@ -252,6 +285,15 @@ public partial class Personagem : Window
             palco.Aparencia = config.Aparencia;
             VisualAplicado?.Invoke();
         }, palco.Caminho) { PersonagemAtivo = palco.Tela };
+        central.FilaAprovacoes = Fila;
+        central.PainelAgentes.Testar.Visibility = Visibility.Visible;
+        central.PainelAgentes.Testar.Click += (_, _) =>
+        {
+            Show();
+            WindowState = WindowState.Normal;
+            _ = Fila.Pedir(new("Demonstração", "Exemplo local", true, "Teste do sininho",
+                "Você pode aprovar ou recusar este exemplo. Nenhum registro será criado.", ""), CancellationToken.None, true);
+        };
         central.Loaded += (janela, _) => ((Central)janela).PosicionarAoLado(this);
         central.Closed += (_, _) => central = null;
         central.Show();

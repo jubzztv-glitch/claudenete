@@ -43,6 +43,13 @@ O app usa a pasta da conversa, mesmo quando outra pasta está selecionada na Cen
 - Criar a aba Agentes e atalhos em Bugs, Anotações, Lembretes e Daily. Exibir interruptores com descrições curtas diretamente nas abas, mesmo em “Todos os projetos”.
 - Permitir configurar se o agente pode editar apenas registros próprios ou também os manuais e de outros agentes.
 
+### Agentes e sino de aprovações na beta local do Windows
+
+- [x] A aba Agentes salva as escolhas globais no config.json. Até a integração das regras globais, a autorização real continua em **Projeto e agentes**, por pasta, agente e tipo.
+- [x] **Agentes → Testar sino** simula um pedido sem gravar dados. Clique várias vezes para testar a fila. O som exclusivo respeita o volume do personagem, o silêncio e o modo jogo.
+- [x] O sino à esquerda reúne pedidos de criação de bugs e anotações que exigem confirmação. O balão de conversas permanece independente. Fechar o painel adia a decisão. Aprovar vale para um pedido. Se o avatar estiver fechado, o comando local mantém o diálogo anterior.
+- [ ] Validar o fluxo com o Claude real. A identificação de origem continua declarada pelo cliente.
+
 ### Proposta de permissões globais para a próxima entrega
 
 - **Abrangência.** Aplicar as mesmas permissões a todos os projetos atuais e futuros. Vincular cada operação ao projeto da pasta de trabalho do agente, independentemente do filtro da Central. A Daily agrega as atividades, mas o agente só pode atuar no projeto atual.

@@ -16,6 +16,8 @@ public partial class App : Application
     Mutex? unica;
     EventWaitHandle? chamado;
     Escuta? escuta;
+    CanalAprovacoes? aprovacoes;
+    readonly Aviso sino = new();
     Voz? voz;
     Personagem personagem = null!;
     Personalidade jeito = null!;
@@ -101,6 +103,17 @@ public partial class App : Application
         relogio.Start();
 
         Mostrar();
+        personagem.TocouSino += () =>
+        {
+            Calar();
+            if (!humor.Quieta) sino.TocarSino(config.Volume);
+        };
+        aprovacoes = new(Dispatcher, (pedido, cancelamento) =>
+        {
+            if (!personagem.IsVisible || personagem.WindowState == WindowState.Minimized) Mostrar();
+            return personagem.Fila.Pedir(pedido, cancelamento);
+        });
+        _ = aprovacoes.Escutar();
         try
         {
             escuta = new Escuta(
@@ -205,6 +218,7 @@ public partial class App : Application
     {
         if (bandeja is not null) Personalidade.Recolher(); // a segunda cópia, que só chama a primeira, não mexe nisso
         escuta?.Dispose();
+        aprovacoes?.Dispose();
         voz?.Dispose();
         bandeja?.Dispose();
         base.OnExit(e);

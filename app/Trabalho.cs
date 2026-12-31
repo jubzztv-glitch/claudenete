@@ -566,16 +566,31 @@ public partial class Central
                 };
                 Explicar(modo);
 #if !LINUX
-                Botao(Linha(painel), bug ? "Testar criação de bug" : "Testar criação de anotação", () =>
+                Botao(Linha(painel), bug ? "Testar criação de bug" : "Testar criação de anotação", async () =>
                 {
                     var pedido = new Pedido(origem, p.Caminho, bug, "Teste de " + origem, "Exemplo criado pelo teste da Central. Pode ser excluído após o teste.", Guid.NewGuid().ToString());
+                    using var vida = new CancellationTokenSource();
+                    void CancelarTeste(object? remetente, EventArgs e) => vida.Cancel();
+                    Closed += CancelarTeste;
                     try
                     {
-                        long id = banco.Solicitar(pedido, PedidoLocal.Confirmar);
+                        var fila = FilaAprovacoes;
+                        bool aprovado = false;
+                        if (fila != null && banco.Acesso(p.Id, bug, origem) == Permissao.Perguntar)
+                        {
+                            aprovado = await fila.Pedir(pedido, vida.Token);
+                            if (vida.IsCancellationRequested) return;
+                            if (!aprovado) throw new OperationCanceledException();
+                        }
+                        long id = banco.Solicitar(pedido, (projetoAtual, dados) => fila == null
+                            ? PedidoLocal.Confirmar(projetoAtual, dados)
+                            : aprovado && projetoAtual.Id == p.Id);
                         Avisar($"Teste salvo como #{id}.");
                     }
                     catch (OperationCanceledException) { Avisar("Você recusou. Nada foi salvo."); }
                     catch (UnauthorizedAccessException) { Avisar("Gravação bloqueada. Nada foi salvo."); }
+                    catch (Exception erro) { Avisar("Não foi possível concluir. " + erro.Message); }
+                    finally { Closed -= CancelarTeste; }
                 });
 #endif
                 void Salvar()

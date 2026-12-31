@@ -170,6 +170,35 @@ static class Testes
         Foto("preferencias-minimo", (int)central.MinWidth, (int)central.MinHeight);
         Exigir(central.Rolagem.ScrollableHeight > 0 && central.Rolagem.ScrollableWidth == 0
             && central.Preferencias.ActualWidth <= central.Rolagem.ViewportWidth - 16);
+        Clicar(central.Agentes);
+        var painelAgentes = central.PainelAgentes;
+        Foto("agentes-minimo", (int)central.MinWidth, (int)central.MinHeight);
+        Exigir(central.Rolagem.ScrollableWidth == 0 && !painelAgentes.Codex.IsEnabled);
+        var antigas = Config.Converter("{\"Volume\":23}").Agentes;
+        Exigir(!antigas.Ativa && !antigas.Claude && !antigas.Codex && !antigas.Copilot && !antigas.EditarDeOutros);
+        foreach (var recurso in new[] { antigas.Bugs, antigas.Anotacoes, antigas.Lembretes, antigas.Daily })
+            Exigir(!recurso.Criar && !recurso.Editar && recurso.Confirmar);
+        void AlternarChave(CheckBox chave)
+        {
+            chave.SetCurrentValue(CheckBox.IsCheckedProperty, chave.IsChecked != true);
+            chave.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
+        }
+        Config Reabrir() => Config.Converter(File.ReadAllText(Path.Combine(raiz, "config.json")));
+        AlternarChave(painelAgentes.Geral);
+        Exigir(painelAgentes.Codex.IsEnabled);
+        AlternarChave(painelAgentes.Codex);
+        AlternarChave(painelAgentes.CriarBugs);
+        AlternarChave(painelAgentes.ConfirmarDaily);
+        AlternarChave(painelAgentes.Geral);
+        var pausada = Reabrir().Agentes;
+        Exigir(!pausada.Ativa && pausada.Codex && pausada.Bugs.Criar && !pausada.Daily.Confirmar);
+        AlternarChave(painelAgentes.Geral);
+        Clicar(central.Ajustes);
+        Clicar(central.Agentes);
+        Foto("agentes-amplo", 1600, 920);
+        Exigir(Reabrir().Agentes.Ativa && painelAgentes.Codex.IsChecked == true
+            && central.Rolagem.ScrollableWidth == 0 && central.Rolagem.ScrollableHeight == 0);
+        Foto("agentes-compacto");
         Clicar((Button)central.FindName("Bugs"));
         var inicial = b.Projetos().Single(p => p.Id == b.Opcao("ultimo/True"));
         var agente = b.Acesso(inicial.Id, false, "Codex");
@@ -305,6 +334,57 @@ static class Testes
                 Exigir(direita ? janela.Left >= onde.Right : janela.Right <= onde.Left);
             Console.WriteLine($"OK: avatar {onde.X}, projetos {inicio.X}, Central {janela.X}.");
         }
+        void Aguardar(Func<bool> pronto)
+        {
+            var limite = DateTime.UtcNow.AddSeconds(8);
+            while (!pronto() && DateTime.UtcNow < limite) { EsperarLayout(); Thread.Sleep(10); }
+            Exigir(pronto());
+        }
+        var fila = avatar.Fila;
+        var canal = "Claudenete.Teste." + Guid.NewGuid();
+        using var servidor = new CanalAprovacoes(avatar.Dispatcher, (p, ct) => fila.Pedir(p, ct), canal);
+        var escuta = servidor.Escutar();
+        int toques = 0;
+        avatar.TocouSino += () => toques++;
+        avatar.Ocupar(2, false);
+        var exemplo = new Pedido("Codex", raiz, true, "Teste de aprovação", "Detalhes do registro", "1");
+        var primeiro = Task.Run(() => CanalAprovacoes.Consultar(exemplo, canal));
+        Aguardar(() => toques == 1);
+        var segundo = Task.Run(() => CanalAprovacoes.Consultar(exemplo with { Bug = false, Titulo = "Outro pedido", Chave = "2" }, canal));
+        Aguardar(() => toques == 2);
+        Exigir(avatar.Pendencias.Text == "2" && avatar.Pensamento.IsVisible && !fila.IsVisible);
+        Clicar(avatar.Sino);
+        EsperarLayout();
+        Exigir(fila.IsVisible && fila.Titulo.Text == exemplo.Titulo);
+        Clicar(fila.Proximo);
+        Exigir(fila.Titulo.Text == "Outro pedido");
+        Clicar(avatar.Sino);
+        Exigir(!fila.IsVisible && !primeiro.IsCompleted && !segundo.IsCompleted);
+        Clicar(avatar.Sino);
+        Aguardar(() => fila.Sim.IsEnabled);
+        foreach (var (nome, janela) in new (string, Window)[] { ("sino", avatar), ("aprovacoes", fila) })
+        {
+            var bmp = new RenderTargetBitmap((int)janela.ActualWidth, (int)janela.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+            bmp.Render((FrameworkElement)janela.Content);
+            var png = new PngBitmapEncoder();
+            png.Frames.Add(BitmapFrame.Create(bmp));
+            using var arquivo = File.Create(Path.Combine(AppContext.BaseDirectory, nome + ".png"));
+            png.Save(arquivo);
+        }
+        Clicar(fila.Sim);
+        Aguardar(() => segundo.IsCompleted);
+        Exigir(segundo.Result == true && !primeiro.IsCompleted && avatar.Pendencias.Text == "1" && !fila.Sim.IsEnabled);
+        Clicar(fila.Nao);
+        Aguardar(() => primeiro.IsCompleted);
+        Exigir(primeiro.Result == false && !avatar.Sino.IsVisible && !fila.IsVisible && avatar.Pensamento.IsVisible);
+        using var cancelado = new CancellationTokenSource();
+        var teste = fila.Pedir(exemplo, cancelado.Token, true);
+        cancelado.Cancel();
+        Aguardar(() => teste.IsCompleted);
+        Exigir(!teste.Result && !avatar.Sino.IsVisible);
+        servidor.Dispose();
+        Aguardar(() => escuta.IsCompletedSuccessfully);
+        Console.WriteLine("OK: sino, balão, fila, aprovação e recusa por canal local, cancelamento.");
         avatar.Close();
         central.Close();
         Console.WriteLine("OK: navegação, criação manual e salvamento de nota ao trocar de aba.");

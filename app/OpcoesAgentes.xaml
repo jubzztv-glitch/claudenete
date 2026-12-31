@@ -1,0 +1,114 @@
+<UserControl x:Class="Claudenete.OpcoesAgentes"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="#F2FAFA" FontSize="14" CheckBox.Click="Salvar">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="EstilosOpcoes.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="Detalhe" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="#BCD8D9"/>
+                <Setter Property="FontSize" Value="13"/>
+                <Setter Property="TextWrapping" Value="Wrap"/>
+                <Setter Property="Margin" Value="0,5,0,0"/>
+            </Style>
+            <Style x:Key="Chave" TargetType="CheckBox" BasedOn="{StaticResource Interruptor}">
+                <Setter Property="Margin" Value="0"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Style.Triggers>
+                    <Trigger Property="IsEnabled" Value="False">
+                        <Setter Property="Opacity" Value="0.58"/>
+                        <Setter Property="Cursor" Value="Arrow"/>
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <StackPanel>
+        <Border Style="{StaticResource Cartao}">
+            <StackPanel>
+                <CheckBox x:Name="Geral" Style="{StaticResource Chave}" Content="Permitir que agentes criem e editem registros"
+                          FontSize="16" IsChecked="{Binding Ativa}"/>
+                <TextBlock Style="{StaticResource Detalhe}"
+                           Text="Só em Bugs, Anotações, Lembretes e Daily. Desligar esta opção mantém os sons, as animações e os avisos."/>
+                <DockPanel Margin="0,5,0,0">
+                    <Button x:Name="Testar" DockPanel.Dock="Right" Content="Testar sino" Visibility="Collapsed"
+                            ToolTip="Simular uma aprovação sem criar registros" Margin="10,0,0,0"/>
+                    <TextBlock Style="{StaticResource Detalhe}" Foreground="#FFD0AF" VerticalAlignment="Center" Margin="0"
+                               Text="Nesta versão, as escolhas ficam salvas, mas ainda não alteram o acesso dos agentes."/>
+                </DockPanel>
+                <TextBlock x:Name="Erro" Style="{StaticResource Detalhe}" Foreground="#FFB5A2" Visibility="Collapsed"
+                           Text="Não foi possível salvar as alterações no disco."/>
+            </StackPanel>
+        </Border>
+        <StackPanel IsEnabled="{Binding IsChecked, ElementName=Geral}">
+            <TextBlock Text="Quais agentes podem usar as permissões abaixo?" FontWeight="SemiBold" Margin="2,14,0,8"/>
+            <UniformGrid Columns="3" Margin="0,0,0,12">
+                <Border Style="{StaticResource Cartao}" Margin="0,0,8,0">
+                    <CheckBox Style="{StaticResource Chave}" Content="Claude" IsChecked="{Binding Claude}"/>
+                </Border>
+                <Border Style="{StaticResource Cartao}" Margin="4,0">
+                    <CheckBox x:Name="Codex" Style="{StaticResource Chave}" Content="Codex" IsChecked="{Binding Codex}"/>
+                </Border>
+                <Border Style="{StaticResource Cartao}" Margin="8,0,0,0">
+                    <CheckBox Style="{StaticResource Chave}" Content="Copilot" IsChecked="{Binding Copilot}"/>
+                </Border>
+            </UniformGrid>
+            <Border Style="{StaticResource Cartao}">
+                <StackPanel>
+                    <StackPanel.Resources>
+                        <Style TargetType="CheckBox" BasedOn="{StaticResource Chave}">
+                            <Setter Property="HorizontalAlignment" Value="Center"/>
+                            <Setter Property="Margin" Value="-8,0,0,0"/>
+                        </Style>
+                    </StackPanel.Resources>
+                    <UniformGrid Columns="4" Margin="0,0,0,6">
+                        <TextBlock Style="{StaticResource Secao}" Text="Permissões"/>
+                        <TextBlock HorizontalAlignment="Center" Text="Criar"/>
+                        <TextBlock HorizontalAlignment="Center" Text="Editar"/>
+                        <TextBlock TextAlignment="Center" TextWrapping="Wrap" Text="Pedir confirmação"/>
+                    </UniformGrid>
+                    <Border Height="1" Background="#365C62"/>
+                    <UniformGrid Columns="4" Height="38" DataContext="{Binding Bugs}">
+                        <TextBlock Text="Bugs" VerticalAlignment="Center"/>
+                        <CheckBox x:Name="CriarBugs" IsChecked="{Binding Criar}" AutomationProperties.Name="Bugs, Criar"/>
+                        <CheckBox IsChecked="{Binding Editar}" AutomationProperties.Name="Bugs, Editar"/>
+                        <CheckBox IsChecked="{Binding Confirmar}" AutomationProperties.Name="Bugs, pedir confirmação"/>
+                    </UniformGrid>
+                    <UniformGrid Columns="4" Height="38" DataContext="{Binding Anotacoes}">
+                        <TextBlock Text="Anotações" VerticalAlignment="Center"/>
+                        <CheckBox IsChecked="{Binding Criar}" AutomationProperties.Name="Anotações, Criar"/>
+                        <CheckBox IsChecked="{Binding Editar}" AutomationProperties.Name="Anotações, Editar"/>
+                        <CheckBox IsChecked="{Binding Confirmar}" AutomationProperties.Name="Anotações, pedir confirmação"/>
+                    </UniformGrid>
+                    <UniformGrid Columns="4" Height="38" DataContext="{Binding Lembretes}">
+                        <TextBlock Text="Lembretes" VerticalAlignment="Center"/>
+                        <CheckBox IsChecked="{Binding Criar}" AutomationProperties.Name="Lembretes, Criar"/>
+                        <CheckBox IsChecked="{Binding Editar}" AutomationProperties.Name="Lembretes, Editar"/>
+                        <CheckBox IsChecked="{Binding Confirmar}" AutomationProperties.Name="Lembretes, pedir confirmação"/>
+                    </UniformGrid>
+                    <UniformGrid Columns="4" Height="38" DataContext="{Binding Daily}">
+                        <TextBlock Text="Daily" VerticalAlignment="Center"/>
+                        <CheckBox IsChecked="{Binding Criar}" AutomationProperties.Name="Daily, registro automático"/>
+                        <CheckBox IsChecked="{Binding Editar}" AutomationProperties.Name="Daily, Editar"/>
+                        <CheckBox x:Name="ConfirmarDaily" IsChecked="{Binding Confirmar}" AutomationProperties.Name="Daily, pedir confirmação"/>
+                    </UniformGrid>
+                    <Border Height="1" Background="#365C62" Margin="0,5"/>
+                    <TextBlock Style="{StaticResource Detalhe}" Text="Ative “Pedir confirmação” para aprovar cada criação ou edição antes de salvar. Se desativar, o agente salva as alterações permitidas sem perguntar."/>
+                    <TextBlock Style="{StaticResource Detalhe}" Text="Na Daily, “Criar” permite registrar atividades automaticamente."/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Cartao}" Margin="0,12,0,0">
+                <StackPanel>
+                    <CheckBox Style="{StaticResource Chave}" Content="Permitir editar registros manuais e de outros agentes"
+                              IsChecked="{Binding EditarDeOutros}"/>
+                    <TextBlock Style="{StaticResource Detalhe}" Text="Com esta opção desligada, cada agente só pode editar o que criou. Apenas você pode excluir registros."/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+        <TextBlock Style="{StaticResource Detalhe}" Margin="2,12,0,0"
+                   Text="As regras são globais. Cada agente atua apenas no projeto atual. A integração pode consumir tokens."/>
+    </StackPanel>
+</UserControl>

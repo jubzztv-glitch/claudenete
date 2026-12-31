@@ -14,7 +14,8 @@ internal static class PedidoLocal
         {
             if (args.Length != 6 || args[2] is not ("bug" or "nota")) return 2;
             using var banco = new Caderno(raizTeste ?? Config.Pasta);
-            banco.Solicitar(new(args[1], Environment.CurrentDirectory, args[2] == "bug", args[4], args[5], args[3]), Confirmar);
+            banco.Solicitar(new(args[1], Environment.CurrentDirectory, args[2] == "bug", args[4], args[5], args[3]),
+                (projeto, pedido) => CanalAprovacoes.Consultar(pedido) ?? Confirmar(projeto, pedido));
             return 0;
         }
         catch (UnauthorizedAccessException) { return 3; }

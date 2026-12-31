@@ -18,6 +18,7 @@ public class Config
     public double? LarguraCentral { get; set; }
     public double? AlturaCentral { get; set; }
     public int Versao { get; set; } = 2;
+    public PreferenciasAgentes Agentes { get; set; } = new();
     public string AvatarAtivo { get; set; } = Catalogo.Original;
     public Dictionary<string, Perfil> Perfis { get; set; } = [];
     [JsonIgnore] public Avatar Atual => Catalogo.Obter(AvatarAtivo);
@@ -38,6 +39,11 @@ public class Config
         var config = JsonSerializer.Deserialize<Config>(json) ?? new();
         config.Perfis ??= [];
         config.Pastas ??= [];
+        config.Agentes ??= new();
+        config.Agentes.Bugs ??= new();
+        config.Agentes.Anotacoes ??= new();
+        config.Agentes.Lembretes ??= new();
+        config.Agentes.Daily ??= new();
         if (config.Perfis.Count == 0)
             config.Perfis[Catalogo.Original] = JsonSerializer.Deserialize<Perfil>(json) ?? new();
         config.Versao = 2;
@@ -56,16 +62,40 @@ public class Config
         return new();
     }
 
-    public void Salvar()
+    public void Salvar() => SalvarEm(Pasta);
+
+    internal bool SalvarEm(string pasta)
     {
-        var temporario = Arquivo + ".tmp";
+        var arquivo = Path.Combine(pasta, "config.json");
+        var temporario = arquivo + ".tmp";
         try
         {
-            Directory.CreateDirectory(Pasta);
+            Directory.CreateDirectory(pasta);
             File.WriteAllText(temporario, JsonSerializer.Serialize(this));
-            if (File.Exists(Arquivo)) File.Replace(temporario, Arquivo, Arquivo + ".bak");
-            else File.Move(temporario, Arquivo);
+            if (File.Exists(arquivo)) File.Replace(temporario, arquivo, arquivo + ".bak");
+            else File.Move(temporario, arquivo);
+            return true;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
     }
+}
+
+public sealed class PreferenciasAgentes
+{
+    public bool Ativa { get; set; }
+    public bool Claude { get; set; }
+    public bool Codex { get; set; }
+    public bool Copilot { get; set; }
+    public bool EditarDeOutros { get; set; }
+    public PermissaoAgentes Bugs { get; set; } = new();
+    public PermissaoAgentes Anotacoes { get; set; } = new();
+    public PermissaoAgentes Lembretes { get; set; } = new();
+    public PermissaoAgentes Daily { get; set; } = new();
+}
+
+public sealed class PermissaoAgentes
+{
+    public bool Criar { get; set; }
+    public bool Editar { get; set; }
+    public bool Confirmar { get; set; } = true;
 }

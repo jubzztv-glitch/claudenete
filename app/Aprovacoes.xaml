@@ -1,0 +1,43 @@
+<Window x:Class="Claudenete.Aprovacoes"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Claudenete · Aprovações" Width="430" Height="374" ResizeMode="NoResize"
+        WindowStyle="None" AllowsTransparency="True" ShowInTaskbar="False" Topmost="True"
+        Background="Transparent" Foreground="#F2FAFA" FontFamily="Segoe UI" FontSize="14">
+    <Window.Resources>
+        <Style TargetType="Button" BasedOn="{StaticResource Linha}">
+            <Setter Property="Focusable" Value="True"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="MinWidth" Value="38"/>
+        </Style>
+    </Window.Resources>
+    <Border Background="#103238" BorderBrush="#46777D" BorderThickness="1" CornerRadius="18" Padding="16">
+        <DockPanel>
+            <DockPanel DockPanel.Dock="Top">
+                <Button DockPanel.Dock="Right" Content="✕" Click="Recolher" ToolTip="Ver depois" AutomationProperties.Name="Ver depois"/>
+                <TextBlock Text="Aprovações" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            </DockPanel>
+            <Grid DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="Anterior" Content="‹" Click="Voltar" AutomationProperties.Name="Pedido anterior"/>
+                    <TextBlock x:Name="Indice" VerticalAlignment="Center" Margin="3,0"/>
+                    <Button x:Name="Proximo" Content="›" Click="Avancar" AutomationProperties.Name="Próximo pedido"/>
+                </StackPanel>
+                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                    <Button x:Name="Nao" Content="Recusar" Click="Recusar"/>
+                    <Button x:Name="Sim" Content="Aprovar" Click="Aprovar" Foreground="#FFB082" FontWeight="SemiBold"/>
+                </StackPanel>
+            </Grid>
+            <TextBlock DockPanel.Dock="Top" x:Name="Acao" Margin="2,10,0,4" FontSize="16" FontWeight="SemiBold" Foreground="#FFB082"/>
+            <Border CornerRadius="12" Background="#0B2A30" Padding="12" Margin="0,5,0,0">
+                <ScrollViewer x:Name="Rolagem" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,0,8,0">
+                        <TextBlock x:Name="Pasta" TextWrapping="Wrap" Foreground="#BCD8D9" FontSize="13"/>
+                        <TextBlock x:Name="Titulo" TextWrapping="Wrap" FontSize="16" FontWeight="SemiBold" Margin="0,10,0,6"/>
+                        <TextBlock x:Name="Texto" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </DockPanel>
+    </Border>
+</Window>
