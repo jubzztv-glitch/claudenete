@@ -49,7 +49,7 @@ public partial class Central
             long versao = -1;
             sincronizar.Tick += (_, _) =>
             {
-                if (banco == null || atualizarLista == null) return;
+                if (banco == null || atualizarLista == null || concluir != null) return;
                 Tentar(() =>
                 {
                     long nova = banco.VersaoDados;
@@ -202,14 +202,78 @@ public partial class Central
         banco.Opcao("ultimo/" + bugs, id);
         Lista();
     }
-    double AtualLargura()
+    Button Icone(Panel pai, bool excluir, Action acao)
     {
+        var nome = excluir ? "Excluir definitivamente" : "Editar aqui";
+        var b = Botao(pai, "", acao);
+        b.Background = Brushes.Transparent;
+        b.Padding = new Thickness(10);
+        b.Margin = new Thickness(0);
+        b.VerticalAlignment = VerticalAlignment.Center;
+        string desenho = excluir
+            ? "M2,5 H18 M7,5 V2 H13 V5 M4,5 L5,18 H15 L16,5 M8,8 V15 M12,8 V15"
+            : "M2,18 L3,13 L14,2 L18,6 L7,17 Z M11,5 L15,9";
 #if LINUX
-        return Bounds.Width;
+        Avalonia.Automation.AutomationProperties.SetName(b, nome);
+        ToolTip.SetTip(b, nome);
+        b.Content = new Avalonia.Controls.Shapes.Path
 #else
-        return ActualWidth > 0 ? ActualWidth : Width;
+        System.Windows.Automation.AutomationProperties.SetName(b, nome);
+        b.ToolTip = nome;
+        b.Content = new System.Windows.Shapes.Path
 #endif
+        {
+            Data = Geometry.Parse(desenho), Width = 20, Height = 20,
+            Stroke = excluir ? new SolidColorBrush(Color.FromRgb(255,148,137)) : Claro, StrokeThickness = 1.6
+        };
+        return b;
     }
+
+    Window Confirmacao(Registro r)
+    {
+        var tipo = r.Bug ? "bug" : "anotação";
+        var painel = new StackPanel { Margin = new Thickness(22) };
+        var janela = new Window {
+            Title = "Excluir " + tipo, Width = 460, SizeToContent = SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = Fundo, Content = painel
+        };
+        painel.Children.Add(Rotulo($"Excluir {tipo} definitivamente?", 20, true));
+        painel.Children.Add(Rotulo($"#{r.Id}   {r.Titulo}", 16));
+        painel.Children.Add(Rotulo("O registro e seu histórico serão apagados sem passar pela lixeira. Backups anteriores podem conter cópias."));
+        var linha = Linha(painel);
+        linha.HorizontalAlignment = HorizontalAlignment.Right;
+        var cancelar = Botao(linha, "Cancelar", () => janela.Close());
+        cancelar.IsCancel = true;
+        var sim = Botao(linha, "Excluir", () => {
+#if LINUX
+            janela.Close(true);
+#else
+            janela.DialogResult = true;
+#endif
+        });
+        sim.Background = new SolidColorBrush(Color.FromRgb(164,45,56));
+        return janela;
+    }
+
+#if LINUX
+    async
+#endif
+    void Excluir(Registro item, Action voltar)
+    {
+        var janela = Confirmacao(item);
+        bool rearmar = atraso.IsEnabled;
+        atraso.Stop();
+#if LINUX
+        bool aceitou = await janela.ShowDialog<bool>(this);
+#else
+        janela.Owner = this;
+        bool aceitou = janela.ShowDialog() == true;
+#endif
+        if (aceitou) Tentar(() => { banco.Excluir(item); voltar(); });
+        else if (rearmar) atraso.Start();
+    }
+
     void Lista()
     {
         Limpar();
@@ -237,18 +301,32 @@ public partial class Central
             pagina.Children.Add(Rotulo("Agentes   ·   " + (ativos.Any() ? string.Join("   ·   ", ativos) : "Gravação bloqueada"), 13, true));
         }
         var busca = Campo(pagina, "Pesquisar por título, conteúdo, número ou tag");
+        var itens = banco.Itens();
         var filtros = Linha(pagina);
-        var estado = Caixa(filtros, bugs ? ["Todos os status", .. estados, "Lixeira"] : ["Todas as notas", "Fixadas", "Lixeira"], 0, 154);
+        string[] antigos = itens.Any(i => i.Bug == bugs && i.Excluido) ? ["Lixeira antiga"] : [];
+        var estado = Caixa(filtros, bugs ? ["Todos os status", .. estados, .. antigos] : ["Todas as notas", "Fixadas", .. antigos], 0, 154);
         var prioridade = bugs ? Caixa(filtros, ["Prioridades", .. niveis], 0, 132) : null;
         var origem = Caixa(filtros, ["Origens", "Manual", .. Caderno.Agentes], 0, 122);
-        var ordem = Caixa(filtros, bugs ? ["Atualização", "Criação", "Prioridade"] : ["Atualização", "Criação"], 0, 136);
+        var barra = new DockPanel { Margin = new Thickness(0,6,0,4) };
+        pagina.Children.Add(barra);
+        var ordenar = new StackPanel { Orientation = Orientation.Horizontal };
+        DockPanel.SetDock(ordenar, Dock.Right);
+        barra.Children.Add(ordenar);
+        var legenda = Rotulo("Ordenar por   ",13);
+        legenda.VerticalAlignment = VerticalAlignment.Center;
+        ordenar.Children.Add(legenda);
+        var ordem = Caixa(ordenar, bugs ? ["Modificados recentemente", "Criados recentemente", "Maior prioridade"] :
+            ["Modificados recentemente", "Criados recentemente"], 0, 238);
+        var quantidade = Rotulo("",13,true);
+        quantidade.VerticalAlignment = VerticalAlignment.Center;
+        barra.Children.Add(quantidade);
         var lista = new StackPanel();
         pagina.Children.Add(lista);
-        List<Registro> itens = [];
+
         void Mostrar()
         {
             lista.Children.Clear();
-            var lixo = (string?)estado.SelectedItem == "Lixeira";
+            var lixo = (string?)estado.SelectedItem == "Lixeira antiga";
             var q = (busca.Text ?? "").Trim().TrimStart('#');
             var encontrados = itens.Where(r => (projeto < 0 || r.Projeto == projeto) && r.Bug == bugs && r.Excluido == lixo
                 && (lixo || estado.SelectedIndex == 0 || (bugs ? r.Estado == (string?)estado.SelectedItem : r.Fixada))
@@ -257,16 +335,60 @@ public partial class Central
                 && (q == "" || r.Id.ToString() == q || r.Markdown.Contains(q, StringComparison.OrdinalIgnoreCase)))
                 .OrderByDescending(r => r.Fixada).ThenBy(r => ordem.SelectedIndex == 2 ? Array.IndexOf(niveis, r.Prioridade) : 0)
                 .ThenByDescending(r => ordem.SelectedIndex == 1 ? r.Criado : r.Alterado).ToList();
-            lista.Children.Add(Rotulo(encontrados.Count == 0 ? (lixo ? "Lixeira vazia" : "Nenhum resultado. Crie um registro ou ajuste os filtros.") :
-                $"{encontrados.Count} {(bugs ? "bug(s)" : "anotação(ões)")}", 13, true));
+            string unidade = bugs ? (encontrados.Count == 1 ? "bug" : "bugs") : (encontrados.Count == 1 ? "anotação" : "anotações");
+            quantidade.Text = $"{encontrados.Count} {unidade}";
+            if (encontrados.Count == 0) lista.Children.Add(Rotulo(lixo ? "Lixeira vazia" : "Nenhum resultado. Crie um registro ou ajuste os filtros."));
             foreach (var r in encontrados)
             {
+                var bloco = new StackPanel();
+                lista.Children.Add(bloco);
+                var faixa = new DockPanel();
+                bloco.Children.Add(new Border { Child = faixa, Background = Fundo, CornerRadius = new CornerRadius(10), Margin = new Thickness(0,3,6,4) });
+                var botoes = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0,0,8,0) };
+                DockPanel.SetDock(botoes,Dock.Right);
+                faixa.Children.Add(botoes);
+                void Rapida()
+                {
+                    foreach (var controle in pagina.Children.OfType<Panel>()) controle.IsEnabled = controle == lista;
+                    busca.IsEnabled = escolha.IsEnabled = false;
+                    foreach (var outro in lista.Children.OfType<StackPanel>()) outro.IsEnabled = outro == bloco;
+                    faixa.IsEnabled = false;
+                    var campos = new StackPanel { Margin = new Thickness(12,4,12,12) };
+                    bloco.Children.Add(campos);
+                    var titulo = Campo(campos,"Título",r.Titulo);
+                    titulo.MaxLength = 200;
+                    var descricao = Campo(campos,bugs ? "Descrição" : "Conteúdo",r.Texto,100);
+                    var tags = Campo(campos,"Tags separadas por vírgulas",r.Tags);
+                    bool Mudou() => titulo.Text != r.Titulo || descricao.Text != r.Texto || tags.Text != r.Tags;
+                    concluir = () => {
+                        if (!Mudou()) return true;
+                        Avisar("Salve ou cancele a edição rápida antes de sair.");
+                        return false;
+                    };
+                    void Terminar()
+                    {
+                        concluir = null;
+                        foreach (var controle in pagina.Children.OfType<Panel>()) controle.IsEnabled = true;
+                        busca.IsEnabled = escolha.IsEnabled = true;
+                        atualizarLista!();
+                    }
+                    var comandos = Linha(campos);
+                    Botao(comandos,"Salvar",() => {
+                        if (Mudou()) banco.Salvar(r with { Titulo = titulo.Text ?? "", Texto = descricao.Text ?? "", Tags = tags.Text ?? "" }, "Edição rápida");
+                        Terminar();
+                    },true);
+                    Botao(comandos,"Cancelar",Terminar);
+                    descricao.Focus();
+                }
+                if (!lixo) Icone(botoes,false,Rapida);
+                Icone(botoes,true,()=>Excluir(r,atualizarLista!));
                 var card = new StackPanel();
                 card.Children.Add(Rotulo($"{(r.Fixada ? "★  " : "")}#{r.Id}   {r.Titulo}", 16));
                 var nome = pastas.Find(p => p.Id == r.Projeto)?.Nome;
                 card.Children.Add(Rotulo((bugs ? $"{r.Estado}   ·   {r.Prioridade}   ·   " : "") + $"{nome}   ·   {r.Origem}   ·   {r.Alterado.ToLocalTime():dd/MM HH:mm}   {r.Tags}", 12, true));
-                card.MaxWidth = Math.Max(320, Math.Min(730, AtualLargura() - 316));
-                var abrir = Botao(lista, "", () => Editar(r));
+
+                var abrir = Botao(faixa, "", () => Editar(r));
+                abrir.Margin = new Thickness(0);
                 abrir.HorizontalAlignment = HorizontalAlignment.Stretch;
                 abrir.HorizontalContentAlignment = HorizontalAlignment.Left;
                 abrir.Content = card;
@@ -274,7 +396,8 @@ public partial class Central
             }
         }
         atualizarLista = () => { itens = banco.Itens(); Mostrar(); };
-        atualizarLista();
+        Mostrar();
+        ordem.SelectionChanged += (_, _) => Mostrar();
         busca.TextChanged += (_, _) => Mostrar();
         foreach (var c in filtros.Children.OfType<ComboBox>()) c.SelectionChanged += (_, _) => Mostrar();
     }
@@ -345,7 +468,7 @@ public partial class Central
 #if !LINUX
                 Botao(Linha(painel), bug ? "Testar criação de bug" : "Testar criação de anotação", () =>
                 {
-                    var pedido = new Pedido(origem, p.Caminho, bug, "Teste de " + origem, "Exemplo criado pelo teste da Central. Pode ser movido para a lixeira.", Guid.NewGuid().ToString());
+                    var pedido = new Pedido(origem, p.Caminho, bug, "Teste de " + origem, "Exemplo criado pelo teste da Central. Pode ser excluído após o teste.", Guid.NewGuid().ToString());
                     try
                     {
                         long id = banco.Solicitar(pedido, PedidoLocal.Confirmar);
@@ -479,7 +602,7 @@ public partial class Central
         Botao(acoes, "Histórico e vínculos", () => { Salvar(); Historico(r); });
         Botao(acoes, "Exportar .md", () => Exportar($"registro-{r.Id}.md", Ler().Markdown));
         Botao(acoes, "Exportar .txt", () => Exportar($"registro-{r.Id}.txt", Ler().Titulo + "\n\n" + Ler().Texto));
-        if (r.Id != 0) Botao(acoes, "Mover para lixeira", () => { Salvar(); banco.Salvar(r with { Excluido = true }, "Enviado à lixeira"); Lista(); });
+        if (r.Id != 0) Botao(acoes, "Excluir", () => Excluir(r, Lista));
         foreach (var c in r.Comentarios.Reverse()) pagina.Children.Add(Rotulo(c));
         if (r.Id != 0) pagina.Children.Add(Rotulo($"#{r.Id}   ·   {r.Origem}   ·   Criado em {r.Criado.ToLocalTime():g}   ·   Revisão {r.Revisao}", 13, true));
     }

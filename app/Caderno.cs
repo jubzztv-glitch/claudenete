@@ -139,6 +139,23 @@ internal sealed class Caderno : IDisposable
     {
         if (a != b) Executar("insert or ignore into vinculos values($0,$1)", Math.Min(a, b), Math.Max(a, b));
     }
+    public void Excluir(Registro item)
+    {
+        using var tx = db.BeginTransaction();
+        transacao = tx;
+        try
+        {
+            if (Executar("delete from itens where id=$0 and revisao=$1", item.Id, item.Revisao) != 1)
+                throw new InvalidOperationException("O registro mudou. Atualize a lista antes de excluir.");
+            Executar("delete from historico where id=$0", item.Id);
+            Executar("delete from vinculos where a=$0 or b=$0", item.Id);
+            // Preserve somente o identificador da solicitação para impedir recriação por repetição.
+            Executar("update pedidos set dados='', item=0 where item=$0", item.Id);
+            tx.Commit();
+        }
+        finally { transacao = null; }
+    }
+
     public Registro Salvar(Registro item, string acao = "Edição manual", long vinculo = 0)
     {
         using var tx = db.BeginTransaction();
@@ -187,6 +204,7 @@ internal sealed class Caderno : IDisposable
         {
             var anterior = Ler("select dados,item from pedidos where agente=$0 and projeto=$1 and chave=$2",
                 r => (Dados: r.GetString(0), Id: r.GetInt64(1)), p.Agente, id, p.Chave).SingleOrDefault();
+            if (anterior.Dados == "") throw new InvalidOperationException("Pedido excluído.");
             if (anterior.Id != 0 && anterior.Dados != dados) throw new InvalidOperationException("Chave já usada com outro conteúdo.");
             return anterior.Id;
         }

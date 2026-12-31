@@ -74,7 +74,16 @@ static class Testes
                 b.Acesso(id, false, "Codex", Permissao.Permitir);
                 Exigir(PedidoLocal.Executar(args, raiz) == 0);
                 Exigir(PedidoLocal.Executar(args, raiz) == 0);
-                Exigir(b.Itens().Count(i => i.Origem == "Codex") == 1);
+                var temporaria = b.Itens().Single(i => i.Origem == "Codex");
+                b.Vincular(temporaria.Id, bug);
+                var editada = b.Salvar(temporaria with { Tags = "teste" });
+                Falha<InvalidOperationException>(() => b.Excluir(temporaria));
+                Exigir(b.Historico(editada.Id).Count == 2);
+                b.Excluir(editada);
+                Exigir(b.Historico(editada.Id).Count == 0 && b.Relacionados(editada.Id).Length == 0);
+                Exigir(b.Itens().Any(i => i.Id == bug) && b.Itens().All(i => i.Id != editada.Id));
+                Exigir(PedidoLocal.Executar(args, raiz) != 0);
+                Console.WriteLine("OK: exclusão definitiva, proteção de revisão e vínculos.");
             }
             finally { Environment.CurrentDirectory = cwd; }
             b.Opcao("ultimo/True", id);
@@ -159,6 +168,38 @@ static class Testes
         Pagina().Children.OfType<TextBox>().First().Text = "Nota manual";
         Clicar((Button)central.FindName("Bugs"));
         Exigir(b.Itens().Any(i => i.Titulo == "Nota manual"));
+        void Rapida(bool bug)
+        {
+            var busca = Pagina().Children.OfType<TextBox>().Single();
+            busca.Text = "manual";
+            var lista = Pagina().Children.OfType<StackPanel>().Single();
+            var bloco = lista.Children.OfType<StackPanel>().Single();
+            var faixa = (DockPanel)((Border)bloco.Children[0]).Child;
+            var icones = (StackPanel)faixa.Children[0];
+            Exigir(icones.Children.Count == 2);
+            Clicar((Button)icones.Children[0]);
+            var editor = (StackPanel)bloco.Children[1];
+            var campos = editor.Children.OfType<TextBox>().ToArray();
+            campos[1].Text = "Texto alterado";
+            campos[2].Text = "tags";
+            var acoes = editor.Children.OfType<WrapPanel>().Single();
+            Clicar((Button)acoes.Children[1]);
+            Exigir(!b.Itens().Any(i => i.Bug == bug && i.Tags == "tags"));
+            bloco = lista.Children.OfType<StackPanel>().Single();
+            faixa = (DockPanel)((Border)bloco.Children[0]).Child;
+            Clicar((Button)((StackPanel)faixa.Children[0]).Children[0]);
+            editor = (StackPanel)bloco.Children[1];
+            campos = editor.Children.OfType<TextBox>().ToArray();
+            campos[1].Text = "Texto alterado";
+            campos[2].Text = "tags";
+            Clicar((Button)editor.Children.OfType<WrapPanel>().Single().Children[0]);
+            Exigir(busca.Text == "manual" && busca.IsEnabled && b.Itens().Any(i => i.Bug == bug && i.Tags == "tags" && i.Texto == "Texto alterado"));
+        }
+        Rapida(true);
+        Clicar((Button)central.FindName("Notas"));
+        Rapida(false);
+        Foto("notas",790);
+        Console.WriteLine("OK: editar e cancelar diretamente nas duas listas, preservando a busca.");
         central.Close();
         Console.WriteLine("OK: navegação, criação manual e salvamento de nota ao trocar de aba.");
     }
