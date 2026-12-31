@@ -109,6 +109,25 @@ static class Testes
                 Exigir(PedidoLocal.Confirmar(b.Projetos()[0], new("Claude", raiz, true, "Revisão", "Conteúdo", "teste")) == aceitar);
             }
             Console.WriteLine("OK: fechar recusa e Salvar uma vez aprova.");
+            foreach (var aceitar in new[] { false, true })
+            {
+                var titulo = aceitar ? new string('W', 200) : "Cópia de Lembrar de coisa bla";
+                var modal = new ConfirmarExclusao(new Registro(aceitar, 1, titulo, "") { Id = 4 });
+                modal.ContentRendered += (_, _) =>
+                {
+                    var painel = modal;
+                    var bmp = new RenderTargetBitmap((int)Math.Ceiling(painel.ActualWidth), (int)Math.Ceiling(painel.ActualHeight), 96, 96, PixelFormats.Pbgra32);
+                    bmp.Render(painel);
+                    var png = new PngBitmapEncoder();
+                    png.Frames.Add(BitmapFrame.Create(bmp));
+                    using var arquivo = File.Create(Path.Combine(AppContext.BaseDirectory, aceitar ? "excluir-bug.png" : "excluir-nota.png"));
+                    png.Save(arquivo);
+                    if (aceitar) modal.Excluir.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    else modal.Close();
+                };
+                Exigir(modal.ShowDialog() == aceitar);
+            }
+            Console.WriteLine("OK: fechar preserva o registro e Excluir confirma.");
         });
         dialogos.SetApartmentState(ApartmentState.STA);
         dialogos.Start();

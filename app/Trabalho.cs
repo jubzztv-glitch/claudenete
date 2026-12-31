@@ -262,6 +262,7 @@ public partial class Central
         return b;
     }
 
+#if LINUX
     Window Confirmacao(Registro r)
     {
         var tipo = r.Bug ? "bug" : "anotação";
@@ -279,15 +280,15 @@ public partial class Central
         var cancelar = Botao(linha, "Cancelar", () => janela.Close());
         cancelar.IsCancel = true;
         var sim = Botao(linha, "Excluir", () => {
-#if LINUX
             janela.Close(true);
-#else
-            janela.DialogResult = true;
-#endif
         });
         sim.Background = new SolidColorBrush(Color.FromRgb(164,45,56));
         return janela;
     }
+
+#else
+    static Window Confirmacao(Registro r) => new ConfirmarExclusao(r);
+#endif
 
 #if LINUX
     async
