@@ -137,7 +137,33 @@ static class Testes
         void Clicar(Button b) => b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         void Botao(string nome) => Clicar(Pagina().Children.OfType<WrapPanel>().SelectMany(x => x.Children.OfType<Button>()).First(b => Equals(b.Content, nome)));
         Clicar((Button)central.FindName("Bugs"));
+        var inicial = b.Projetos().Single(p => p.Id == b.Opcao("ultimo/True"));
+        var agente = b.Acesso(inicial.Id, false, "Codex");
+        var cabecalho = Pagina().Children.OfType<DockPanel>().First();
+        var caneta = ((StackPanel)cabecalho.Children[0]).Children.OfType<Button>().Single();
+        var selecao = (ComboBox)cabecalho.Children[1];
+        void Apelidar(string texto)
+        {
+            Clicar(caneta);
+            var painel = Pagina().Children.OfType<StackPanel>().First();
+            var campo = painel.Children.OfType<TextBox>().Single();
+            Exigir(campo.MaxLength == Limites.Apelido);
+            campo.Text = texto;
+            Clicar((Button)painel.Children.OfType<WrapPanel>().Single().Children[0]);
+        }
+        Falha<ArgumentException>(() => b.Alterar(inicial with { Nome = new string('a', Limites.Apelido + 1) }));
+        Apelidar("Loja de testes");
+        Exigir((PastaTrabalho)selecao.SelectedItem == (inicial with { Nome = "Loja de testes" }));
+        Exigir(b.Projetos().Single(p => p.Id == inicial.Id).Caminho == inicial.Caminho);
+        Exigir(b.Acesso(inicial.Id, false, "Codex") == agente);
+        var original = b.Itens().Single(i => i.Bug);
+        Exigir(original.Projeto == inicial.Id);
+        Falha<ArgumentException>(() => b.Salvar(original with { Tags = new string('a', Limites.Tags + 1) }));
+        Falha<ArgumentException>(() => b.Salvar(original with { Texto = new string('b', Limites.Descricao + 1) }));
         Foto("bugs");
+        Apelidar("");
+        Exigir(b.Projetos().Single(p => p.Id == inicial.Id).Nome == inicial.Original);
+        Console.WriteLine("OK: apelido, restauração do nome, permissões e limites.");
         Botao("Projeto e agentes");
         Foto("permissoes", 790);
         var caixas = Pagina().Children.OfType<StackPanel>().Single().Children.OfType<WrapPanel>().SelectMany(p => p.Children.OfType<CheckBox>()).ToList();
@@ -164,6 +190,7 @@ static class Testes
         Botao("Salvar");
         Exigir(b.Itens().Any(i => i.Titulo == "Bug manual"));
         Clicar((Button)central.FindName("Notas"));
+        Exigir(((StackPanel)Pagina().Children.OfType<DockPanel>().First().Children[0]).Children.Count == 0);
         Botao("+ Nova anotação");
         Pagina().Children.OfType<TextBox>().First().Text = "Nota manual";
         Clicar((Button)central.FindName("Bugs"));
@@ -172,7 +199,7 @@ static class Testes
         {
             var busca = Pagina().Children.OfType<TextBox>().Single();
             busca.Text = "manual";
-            var lista = Pagina().Children.OfType<StackPanel>().Single();
+            var lista = Pagina().Children.OfType<StackPanel>().Last();
             var bloco = lista.Children.OfType<StackPanel>().Single();
             var faixa = (DockPanel)((Border)bloco.Children[0]).Child;
             var icones = (StackPanel)faixa.Children[0];
@@ -180,6 +207,7 @@ static class Testes
             Clicar((Button)icones.Children[0]);
             var editor = (StackPanel)bloco.Children[1];
             var campos = editor.Children.OfType<TextBox>().ToArray();
+            Exigir(campos[0].MaxLength == Limites.Titulo && campos[1].MaxLength == Limites.Texto(bug) && campos[2].MaxLength == Limites.Tags);
             campos[1].Text = "Texto alterado";
             campos[2].Text = "tags";
             var acoes = editor.Children.OfType<WrapPanel>().Single();

@@ -4,9 +4,24 @@ using Microsoft.Data.Sqlite;
 
 namespace Claudenete;
 
+internal static class Limites
+{
+    public const int Apelido = 60, Busca = 150, Titulo = 200, Tags = 250;
+    public const int Descricao = 16000, Nota = 50000, Passos = 6000, Esperado = 3000, Solucao = 8000, Comentario = 2000;
+    public static int Texto(bool bug) => bug ? Descricao : Nota;
+    public static void Validar(string campo, string texto, int limite, string? anterior = null)
+    {
+        if (texto.Length > limite && texto != anterior)
+            throw new ArgumentException($"{campo} aceita até {limite} caracteres.");
+    }
+}
+
 internal record PastaTrabalho(long Id, string Nome, string Caminho, bool Favorita)
 {
-    public override string ToString() => (Favorita ? "★ " : "") + Nome + (Caminho == "" ? "" : "  ·  " + Caminho);
+    public string Destaque => (Favorita ? "★ " : "") + Nome;
+    public string Local => Caminho == "" ? "" : "  ·  " + Caminho;
+    public string Original => new DirectoryInfo(Caminho).Name;
+    public override string ToString() => Destaque + Local;
 }
 
 internal record Registro(bool Bug, long Projeto, string Titulo, string Texto)
@@ -119,7 +134,9 @@ internal sealed class Caderno : IDisposable
     long ProjetoId(string pasta) => Numero("select id from projetos where chave=$0", Chave(pasta));
     public void Alterar(PastaTrabalho p)
     {
-        if (p.Nome.Trim() == "") throw new ArgumentException("Informe o nome.");
+        if (p.Nome.Trim() == "" || p.Nome.Any(char.IsControl)) throw new ArgumentException("Informe um nome em uma linha.");
+        if (p.Nome.Trim() != p.Original && p.Nome.Length > Limites.Apelido)
+            Limites.Validar("Apelido", p.Nome.Trim(), Limites.Apelido, Projetos().Single(x => x.Id == p.Id).Nome);
         if (ProjetoId(p.Caminho) != p.Id && !Directory.Exists(p.Caminho)) throw new IOException("Pasta indisponível.");
         using var tx = db.BeginTransaction();
         transacao = tx;
@@ -171,7 +188,22 @@ internal sealed class Caderno : IDisposable
     }
     Registro Gravar(Registro item, string acao)
     {
-        if (item.Titulo.Trim() == "" || item.Titulo.Length > 200) throw new ArgumentException("Use um título de até 200 caracteres.");
+        if (item.Titulo.Trim() == "") throw new ArgumentException("Informe o título.");
+        Limites.Validar("Título", item.Titulo, Limites.Titulo);
+        // Campos antigos acima do limite continuam legíveis e não impedem mudanças em outros campos.
+        Registro? anterior = null;
+        void Conferir(string campo, string valor, int limite, Func<Registro,string> ler)
+        {
+            if (valor.Length <= limite) return;
+            anterior ??= Ler("select dados from itens join historico using(id,revisao) where id=$0",
+                r => JsonSerializer.Deserialize<Registro>(r.GetString(0)), item.Id).SingleOrDefault();
+            Limites.Validar(campo, valor, limite, anterior == null ? null : ler(anterior));
+        }
+        Conferir(item.Bug ? "Descrição" : "Conteúdo", item.Texto, Limites.Texto(item.Bug), x => x.Texto);
+        Conferir("Tags", item.Tags, Limites.Tags, x => x.Tags);
+        Conferir("Passos", item.Passos, Limites.Passos, x => x.Passos);
+        Conferir("Comportamento esperado", item.Esperado, Limites.Esperado, x => x.Esperado);
+        Conferir("Solução", item.Solucao, Limites.Solucao, x => x.Solucao);
         if ((item.Bug || item.Projeto != 0) && Numero("select count(*) from projetos where id=$0", item.Projeto) == 0)
             throw new ArgumentException("Selecione um projeto.");
         if (item.Id == 0)
@@ -194,7 +226,7 @@ internal sealed class Caderno : IDisposable
     public long Solicitar(Pedido p, Func<PastaTrabalho, Pedido, bool> confirmar)
     {
         if (!Agentes.Contains(p.Agente) || !Path.IsPathFullyQualified(p.Pasta) || !Directory.Exists(p.Pasta)
-            || p.Titulo.Trim().Length is 0 or > 200 || p.Texto.Length > 16000 || p.Chave.Trim().Length is 0 or > 128
+            || p.Titulo.Trim().Length is 0 or > Limites.Titulo || p.Texto.Length > Limites.Texto(p.Bug) || p.Chave.Trim().Length is 0 or > 128
             || p.Titulo.Any(char.IsControl) || p.Texto.Contains('\0')) throw new ArgumentException("Pedido inválido.");
         var id = ProjetoId(p.Pasta);
         var modo = Acesso(id, p.Bug, p.Agente);

@@ -145,7 +145,7 @@ public partial class Central
         pai.Children.Add(b);
         return b;
     }
-    static ComboBox Caixa(Panel pai, string[] opcoes, int indice = 0, double largura = 0)
+    static ComboBox Caixa(Panel pai, object[] opcoes, int indice = 0, double largura = 0)
     {
         var c = new ComboBox
         {
@@ -160,9 +160,30 @@ public partial class Central
         pai.Children.Add(c);
         return c;
     }
-    static TextBox Campo(Panel pai, string nome, string valor = "", double altura = 36)
+    ComboBox Seletor(Panel pai, List<PastaTrabalho> pastas, long id)
     {
-        if (nome != "") pai.Children.Add(Rotulo(nome, 13));
+        var caixa = Caixa(pai, pastas.ToArray(), pastas.FindIndex(p => p.Id == id));
+#if LINUX
+        caixa.ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<PastaTrabalho>((p, _) =>
+        {
+            var linha = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis };
+            linha.Inlines!.Add(new Avalonia.Controls.Documents.Run(p.Destaque) { FontWeight = FontWeight.Bold });
+            linha.Inlines.Add(new Avalonia.Controls.Documents.Run(p.Local));
+            ToolTip.SetTip(linha, p.Caminho);
+            return linha;
+        });
+#else
+        caixa.ItemTemplate = (DataTemplate)FindResource("ProjetoComPasta");
+        caixa.ToolTip = pastas[caixa.SelectedIndex].Caminho;
+        caixa.SelectionChanged += (_, _) => caixa.ToolTip = (caixa.SelectedItem as PastaTrabalho)?.Caminho;
+#endif
+        return caixa;
+    }
+
+    static TextBox Campo(Panel pai, string nome, int limite, string valor = "", double altura = 36)
+    {
+        var rotulo = Rotulo(nome, 13);
+        pai.Children.Add(rotulo);
         var t = new TextBox
         {
             Text = valor,
@@ -179,6 +200,18 @@ public partial class Central
         t.VerticalScrollBarVisibility = altura > 40 ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
         t.CaretBrush = Claro;
 #endif
+        t.MaxLength = limite;
+        if (limite > 0)
+        {
+            void Contar()
+            {
+                int n = t.Text?.Length ?? 0;
+                rotulo.Text = $"{nome}    ·    {n}/{limite}";
+                rotulo.Foreground = n >= limite ? Destaque : Claro;
+            }
+            t.TextChanged += (_, _) => Contar();
+            Contar();
+        }
         pai.Children.Add(t);
         return t;
     }
@@ -202,9 +235,9 @@ public partial class Central
         banco.Opcao("ultimo/" + bugs, id);
         Lista();
     }
-    Button Icone(Panel pai, bool excluir, Action acao)
+    Button Icone(Panel pai, bool excluir, Action acao, string? legenda = null)
     {
-        var nome = excluir ? "Excluir definitivamente" : "Editar aqui";
+        var nome = legenda ?? (excluir ? "Excluir definitivamente" : "Editar aqui");
         var b = Botao(pai, "", acao);
         b.Background = Brushes.Transparent;
         b.Padding = new Thickness(10);
@@ -279,9 +312,22 @@ public partial class Central
         Limpar();
         banco.Diario();
         var pastas = Escopos(true, bugs);
-        var escolha = Caixa(pagina, pastas.Select(p => p.ToString()).ToArray(), pastas.FindIndex(p => p.Id == projeto));
-        projeto = pastas[escolha.SelectedIndex].Id;
-        escolha.SelectionChanged += (_, _) => Tentar(() => Selecionar(pastas[escolha.SelectedIndex].Id));
+        var cabecalho = new DockPanel();
+        pagina.Children.Add(cabecalho);
+        var alvo = pastas.Find(p => p.Id == projeto) ?? pastas[0];
+        projeto = alvo.Id;
+        var painelApelido = new StackPanel();
+        Visivel(painelApelido, false);
+        pagina.Children.Add(painelApelido);
+        var acoesProjeto = new StackPanel();
+        DockPanel.SetDock(acoesProjeto, Dock.Right);
+        cabecalho.Children.Add(acoesProjeto);
+        var escolha = Seletor(cabecalho, pastas, projeto);
+        bool renomeando = false;
+        escolha.SelectionChanged += (_, _) =>
+        {
+            if (!renomeando && escolha.SelectedItem is PastaTrabalho selecionada) Tentar(() => Selecionar(selecionada.Id));
+        };
         var linha = Linha(pagina);
         Botao(linha, bugs ? "+ Novo bug" : "+ Nova anotação", () =>
         {
@@ -289,7 +335,6 @@ public partial class Central
             Editar(new(bugs, Math.Max(projeto, 0), "", ""));
         }, true);
         Botao(linha, "+ Projeto", () => Configurar(null));
-        var alvo = pastas[escolha.SelectedIndex];
         if (projeto > 0) Botao(linha, "Projeto e agentes", () => Configurar(alvo));
         Botao(linha, "Dados", Dados);
         Botao(linha, "Atualizar", Lista);
@@ -300,7 +345,7 @@ public partial class Central
                 .Select(a => a + (banco.Acesso(projeto, bugs, a) == Permissao.Perguntar ? " (pergunta)" : " (automático)"));
             pagina.Children.Add(Rotulo("Agentes   ·   " + (ativos.Any() ? string.Join("   ·   ", ativos) : "Gravação bloqueada"), 13, true));
         }
-        var busca = Campo(pagina, "Pesquisar por título, conteúdo, número ou tag");
+        var busca = Campo(pagina, "Pesquisar por título, conteúdo, número ou tag", Limites.Busca);
         var itens = banco.Itens();
         var filtros = Linha(pagina);
         string[] antigos = itens.Any(i => i.Bug == bugs && i.Excluido) ? ["Lixeira antiga"] : [];
@@ -355,10 +400,9 @@ public partial class Central
                     faixa.IsEnabled = false;
                     var campos = new StackPanel { Margin = new Thickness(12,4,12,12) };
                     bloco.Children.Add(campos);
-                    var titulo = Campo(campos,"Título",r.Titulo);
-                    titulo.MaxLength = 200;
-                    var descricao = Campo(campos,bugs ? "Descrição" : "Conteúdo",r.Texto,100);
-                    var tags = Campo(campos,"Tags separadas por vírgulas",r.Tags);
+                    var titulo = Campo(campos,"Título", Limites.Titulo,r.Titulo);
+                    var descricao = Campo(campos,bugs ? "Descrição" : "Conteúdo",Limites.Texto(bugs),r.Texto,100);
+                    var tags = Campo(campos,"Tags separadas por vírgulas", Limites.Tags,r.Tags);
                     bool Mudou() => titulo.Text != r.Titulo || descricao.Text != r.Texto || tags.Text != r.Tags;
                     concluir = () => {
                         if (!Mudou()) return true;
@@ -400,14 +444,51 @@ public partial class Central
         ordem.SelectionChanged += (_, _) => Mostrar();
         busca.TextChanged += (_, _) => Mostrar();
         foreach (var c in filtros.Children.OfType<ComboBox>()) c.SelectionChanged += (_, _) => Mostrar();
+        if (projeto > 0) Icone(acoesProjeto, false, Apelidar, "Editar apelido do projeto");
+        void Apelidar()
+        {
+            renomeando = true;
+            foreach (var controle in pagina.Children.OfType<Panel>()) controle.IsEnabled = controle == painelApelido;
+            busca.IsEnabled = false;
+            Visivel(painelApelido, true);
+            var apelido = Campo(painelApelido, "Apelido do projeto", Limites.Apelido, alvo.Nome);
+            painelApelido.Children.Add(Rotulo("Deixe em branco para usar o nome da pasta. A pasta não será renomeada.",13));
+            var comandos = Linha(painelApelido);
+            void Terminar()
+            {
+                concluir = null;
+                renomeando = false;
+                painelApelido.Children.Clear();
+                Visivel(painelApelido, false);
+                foreach (var controle in pagina.Children.OfType<Panel>()) controle.IsEnabled = true;
+                busca.IsEnabled = true;
+            }
+            concluir = () => { Avisar("Salve ou cancele o apelido antes de sair."); return false; };
+            Botao(comandos,"Salvar apelido",() =>
+            {
+                string nome = string.IsNullOrWhiteSpace(apelido.Text) ? alvo.Original : apelido.Text.Trim();
+                var atualizado = alvo with { Nome = nome };
+                banco.Alterar(atualizado);
+                alvo = atualizado;
+                pastas = Escopos(true, bugs);
+                escolha.ItemsSource = pastas.ToArray();
+                escolha.SelectedIndex = pastas.FindIndex(p => p.Id == projeto);
+                Terminar();
+                Mostrar();
+            },true);
+            Botao(comandos,"Cancelar",Terminar);
+            apelido.Focus();
+            apelido.SelectAll();
+        }
     }
 
     void Configurar(PastaTrabalho? p)
     {
         Limpar();
         Botao(Linha(pagina), "‹ Voltar", Lista);
-        var nome = Campo(pagina, "Nome de exibição", p?.Nome ?? "");
-        var pasta = Campo(pagina, "Pasta do projeto", p?.Caminho ?? "");
+        var nome = p == null ? null : Campo(pagina, "Apelido do projeto", Limites.Apelido, p.Nome);
+        var pasta = Campo(pagina, "Pasta do projeto", 0, p?.Caminho ?? "");
+        pasta.MaxLength = OperatingSystem.IsWindows() ? 32767 : 4095;
         var linha = Linha(pagina);
         Botao(linha, "Escolher pasta", async () =>
         {
@@ -423,7 +504,6 @@ public partial class Central
 #endif
                 if (caminho == null) return;
                 pasta.Text = caminho;
-                if (string.IsNullOrWhiteSpace(nome.Text)) nome.Text = new DirectoryInfo(caminho).Name;
             }
             catch (Exception e) { avisoDados.Text = e.Message; }
         });
@@ -433,7 +513,10 @@ public partial class Central
             var caminho = (pasta.Text ?? "").Trim();
             if (!Path.IsPathFullyQualified(caminho)) throw new ArgumentException("Escolha uma pasta local.");
             long id = p?.Id ?? banco.Adicionar(caminho);
-            banco.Alterar(new(id, string.IsNullOrWhiteSpace(nome.Text) ? new DirectoryInfo(caminho).Name : nome.Text!, caminho, fav.IsChecked == true));
+            if (p != null)
+                banco.Alterar(new(id, string.IsNullOrWhiteSpace(nome?.Text) ? new DirectoryInfo(caminho).Name : nome.Text, caminho, fav.IsChecked == true));
+            else if (fav.IsChecked == true)
+                banco.Alterar(banco.Projetos().Single(x => x.Id == id) with { Favorita = true });
             Configurar(banco.Projetos().Single(x => x.Id == id));
             projeto = id;
             banco.Opcao("ultimo/" + bugs, id);
@@ -510,19 +593,18 @@ public partial class Central
         }
         var pastas = Escopos(false, r.Bug);
         if (r.Bug && r.Projeto <= 0) pastas.Insert(0, new(0, "Escolha o projeto do bug…", "", false));
-        var destino = Caixa(pagina, pastas.Select(p => p.ToString()).ToArray(), pastas.FindIndex(p => p.Id == r.Projeto));
-        var titulo = Campo(pagina, "Título", r.Titulo);
-        titulo.MaxLength = 200;
+        var destino = Seletor(pagina, pastas, r.Projeto);
+        var titulo = Campo(pagina, "Título", Limites.Titulo, r.Titulo);
         var linha = Linha(pagina);
         var estado = r.Bug ? Caixa(linha, estados, Array.IndexOf(estados, r.Estado), 172) : null;
         var prioridade = r.Bug ? Caixa(linha, niveis, Array.IndexOf(niveis, r.Prioridade), 145) : null;
         var fixada = r.Bug ? null : ChaveUI(linha, "★ Fixar anotação", r.Fixada);
-        var texto = Campo(pagina, r.Bug ? "Descrição" : "Conteúdo em Markdown", r.Texto, r.Bug ? 98 : 180);
-        var tags = Campo(pagina, "Tags separadas por vírgulas", r.Tags);
-        var passos = r.Bug ? Campo(pagina, "Passos para reproduzir", r.Passos, 76) : null;
-        var esperado = r.Bug ? Campo(pagina, "Comportamento esperado", r.Esperado, 70) : null;
-        var solucao = r.Bug ? Campo(pagina, "Solução aplicada", r.Solucao, 80) : null;
-        var comentario = r.Bug ? Campo(pagina, "Novo comentário", "", 64) : null;
+        var texto = Campo(pagina, r.Bug ? "Descrição" : "Conteúdo em Markdown", Limites.Texto(r.Bug), r.Texto, r.Bug ? 98 : 180);
+        var tags = Campo(pagina, "Tags separadas por vírgulas", Limites.Tags, r.Tags);
+        var passos = r.Bug ? Campo(pagina, "Passos para reproduzir", Limites.Passos, r.Passos, 76) : null;
+        var esperado = r.Bug ? Campo(pagina, "Comportamento esperado", Limites.Esperado, r.Esperado, 70) : null;
+        var solucao = r.Bug ? Campo(pagina, "Solução aplicada", Limites.Solucao, r.Solucao, 80) : null;
+        var comentario = r.Bug ? Campo(pagina, "Novo comentário", Limites.Comentario, "", 64) : null;
         Registro Ler() => r with
         {
             Projeto = pastas[destino.SelectedIndex].Id,
@@ -542,6 +624,7 @@ public partial class Central
             atraso.Stop();
             if (r.Id != 0 && !Modificado()) return;
             var novo = Ler();
+            Limites.Validar("Comentário", comentario?.Text ?? "", Limites.Comentario);
             if (!string.IsNullOrWhiteSpace(comentario?.Text))
                 novo = novo with { Comentarios = [.. r.Comentarios, $"{DateTime.Now:g} · Manual\n{comentario.Text}"] };
             var acao = r.Id == 0 ? "Criação manual" : r.Estado != novo.Estado ? $"{r.Estado} → {novo.Estado}" :
@@ -590,7 +673,7 @@ public partial class Central
         Botao(acoes, "Salvar e voltar", () => { Salvar(); Voltar(); }, true);
         if (!r.Bug)
         {
-            Botao(acoes, "Duplicar", () => { Salvar(); Editar(banco.Salvar(new(false, r.Projeto, ("Cópia de " + r.Titulo)[..Math.Min(200, 9 + r.Titulo.Length)], r.Texto) { Tags = r.Tags }, "Duplicação")); });
+            Botao(acoes, "Duplicar", () => { Salvar(); Editar(banco.Salvar(new(false, r.Projeto, ("Cópia de " + r.Titulo)[..Math.Min(Limites.Titulo, 9 + r.Titulo.Length)], r.Texto) { Tags = r.Tags }, "Duplicação")); });
             Botao(acoes, "Prévia", () => { Salvar(); PreviaNota(r); });
         }
         Botao(acoes, r.Bug ? "Criar anotação" : "Criar bug", () =>
