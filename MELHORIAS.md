@@ -6,7 +6,16 @@
 - [x] Aba Personagem com prévia proporcional, campos limitados e conjunto centralizado. Testes locais em 790 × 520, 1040 × 660 e maximizada. Ainda conferir outras escalas e monitores.
 - [x] Correção de desligamento do Linux incorporada do PR #4 em `93d1da7`. Falta validar em uma sessão Linux real.
 - [x] Catálogo interno com a Claudenete e perfis por ID. Som e volume podem variar por pasta de projeto. A fila conserva a pasta de origem do aviso.
-- [ ] Redesenhar Preferências com a prévia aplicada e separar os controles gerais.
+- [x] Preferências no Windows com prévia animada do visual aplicado, sons do personagem, volume e controles gerais. A prévia do Toc-toc acompanha a batida. Inicialização e modo jogo continuam globais.
+
+### Preferências por projeto
+
+**Todos os projetos** define o som e o volume padrão do personagem. Selecionar uma pasta mostra o ajuste daquela pasta ou, na ausência dele, o padrão. Alterar som ou volume personaliza o par para aquele projeto. **Usar padrão** remove a personalização. A lista reúne as pastas do histórico do Claude, as lembradas e as configuradas. O botão de pasta permite escolher outro diretório local.
+
+O app usa a pasta da conversa, mesmo quando outra pasta está selecionada na Central. A aparência e a personalidade pertencem ao personagem ativo. A configuração v2 preserva os valores anteriores da Claudenete e guarda uma cópia da gravação anterior em `config.json.bak`. Os testes `testes/perfis.cs` e `testes/figurino.cs` cobrem a migração, a fila e os controles.
+
+### Próximas sessões
+
 - [ ] Reservar a criação da Kyra, do Claudinei e dos dois personagens a definir para a sessão de Blender. Manter o rabo de cavalo e o suéter padrão no plano da Claudenete.
 - [ ] Avaliar em etapas posteriores os avisos do PR #3 e a Daily opcional do PR #2. Manter Bugs e Anotações com seleção de projeto dentro da aba.
 
@@ -68,7 +77,7 @@ Começar com uma pasta por personagem, contendo `avatar.json` e `busto.zip`. O J
 
 | Parte do PR | Achado e ação proposta |
 |---|---|
-| `linux/Aviso.cs`, `linux/App.axaml.cs` | `Aviso.Bate` permite sincronizar Latido e Toc-toc. Levar a regra equivalente ao Windows, hoje preso à comparação com `Aviso.TocToc`. Manter som selecionável independentemente do avatar. |
+| `linux/Aviso.cs`, `linux/App.axaml.cs` | `Aviso.Bate` permite sincronizar Latido e Toc-toc. Levar a regra equivalente ao Windows, hoje preso à comparação com `Aviso.TocToc`. Disponibilizar apenas os sons declarados para cada avatar. |
 | `sons/latido.wav`, `latido.py` | O autor informa origem CC0. Registrar fonte e recorte com o pacote. Testar prévia, aviso real, personagem oculto, silêncio e interrupção da batida. |
 | `desenho.py`, `gerar.py` | SVG, Chrome e Pillow geram 704 × 671 a 12 quadros/s. O gerador recebe um arquivo de saída, enquanto o da Claudenete recebe uma pasta. Padronizar a saída por avatar e impedir mistura de quadros em regenerações parciais. |
 | Rosto e fala | Existem `fala_0` a `fala_3`. Em `soprar`, `bocejar`, `tonta` e `celular`, o PR grava desenho completo com `liso` igual a `tapado`. Pela fórmula de `Busto.Encaixar`, trocar a boca nessas cenas não altera a imagem. Definir quando interromper a cena ou bloquear a boca e testar no Windows. |

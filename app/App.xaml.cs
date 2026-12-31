@@ -69,7 +69,7 @@ public partial class App : Application
             if (config.Personalidade != jeito.Nome) AplicarPersonalidade();
             else config.Salvar();
         };
-        personagem.Menu.TrocouAviso += () => { config.Salvar(); Chamar(config.Perfil.AvisoPara(null)); };
+        personagem.Menu.TrocouAviso += config.Salvar;
         personagem.Menu.TrocouJogo += config.Salvar;
         personagem.Menu.TrocouAbertura += () =>
         {

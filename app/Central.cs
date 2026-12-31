@@ -30,7 +30,7 @@ public partial class Central : Window
 #if LINUX
     public Central() : this(new Config(), new Opcoes(), () => { }) { }
 #else
-    internal bool LembrarTamanho { get; init; } = true;
+    public bool LembrarTamanho { get; init; } = true;
 #endif
     public Central(Config config, Opcoes menu, Action confirmar, string? caminho = null)
     {
@@ -46,6 +46,8 @@ public partial class Central : Window
         Loaded += (_, _) => LimitarAreaInicial();
         Closing += (_, _) => { if (LembrarTamanho) SalvarTamanho(); };
         AcompanharContorno();
+        NomeAvatar.Text = config.Atual.Nome;
+        Closed += (_, _) => menu.Parar();
 #endif
         Preferencias.Content = menu;
         escolha = Figurino.Conferir(config.Aparencia);
@@ -60,7 +62,9 @@ public partial class Central : Window
         Corte.SelectionChanged += (_, _) => Atualizar();
         Closed += (_, _) => { Preferencias.Content = null; previa.Dispose(); };
         Abrir(true);
+#if LINUX
         Atualizar();
+#endif
     }
 
     void Paleta(StackPanel painel, Cor[] opcoes, bool cabelo)
@@ -124,6 +128,15 @@ public partial class Central : Window
         TituloPagina.Text = editar ? "Personagem" : "Preferências";
         Visivel(Editor, editar);
         Visivel(Preferencias, !editar);
+#if !LINUX
+        var menu = (Opcoes)Preferencias.Content;
+        if (editar)
+        {
+            menu.Parar();
+            Atualizar();
+        }
+        else menu.Mostrar(previa);
+#endif
         foreach (var b in new[] { Avatar, Ajustes })
         {
             bool ativa = (b == Avatar) == editar;

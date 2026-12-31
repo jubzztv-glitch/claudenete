@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -10,27 +11,47 @@ public partial class Opcoes : UserControl
 {
     readonly DispatcherTimer assentar = new() { Interval = TimeSpan.FromMilliseconds(250) };
 
+    readonly DispatcherTimer animar = new(DispatcherPriority.Render);
+    readonly Aviso amostra = new();
+    readonly ObservableCollection<string> pastas = [];
+    Config config = null!;
+    Busto? previa;
+    Atuacao atuacao = new();
+    bool carregando;
+    int consulta;
+    string? Pasta => Escopo.SelectedIndex > 0 ? (string)Escopo.SelectedItem : null;
+
     public event Action? TrocouAviso, TrocouAbertura, TrocouJogo;
 
     public Opcoes()
     {
         InitializeComponent();
-        assentar.Tick += (_, _) => { assentar.Stop(); TrocouAviso?.Invoke(); };
-        // Sem isto o clique e a roda passariam para ela, que arrastaria ou mudaria de tamanho.
-        MouseLeftButtonDown += (_, e) => e.Handled = true;
-        MouseWheel += (_, e) => e.Handled = true;
+        assentar.Tick += (_, _) => { GravarVolume(); Ouvir(); };
+        animar.Tick += (_, _) => Desenhar();
+        Escopo.SelectionChanged += (_, _) =>
+        {
+            if (carregando) return;
+            GravarVolume();
+            Carregar();
+        };
     }
 
     public void Ligar(Config config)
     {
-        Listar(Sons, config.Atual.Sons, config.Som, nome => { config.Som = nome; TrocouAviso?.Invoke(); });
-        Volume.Value = config.Volume;
-        Quanto.Text = $"{config.Volume}%";
-        Volume.ValueChanged += (_, e) =>
+        this.config = config;
+        Nome.Text = config.Atual.Nome;
+        pastas.Add("Todos os projetos");
+        foreach (var pasta in config.Perfil.Projetos.Keys) pastas.Add(pasta);
+        Escopo.ItemsSource = pastas;
+        Escopo.SelectedIndex = 0;
+        Volume.ValueChanged += (_, _) =>
         {
-            config.Volume = (int)Math.Round(e.NewValue);
-            Quanto.Text = $"{config.Volume}%";
-            assentar.Stop(); // o som só toca quando a barrinha para
+            if (carregando) return;
+            var valor = (int)Math.Round(Volume.Value);
+            Quanto.Text = $"{valor}%";
+            config.Perfil.Definir(Pasta, config.Perfil.AvisoPara(Pasta) with { Volume = valor });
+            IndicarOrigem();
+            assentar.Stop();
             assentar.Start();
         };
         Marcar(ComWindows, config.AbrirComWindows, sim => { config.AbrirComWindows = sim; TrocouAbertura?.Invoke(); });
@@ -44,13 +65,119 @@ public partial class Opcoes : UserControl
         opcao.Click += (_, _) => trocar(opcao.IsChecked == true);
     }
 
-    void Listar(UniformGrid onde, IEnumerable<string> nomes, string atual, Action<string> escolher)
+    internal async void Mostrar(Busto busto)
     {
-        foreach (var nome in nomes)
+        previa = busto;
+        previa.Aparencia = config.Aparencia;
+        Retrato.Source = previa.Tela;
+        animar.Interval = previa.Passo;
+        Carregar();
+        animar.Start();
+
+        int vez = ++consulta;
+        var lembradas = config.Pastas.ToArray();
+        var encontradas = await Task.Run(() => Projeto.Juntar(Projeto.Listar(), lembradas));
+        await Dispatcher.InvokeAsync(() =>
         {
-            var opcao = new RadioButton { Content = nome, IsChecked = nome == atual, Style = (Style)FindResource("Opcao") };
-            opcao.Checked += (_, _) => escolher(nome);
-            onde.Children.Add(opcao);
+            if (vez != consulta) return;
+            foreach (var p in encontradas)
+                if (!pastas.Contains(p.Pasta, StringComparer.OrdinalIgnoreCase)) pastas.Add(p.Pasta);
+        });
+    }
+
+    internal void Parar()
+    {
+        consulta++;
+        GravarVolume();
+        animar.Stop();
+        Retrato.Source = null;
+        previa = null;
+    }
+
+    void GravarVolume()
+    {
+        if (!assentar.IsEnabled) return;
+        assentar.Stop();
+        TrocouAviso?.Invoke();
+    }
+
+    void EscolherPasta(object sender, RoutedEventArgs e)
+    {
+        var dialogo = new Microsoft.Win32.OpenFolderDialog { Title = "Escolher pasta do projeto" };
+        if (dialogo.ShowDialog(Window.GetWindow(this)) != true) return;
+        if (Projeto.Arrumar(dialogo.FolderName) is not { } pasta)
+        {
+            MessageBox.Show(Window.GetWindow(this), "Escolha uma pasta local de projeto dentro de uma unidade.");
+            return;
         }
+        GravarVolume();
+        var conhecida = pastas.FirstOrDefault(p => p.Equals(pasta, StringComparison.OrdinalIgnoreCase));
+        if (conhecida == null) pastas.Add(pasta);
+        Escopo.SelectedItem = conhecida ?? pasta;
+    }
+
+    void Restaurar(object sender, RoutedEventArgs e)
+    {
+        assentar.Stop();
+        if (Pasta == null || !config.Perfil.Projetos.Remove(Pasta)) return;
+        TrocouAviso?.Invoke();
+        Carregar();
+    }
+
+    void IndicarOrigem()
+    {
+        bool local = Pasta != null && config.Perfil.Projetos.ContainsKey(Pasta);
+        Padrao.Visibility = local ? Visibility.Visible : Visibility.Collapsed;
+        Origem.Text = Pasta == null ? "Padrão para projetos sem ajustes próprios."
+            : local ? "Som e volume personalizados para este projeto." : "Este projeto usa o padrão do personagem.";
+    }
+
+    void Carregar()
+    {
+        carregando = true;
+        var ajuste = config.Perfil.AvisoPara(Pasta);
+        Volume.Value = ajuste.Volume;
+        Quanto.Text = $"{ajuste.Volume}%";
+        IndicarOrigem();
+        Sons.Children.Clear();
+        foreach (var nome in config.Atual.Sons)
+        {
+            var opcao = new RadioButton
+            {
+                Content = nome, IsChecked = nome == ajuste.Som, Style = (Style)FindResource("Opcao"),
+                Focusable = true, ToolTip = $"Ouvir {nome}"
+            };
+            opcao.Click += (_, _) =>
+            {
+                if (config.Perfil.AvisoPara(Pasta).Som != nome)
+                {
+                    assentar.Stop();
+                    config.Perfil.Definir(Pasta, new(nome, (int)Volume.Value));
+                    IndicarOrigem();
+                    TrocouAviso?.Invoke();
+                }
+                Ouvir();
+            };
+            Sons.Children.Add(opcao);
+        }
+        carregando = false;
+        atuacao = new();
+        Desenhar();
+    }
+
+    void Ouvir()
+    {
+        var ajuste = config.Perfil.AvisoPara(Pasta);
+        amostra.Escolher(ajuste.Som, ajuste.Volume);
+        atuacao = new();
+        if (ajuste.Som == config.Atual.SomDaBatida) atuacao.Bater();
+        else amostra.Tocar();
+    }
+
+    void Desenhar()
+    {
+        if (previa == null || Window.GetWindow(this)?.WindowState == WindowState.Minimized) return;
+        previa.Desenhar(atuacao.Passar(DateTime.UtcNow));
+        if (atuacao.Bateu) amostra.Tocar();
     }
 }

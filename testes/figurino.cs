@@ -18,10 +18,12 @@ var linha = new Thread(() =>
     app.InitializeComponent();
     var config = JsonSerializer.Deserialize<Config>("{}")!;
     if (config.Aparencia != new AparenciaAvatar()) throw new Exception("Configuração anterior");
+    const string pasta = @"C:\exemplo\projeto";
+    config.Perfil.Definir(pasta, new("Gota", 25));
     var menu = new Opcoes();
     menu.Ligar(config);
     int aplicou = 0;
-    var central = new Central(config, menu, () => aplicou++);
+    var central = new Central(config, menu, () => aplicou++) { LembrarTamanho = false };
     var painel = (FrameworkElement)central.Content;
     var corte = (ComboBox)central.FindName("Corte");
     if (central.FindName("Peca") != null) throw new Exception("Seletor de roupa inesperado");
@@ -32,10 +34,10 @@ var linha = new Thread(() =>
     void Cor(string nome, int i) => Clicar((Button)((StackPanel)central.FindName(nome)).Children[i]);
     void Foto(string nome)
     {
-        painel.Measure(new Size(788, 497));
-        painel.Arrange(new Rect(0, 0, 788, 497));
+        painel.Measure(new Size(1040, 660));
+        painel.Arrange(new Rect(0, 0, 1040, 660));
         painel.UpdateLayout();
-        var bitmap = new RenderTargetBitmap(788, 497, 96, 96, PixelFormats.Pbgra32);
+        var bitmap = new RenderTargetBitmap(1040, 660, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(painel);
         var png = new PngBitmapEncoder();
         png.Frames.Add(BitmapFrame.Create(bitmap));
@@ -57,8 +59,23 @@ var linha = new Thread(() =>
         config.Personalidade != "Fofinha" || aplicou != 1) throw new Exception("Aplicar");
     Clicar((Button)central.FindName("Ajustes"));
     Foto("preferencias");
+    if (menu.FindName("Sons") is not Panel sons || sons.Children.Count != config.Atual.Sons.Length)
+        throw new Exception("Sons do personagem");
+    if (((Image)menu.FindName("Retrato")).Source == null) throw new Exception("Prévia ausente");
+    var escopo = (ComboBox)menu.FindName("Escopo");
+    var volume = (Slider)menu.FindName("Volume");
+    escopo.SelectedItem = pasta;
+    if (volume.Value != 25) throw new Exception("Volume do projeto");
+    volume.Value = 12;
+    escopo.SelectedIndex = 0;
+    if (config.Perfil.AvisoPara(pasta).Volume != 12 || volume.Value != 50) throw new Exception("Misturou volumes");
+    escopo.SelectedItem = pasta;
+    Clicar((Button)menu.FindName("Padrao"));
+    if (volume.Value != 50 || config.Perfil.Projetos.ContainsKey(pasta)) throw new Exception("Usar padrão");
+    Clicar((Button)central.FindName("Avatar"));
+    if (((Image)menu.FindName("Retrato")).Source != null) throw new Exception("Prévia ainda ligada");
     central.Close();
-    var segunda = new Central(config, menu, () => aplicou++);
+    var segunda = new Central(config, menu, () => aplicou++) { LembrarTamanho = false };
     ((ComboBox)segunda.FindName("Corte")).SelectedIndex = 0;
     segunda.Close();
     if (config.Aparencia.Cabelo != "coques" || aplicou != 1) throw new Exception("Cancelar");

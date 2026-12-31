@@ -84,8 +84,8 @@
                                     </ControlTemplate>
                                 </ToggleButton.Template>
                             </ToggleButton>
-                            <ContentPresenter Margin="13,0,32,0" IsHitTestVisible="False" VerticalAlignment="Center"
-                                              Content="{TemplateBinding SelectionBoxItem}" TextElement.Foreground="White" />
+                            <TextBlock Margin="13,0,32,0" IsHitTestVisible="False" VerticalAlignment="Center"
+                                              Text="{Binding SelectionBoxItem, RelativeSource={RelativeSource TemplatedParent}}" Foreground="White" TextTrimming="CharacterEllipsis" />
                             <Popup Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True">
                                 <Border Background="#19434A" CornerRadius="9" Padding="6" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
                                     <ScrollViewer MaxHeight="240"><ItemsPresenter /></ScrollViewer>
@@ -171,14 +171,13 @@
                         <Setter Property="MaxWidth" Value="790"/>
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding Visibility, ElementName=Editor}" Value="Collapsed">
-                                <Setter Property="MinWidth" Value="300"/>
-                                <Setter Property="MaxWidth" Value="300"/>
+                                <Setter Property="MinWidth" Value="520"/>
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </StackPanel.Style>
                 <TextBlock x:Name="TituloPagina" FontSize="28" FontWeight="SemiBold" Margin="0,0,0,18"/>
-                <ContentControl x:Name="Preferencias"/>
+                <ContentControl x:Name="Preferencias" HorizontalContentAlignment="Stretch"/>
                 <Grid x:Name="Editor">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="1.1*"/>
@@ -202,7 +201,7 @@
                                     </LinearGradientBrush>
                                 </Image.OpacityMask>
                             </Image>
-                            <TextBlock Grid.Row="1" Text="Claudenete" FontSize="15" FontWeight="SemiBold"
+                            <TextBlock Grid.Row="1" x:Name="NomeAvatar" FontSize="15" FontWeight="SemiBold"
                                        HorizontalAlignment="Center" Margin="0,3,0,0"/>
                         </Grid>
                     </Border>
