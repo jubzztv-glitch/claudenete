@@ -58,23 +58,28 @@ public record Personalidade(string Nome, string CaraDaConversa, string CaraDoPed
         return frases[Random.Shared.Next(frases.Length)];
     }
 
-    /// <summary>A resposta do hook, no formato do Claude Code. Os acentos saem escapados, então a codificação não importa.</summary>
-    public string ParaOClaude() => JsonSerializer.Serialize(new
+    const string RegistroDaily = " A pessoa ativou o registro de atividades na Daily da Claudenete. " +
+        "Ao concluir uma tarefa relevante neste projeto, use a habilidade claudenete:registrar com o tipo daily uma vez por tarefa. " +
+        "Resuma só o resultado, sem dados pessoais, segredos ou trechos da conversa. Respeite recusas e bloqueios.";
+
+    /// <summary>A resposta do hook, no formato do Claude Code. Os acentos saem escapados.</summary>
+    public string ParaOClaude(bool daily = false) => JsonSerializer.Serialize(new
     {
         hookSpecificOutput = new
         {
             hookEventName = "UserPromptSubmit",
-            additionalContext = $"O usuário escolheu a personalidade \"{Nome}\" no app Claudenete. {Jeito}{Regras}",
+            additionalContext = (Jeito == null ? "" : $"O usuário escolheu a personalidade \"{Nome}\" no app Claudenete. {Jeito}{Regras}")
+                + (daily ? RegistroDaily : ""),
         },
     });
 
-    public void Entregar()
+    public void Entregar(bool daily = false)
     {
-        if (Jeito is null) { Recolher(); return; }
+        if (Jeito is null && !daily) { Recolher(); return; }
         try
         {
             Directory.CreateDirectory(Config.Pasta);
-            File.WriteAllText(Arquivo, ParaOClaude());
+            File.WriteAllText(Arquivo, ParaOClaude(daily));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // o Claude só fala normal
     }

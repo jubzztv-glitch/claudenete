@@ -73,6 +73,7 @@ internal record Registro(bool Bug, long Projeto, string Titulo, string Texto)
     public DateTime Criado { get; init; } = DateTime.UtcNow;
     public DateTime Alterado { get; init; }
     public string Markdown => $"# {Titulo}\n\n{Texto}\n\n" +
+        (Agenda?.Categoria == Categoria.Resumo ? $"## Próximos passos\n{Passos}\n\n## Impedimentos\n{Esperado}\n\n" : "") +
         (Bug ? $"**{Estado} · {Prioridade}**\n\n## Passos\n{Passos}\n\n## Esperado\n{Esperado}\n\n## Solução\n{Solucao}\n\n" : "") +
         $"{Tags}\n\n{string.Join("\n\n", Comentarios)}";
 }
@@ -259,8 +260,10 @@ internal sealed class Caderno : IDisposable
             return;
         }
         if (anterior?.Agenda?.Quando.TimeOfDay == hora) return;
+        if (hora.Value < TimeSpan.Zero || hora.Value >= TimeSpan.FromDays(1))
+            throw new ArgumentOutOfRangeException(nameof(hora));
         var quando = agora.Date + hora.Value;
-        if (quando < agora) quando = quando.AddDays(1);
+        if (quando < agora.Date.AddHours(agora.Hour).AddMinutes(agora.Minute)) quando = quando.AddDays(1);
         string titulo = categoria == Categoria.Convite ? "Vamos preparar a Daily?" : "Hora de fechar o expediente";
         var item = anterior ?? new Registro(false, 0, titulo, "");
         Salvar(item with { Agenda = new(quando, Frequencia.Diaria, quando.Day) { Categoria = categoria } }, "Horário do aviso");
@@ -269,6 +272,7 @@ internal sealed class Caderno : IDisposable
     public Registro Resolver(Registro item, DateTime agora, int minutos = 0)
     {
         var a = item.Agenda!;
+        if (!a.Notificar) throw new InvalidOperationException("Este registro não tem aviso pendente.");
         var alterado = minutos > 0 ? a with { Adiado = agora.AddMinutes(minutos) } : a.Concluir(agora);
         return Salvar(item with { Agenda = alterado }, minutos > 0 ? "Adiamento" : "Conclusão");
     }

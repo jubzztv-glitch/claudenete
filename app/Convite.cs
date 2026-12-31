@@ -60,7 +60,9 @@ public partial class App
             if (r.Agenda!.Convite) somAgenda.TocarDaily(config.Volume);
             else
             {
-                somAgenda.Escolher(config.Som, config.Volume);
+                var pasta = agenda.Projetos().Find(p => p.Id == r.Projeto)?.Caminho;
+                var som = config.Perfil.AvisoPara(pasta);
+                somAgenda.Escolher(som.Som, som.Volume);
                 somAgenda.Tocar();
             }
         }

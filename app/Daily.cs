@@ -104,6 +104,9 @@ public partial class Central
         var feito = Campo(pagina, resumo ? "O que foi concluído?" : "Detalhes", Limites.Nota, r.Texto, 95);
         var planos = resumo ? Campo(pagina, "Quais são os próximos passos?", Limites.Passos, r.Passos, 76) : null;
         var bloqueios = resumo ? Campo(pagina, "Há algum impedimento?", Limites.Esperado, r.Esperado, 76) : null;
+        ProtegerRascunho(() => titulo.Text != r.Titulo || feito.Text != r.Texto
+            || ((PastaTrabalho)pasta.SelectedItem).Id != r.Projeto
+            || (resumo && (planos!.Text != r.Passos || bloqueios!.Text != r.Esperado)));
         var acoes = Linha(pagina);
         Botao(acoes, fechar ? "Salvar fechamento" : "Salvar", () =>
         {
@@ -128,7 +131,8 @@ public partial class Central
             var atual = agenda.SingleOrDefault(r => r.Agenda!.Categoria == tipo);
             var linha = Linha(pagina);
             var ativa = ChaveUI(linha, titulo, atual != null);
-            var hora = new TextBox { Width = 80, Padding = new Thickness(8), Margin = new Thickness(4),
+            ativa.Style = (Style)PainelAgentes.FindResource("Interruptor");
+            var hora = new TextBox { Background = Fundo, Foreground = Claro, CaretBrush = Claro, BorderBrush = Destaque, MaxLength = 5, Width = 80, Padding = new Thickness(8), Margin = new Thickness(4),
                 Text = atual?.Agenda!.Quando.ToString("HH:mm", CultureInfo.InvariantCulture) ?? padrao };
             linha.Children.Add(hora);
             Botao(linha, "Aplicar", () =>

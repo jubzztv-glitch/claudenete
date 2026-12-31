@@ -9,13 +9,18 @@ public partial class Central
     bool agendaAtiva;
     static readonly string[] frequencias = ["Uma vez", "Diário", "Semanal", "Mensal"];
 
+    void AbrirDailyHoje(long destino)
+    {
+        if (!ConcluirEdicao()) return;
+        diaDaily = DateTime.Today;
+        filtroOrigem = 0;
+        Abrir(false, Daily, destino);
+    }
+
     internal void VerAgenda(Registro r)
     {
-        if (r.Agenda!.Convite)
-        {
-            diaDaily = DateTime.Today;
-            Abrir(false, Daily, -1);
-        }
+        if (!ConcluirEdicao()) throw new InvalidOperationException("Salve ou cancele a edição aberta na Central.");
+        if (r.Agenda!.Convite) AbrirDailyHoje(-1);
         else Abrir(false, Lembretes, r.Projeto);
     }
 
@@ -42,10 +47,13 @@ public partial class Central
         Botao(topo, "+ Novo lembrete", () => EditarLembrete(null), true);
         var origem = Caixa(topo, ["Todas as origens", "Manual", .. Caderno.Agentes], 0, 170);
         var mostrar = ChaveUI(topo, "Incluir concluídos", false);
+        mostrar.Style = (Style)PainelAgentes.FindResource("Interruptor");
         var lista = new StackPanel();
         pagina.Children.Add(lista);
+        var proximo = DateTime.MaxValue;
         void AtualizarAgenda()
         {
+            proximo = DateTime.MaxValue;
             lista.Children.Clear();
             var registros = banco.Itens(true).Where(r => r.Agenda!.Categoria == Categoria.Lembrete && (projeto < 0 || projeto == r.Projeto)
                 && (origem.SelectedIndex == 0 || r.Origem == (string)origem.SelectedItem)
@@ -53,6 +61,8 @@ public partial class Central
             foreach (var r in registros)
             {
                 var a = r.Agenda!;
+                if (!a.Concluido && a.Vencimento > DateTime.Now && a.Vencimento < proximo)
+                    proximo = a.Vencimento;
                 string estado = a.Concluido ? "Concluído" : a.Adiado != null ? $"Adiado até {a.Adiado:dd/MM HH:mm}"
                     : a.Quando <= DateTime.Now ? "Pendente" : "Agendado";
                 lista.Children.Add(Rotulo($"{estado} · {a.Resumo}", 14, true));
@@ -79,7 +89,18 @@ public partial class Central
         origem.SelectionChanged += (_, _) => Tentar(AtualizarAgenda);
         mostrar.Click += (_, _) => Tentar(AtualizarAgenda);
         atualizarLista = AtualizarAgenda;
+        atualizarNoHorario = () => DateTime.Now >= proximo;
         AtualizarAgenda();
+    }
+
+    void ProtegerRascunho(Func<bool> mudou)
+    {
+        concluir = () =>
+        {
+            if (!mudou()) return true;
+            Avisar("Salve ou cancele a edição antes de sair.");
+            return false;
+        };
     }
 
     void EditarLembrete(Registro? original)
@@ -93,6 +114,9 @@ public partial class Central
         pagina.Children.Add(Rotulo("Repetição"));
         var repeticao = Caixa(pagina, frequencias, (int)(r.Agenda?.Frequencia ?? Frequencia.Unica));
         var texto = Campo(pagina, "Detalhes", Limites.Nota, r.Texto, 96);
+        var inicial = (pasta.SelectedIndex, data.Text, repeticao.SelectedIndex);
+        ProtegerRascunho(() => titulo.Text != r.Titulo || texto.Text != r.Texto
+            || inicial != (pasta.SelectedIndex, data.Text, repeticao.SelectedIndex));
         var linha = Linha(pagina);
         Botao(linha, r.Agenda?.Concluido == true ? "Reagendar" : "Salvar", () =>
         {

@@ -41,7 +41,8 @@ public partial class Central : Window
         this.confirmar = confirmar;
 #if !LINUX
         PainelAgentes.DataContext = config.Agentes;
-        PainelAgentes.Alterado += () => config.SalvarEm(RaizTeste ?? Config.Pasta);
+        Loaded += (_, _) => PainelAgentes.IsEnabled = LembrarTamanho || RaizTeste != null;
+        PainelAgentes.Alterado += PersistirAgentes;
         minimoCentral = new System.Windows.Size(MinWidth, MinHeight);
         if (config.LarguraCentral is > 0 and < double.PositiveInfinity)
             Width = Math.Max(MinWidth, config.LarguraCentral.Value);
@@ -176,11 +177,19 @@ public partial class Central : Window
     }
 
 #if !LINUX
+    bool PersistirAgentes()
+    {
+        if (!config.SalvarEm(RaizTeste ?? Config.Pasta)) return false;
+        if (RaizTeste == null && LembrarTamanho)
+            Personalidade.De(config.Personalidade).Entregar(config.Agentes.Avaliar("Claude", Recurso.Daily) != Permissao.Bloquear);
+        return true;
+    }
+
     void SalvarRegras()
     {
         PainelAgentes.DataContext = null;
         PainelAgentes.DataContext = config.Agentes;
-        if (!config.SalvarEm(RaizTeste ?? Config.Pasta))
+        if (!PersistirAgentes())
             throw new InvalidOperationException("Não foi possível salvar as permissões.");
     }
 
@@ -194,7 +203,7 @@ public partial class Central : Window
         var alcance = config.Agentes.Ativa ? "Todos os projetos" : "Todos os projetos · integração desligada";
         topo.Children.Add(Rotulo(alcance + (tipo == Recurso.Daily ? " · IA pode consumir tokens" : ""), 13, true));
         var linha = Linha(painel);
-        linha.IsEnabled = config.Agentes.Ativa;
+        linha.IsEnabled = config.Agentes.Ativa && (RaizTeste != null || LembrarTamanho);
         void Opcao(string nome, string ajuda, bool valor, Action<bool> mudar)
         {
             var coluna = new StackPanel { MinWidth = 152 };

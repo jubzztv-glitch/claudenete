@@ -88,7 +88,7 @@ public partial class Central
             var agenda = banco.Itens(true).Where(r => projeto < 0 || r.Projeto == projeto);
             var proximos = agenda.Where(r => r.Agenda is { Categoria: Categoria.Lembrete, Concluido: false }).OrderBy(r => r.Agenda!.Vencimento).Take(3);
             int hoje = agenda.Count(r => r.Agenda is { Categoria: Categoria.Atividade } a && a.Quando.Date == DateTime.Today);
-            Atalho($"Daily · {hoje} atividade(s) hoje", () => { diaDaily = DateTime.Today; Abrir(false, Daily, projeto); });
+            Atalho($"Daily · {hoje} atividade(s) hoje", () => AbrirDailyHoje(projeto));
             Secao(Atalhos, "Lembretes");
             Atalho("Ver lembretes", () => Abrir(false, Lembretes, projeto));
             foreach (var r in proximos)

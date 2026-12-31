@@ -181,7 +181,7 @@ public partial class App : Application
         jeito = Personalidade.De(config.Personalidade);
         config.Personalidade = jeito.Nome;
         config.Salvar();
-        jeito.Entregar();
+        jeito.Entregar(config.Agentes.Avaliar("Claude", Recurso.Daily) != Permissao.Bloquear);
         personagem.Vestir(jeito);
     }
 

@@ -6,11 +6,11 @@ using System.Windows.Threading;
 namespace Claudenete;
 
 // O cliente mantém a conexão até receber a decisão. Só ele grava, após rever
-// as permissões do projeto em Caderno.Solicitar.
+// as permissões globais e a pasta em Caderno.Solicitar.
 internal sealed class CanalAprovacoes(Dispatcher ui, Func<Pedido, CancellationToken, Task<bool>> perguntar,
     string nome = CanalAprovacoes.Nome) : IDisposable
 {
-    internal const string Nome = "Claudenete.Aprovacoes.v1";
+    internal const string Nome = "Claudenete.Aprovacoes.v2";
     readonly CancellationTokenSource fim = new();
 
     internal static bool? Consultar(Pedido pedido, string canal = Nome)

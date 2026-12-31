@@ -55,7 +55,7 @@ public partial class Central
                 Tentar(() =>
                 {
                     long nova = banco.VersaoDados;
-                    if (nova != versao) atualizarLista();
+                    if (nova != versao || atualizarNoHorario?.Invoke() == true) atualizarLista();
                     versao = nova;
                     banco.Diario();
                 });
@@ -107,6 +107,7 @@ public partial class Central
     }
 
     Action? atualizarLista;
+    Func<bool>? atualizarNoHorario { get; set; }
     void Avisar(string mensagem)
     {
         avisoDados.Text = mensagem;
@@ -128,6 +129,7 @@ public partial class Central
         if (concluir != null && (!Tentar(() => ok = concluir()) || !ok)) return false;
         concluir = null;
         atualizarLista = null;
+        atualizarNoHorario = null;
         return true;
     }
     void Limpar()
@@ -135,6 +137,7 @@ public partial class Central
         atraso.Stop();
         concluir = null;
         atualizarLista = null;
+        atualizarNoHorario = null;
         pagina.Children.Clear();
 #if !LINUX
         Rolagem.ScrollToTop();
@@ -551,6 +554,7 @@ public partial class Central
         }, true);
 #if !LINUX
         if (p == null) return;
+        Botao(Linha(pagina), "Permissões globais", () => Abrir(false, Agentes));
         pagina.Children.Add(Rotulo("Teste de registro real neste projeto", 16, true));
         var agente = Caixa(pagina, Caderno.Agentes);
         var painel = new StackPanel();

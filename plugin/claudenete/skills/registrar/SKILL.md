@@ -1,17 +1,24 @@
 ---
 name: registrar
-description: Registra um bug ou uma anotação do projeto na Central da Claudenete para Windows quando a pessoa solicita ou quer manter um registro de trabalho.
+description: Cria e edita bugs, anotações, lembretes e atividades da Daily na Claudenete para Windows. Use também ao concluir uma tarefa relevante quando o hook da Claudenete solicitar registro automático.
 ---
 
-Use somente para criar um item concreto no projeto atual. Não registre toda a conversa, dados pessoais, credenciais nem segredos. Não altere o banco ou as permissões diretamente. Não invente um projeto nem procure outra pasta se houver bloqueio.
+Trabalhe na raiz do projeto atual. Não registre conversas, dados pessoais, credenciais nem segredos. Não altere o banco ou as permissões diretamente. Não invente um projeto nem procure outra pasta em caso de bloqueio.
 
-Na raiz do projeto em PowerShell 7 no Windows, use o executável local com seis argumentos separados. Substitua as variáveis por texto literal seguro, sem executar o conteúdo. Use uma chave estável por solicitação, preservada em tentativas repetidas. Escolha bug ou nota. A Claudenete controla a autorização e, se configurada, mostra a confirmação ao usuário.
+Use a CLI em PowerShell 7 com argumentos separados e texto literal seguro. Escolha uma chave única por operação e reutilize a mesma chave e o mesmo conteúdo nas tentativas repetidas. A Claudenete verifica a pasta e as permissões e pode aguardar confirmação.
+
+- Para criação, use `--registrar Claude <tipo> <chave> <título> <texto>`.
+- Para edição, use `--editar Claude <tipo> <chave> <título> <texto> <id>`. Substitui título e texto. Use apenas um ID conhecido do mesmo projeto.
+- Os tipos são `bug`, `nota`, `daily` e `lembrete`. Para lembretes, acrescente dois argumentos ao final, a data local `yyyy-MM-dd HH:mm` e a frequência `unica`, `diaria`, `semanal` ou `mensal`. Confirme a data se estiver ambígua.
+- Com a instrução de registro automático da Daily ativa, registre uma única atividade por tarefa relevante concluída. Resuma o resultado. Pule perguntas simples, etapas intermediárias e tarefas incompletas. Respeite a preferência da pessoa se pedir para não registrar. As atividades novas usam a data local de hoje.
+
+Exemplo de uma atividade da Daily em PowerShell.
 
 ```powershell
-$tipo = 'bug'
-$chave = 'pedido-123'
-$titulo = 'Título curto'
-$texto = 'Descrição'
+$tipo = 'daily'
+$chave = 'tarefa-123-entrega'
+$titulo = 'Validei a importação de pedidos'
+$texto = 'Conferi o tratamento de pedidos duplicados.'
 & "$env:LOCALAPPDATA\Programs\Claudenete\Claudenete.exe" --registrar Claude $tipo $chave $titulo $texto | Out-Null
 $LASTEXITCODE
 ```

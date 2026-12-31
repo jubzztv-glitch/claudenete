@@ -28,6 +28,8 @@ static class Testes
         regras.EditarDeOutros = true;
         Exigir(regras.Avaliar("Claude", Recurso.Bug, "Manual") == Permissao.Perguntar);
         Exigir(regras.Avaliar("Desconhecido", Recurso.Bug) == Permissao.Bloquear);
+        Exigir(!Personalidade.Todas[0].ParaOClaude().Contains("claudenete:registrar"));
+        Exigir(Personalidade.Todas[0].ParaOClaude(true).Contains("claudenete:registrar"));
         var area = new System.Drawing.Rectangle(-1920, 40, 1920, 1040);
         Exigir(Tela.AoLado(new(-1850, 42, 280, 270), area, 300, 360, 10) == new System.Drawing.Rectangle(-1560, 40, 300, 360));
         Exigir(Tela.AoLado(new(-300, 800, 280, 270), area, 1040, 660, 10).X == -1350);
@@ -126,9 +128,12 @@ static class Testes
                 Exigir(PedidoLocal.Executar(lembrete, raiz) == 0);
                 var agendados = b.Itens(true);
                 Exigir(agendados.Count == 2);
+                var atividade = agendados.Single(r => r.Agenda!.Categoria == Categoria.Atividade);
+                Exigir(PedidoLocal.Executar(["--editar", "Codex", "daily", "daily-edit", "Revisado", "", atividade.Id.ToString()], raiz) == 0);
+                Exigir(b.Atual(atividade.Id)!.Agenda == atividade.Agenda);
                 var lembreteId = agendados.Single(r => r.Agenda!.Categoria == Categoria.Lembrete).Id;
                 Exigir(PedidoLocal.Executar(["--editar", "Codex", "daily", "troca", "Troca", "", lembreteId.ToString()], raiz) == 3);
-                foreach (var r in agendados) b.Excluir(r);
+                foreach (var r in b.Itens(true)) b.Excluir(r);
                 Console.WriteLine("OK: exclusão definitiva, proteção de revisão e vínculos.");
             }
             finally { Environment.CurrentDirectory = cwd; }
@@ -302,6 +307,8 @@ static class Testes
         Clicar(central.Daily);
         Botao("+ Atividade");
         Pagina().Children.OfType<TextBox>().First().Text = "Finalizei o cadastro";
+        Clicar(central.Bugs);
+        Exigir(Pagina().Children.OfType<TextBox>().First().Text == "Finalizei o cadastro");
         Botao("Salvar");
         Botao("Preparar Daily");
         Exigir(Pagina().Children.OfType<TextBox>().ElementAt(1).Text.Contains("Finalizei o cadastro"));
@@ -312,6 +319,18 @@ static class Testes
         Exigir(central.Rolagem.ScrollableWidth == 0 && b.Itens(true).Count == 4);
         Botao("Horários");
         Foto("horarios");
+        Exigir(central.Rolagem.ScrollableWidth == 0);
+        int minutos = 0;
+        var convite = new Convite(new(false, 0, "Daily", "") {
+            Agenda = new(DateTime.Now, Frequencia.Diaria, 1) { Categoria = Categoria.Convite }
+        }, 1, (n, abrir) => minutos = n);
+        var botoes = ((StackPanel)convite.Content).Children.OfType<WrapPanel>().SelectMany(x => x.Children.OfType<Button>()).ToList();
+        void Acionar(string texto) => Clicar(botoes.Single(b => Equals(b.Content, texto)));
+        Acionar("+");
+        Acionar("+");
+        Acionar("−");
+        Acionar("Adiar");
+        Exigir(minutos == 10 && botoes.Any(b => Equals(b.Content, "Abrir Daily")));
         Botao("‹ Voltar");
         Clicar((Button)central.FindName("Bugs"));
         var inicial = b.Projetos().Single(p => p.Id == b.Opcao("ultimo/True"));

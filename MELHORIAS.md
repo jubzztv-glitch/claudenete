@@ -19,10 +19,10 @@ O app usa a pasta da conversa, mesmo quando outra pasta está selecionada na Cen
 - [x] Cadastro de projetos independente do histórico, favoritos e troca da pasta sem mudar o ID. A Central usa a lista do Claude e as pastas lembradas como sugestões iniciais.
 - [x] Bugs por projeto, notas globais ou por projeto, busca, filtros, comentários nos bugs, revisões, vínculos, edição rápida e exportação. A exclusão exige confirmação e remove o registro, o histórico e os vínculos do banco ativo. A lixeira antiga aparece somente para tipos com itens anteriormente descartados, sem expiração. Backups e exportações anteriores permanecem intactos. A prévia Markdown básica reconhece títulos, listas com hífen e blocos de código.
 - [x] SQLite em `Config.Pasta/dados/claudenete.db`, cópias locais em `backups`. O backup diário guarda a primeira captura disponível do dia com registros. Há sete cópias diárias, além das manuais e anteriores à restauração. O banco, as exportações e as cópias contêm texto legível.
-- [x] Na Central, selecione uma pasta e abra **Projeto e agentes**. Cada combinação de projeto, agente e tipo começa bloqueada. Habilitar pede confirmação a cada registro novo até desmarcar a segunda opção. Os botões de teste do Windows geram registros reais quando aprovados. Mudar a pasta ou restaurar um backup revoga autorizações.
-- [x] No Windows, o executável aceita `--registrar <Claude|Codex|Copilot> <bug|nota> <chave> <título> <texto>` a partir da pasta cadastrada. A ação do plugin está em [registrar](plugin/claudenete/skills/registrar/SKILL.md). Apenas criação por projeto. A origem é declarada pelo cliente, sem autenticação. As chaves controlam esse fluxo e não isolam processos com acesso aos arquivos da conta. Os eventos de atividade não criam registros.
-- [x] Rodar `dotnet run --project testes/Trabalho` no Windows para verificar o banco temporário, pedidos simultâneos, permissões, diálogo de confirmação e edição da Central.
-- [ ] Validar em sessão real do Claude Code, integrar os clientes Codex e Copilot, testar a interface Avalonia no Linux e levar o comando de criação ao Linux. Leitura e edição por agentes e MCP ficam para outra etapa.
+- [x] No Windows, a aba **Agentes** controla todos os projetos cadastrados, inclusive os futuros. A chave geral exige nova ativação após a prévia. Permissões por pasta antigas não concedem acesso. Renomear ou trocar a pasta mantém o ID do projeto. A restauração pela Central desliga a integração.
+- [x] A CLI aceita criação e edição de título e texto por Claude, Codex e Copilot. A pasta de trabalho precisa corresponder à raiz cadastrada. A autoria é declarada pelo cliente, sem autenticação. Nenhuma permissão impede processos com acesso direto aos arquivos da conta. A exclusão é manual. Consulte a [sintaxe dos comandos](plugin/claudenete/skills/registrar/SKILL.md).
+- [x] Execute `dotnet run --project testes/Trabalho` no Windows. Usa dados temporários, janelas WPF e um canal de teste.
+- [ ] Validar em sessão real do Claude Code e testar os clientes Codex e Copilot. A interface Linux continua sem as novas abas e sem CLI de registro.
 
 ### Próximas sessões
 
@@ -31,41 +31,21 @@ O app usa a pasta da conversa, mesmo quando outra pasta está selecionada na Cen
   - À esquerda ficam o resumo, os bugs por status e os atalhos para favoritos, projetos com registros recentes e anotações fixadas.
   - À direita aparece a mesma animação do personagem ativo, com nome e visual aplicados, resumo e atividade recente. A escolha acompanha o avatar do usuário, hoje disponível apenas como Claudenete.
 - [x] Usuário validou as laterais e o posicionamento em dois monitores.
-- [ ] Incluir lembretes e Daily nas laterais. Validar “Todas as origens” junto com a Daily.
+- [x] Atalhos nas laterais para Lembretes e Daily. As duas abas filtram por projeto e origem.
 - [ ] Reservar a criação da Kyra, do Claudinei e dos dois personagens a definir para a sessão de Blender. Manter o rabo de cavalo e o suéter padrão no plano da Claudenete.
-- [ ] Avaliar em etapas posteriores os avisos do PR #3 e a Daily opcional do PR #2. Manter Bugs e Anotações com seleção de projeto dentro da aba.
+- [ ] Avaliar em etapas posteriores os avisos do PR #3. Manter Bugs e Anotações com seleção de projeto dentro da aba.
 
-### Próximas etapas
+### Lembretes e Daily na beta local do Windows
 
-2. Centralizar a validação das permissões globais e a identificação dos agentes.
-3. Integrar as permissões a Bugs e Anotações.
-4. Implementar Lembretes e recorrências.
-5. Implementar a Daily e o fechamento do expediente.
-
-### Decisões para as próximas etapas
-
-- Daily global com filtros por projeto, convite pelo personagem, som exclusivo fixo e preenchimento guiado na Central. Permitir inclusão e edição manual, inclusive de atividades registradas por agentes.
-- Quando autorizado, o agente registra uma atividade por tarefa relevante concluída. Daily, fechamento do expediente e integração com IA devem poder ser ativados separadamente. Manter o fluxo manual local, sem consumo de tokens.
-- Lembretes com ocorrência única ou recorrência diária, semanal e mensal. Reutilizar o SQLite local.
-- No aviso da Daily, **−** e **+** diminuem ou aumentam o intervalo de adiamento em 5 minutos por clique. **Adiar** faz a Claudenete lembrar de novo após o intervalo escolhido, sem mudar a recorrência. **Abrir Daily** leva à página da Daily com as atividades e anotações do dia.
-- Criar atalhos para Agentes em Bugs, Anotações, Lembretes e Daily. Exibir interruptores com descrições curtas diretamente nas abas, mesmo em “Todos os projetos”.
-- Permitir configurar se o agente pode editar apenas registros próprios ou também os manuais e de outros agentes.
-
-### Agentes e sino de aprovações na beta local do Windows
-
-- [x] A aba Agentes salva as escolhas globais no config.json. Até a integração das regras globais, a autorização real continua em **Projeto e agentes**, por pasta, agente e tipo.
-- [x] **Agentes → Testar sino** simula um pedido sem gravar dados. Clique várias vezes para testar a fila. O som exclusivo respeita o volume do personagem, o silêncio e o modo jogo.
-- [x] O sino à esquerda reúne pedidos de criação de bugs e anotações que exigem confirmação. O balão de conversas permanece independente. Fechar o painel adia a decisão. Aprovar vale para um pedido. Se o avatar estiver fechado, o comando local mantém o diálogo anterior.
-- [ ] Validar o fluxo com o Claude real. A identificação de origem continua declarada pelo cliente.
-
-### Proposta de permissões globais para a próxima entrega
-
-- **Abrangência.** Aplicar as mesmas permissões a todos os projetos atuais e futuros. Vincular cada operação ao projeto da pasta de trabalho do agente, independentemente do filtro da Central. A Daily agrega as atividades, mas o agente só pode atuar no projeto atual.
-- **Aba Agentes.** Incluir um interruptor geral e controles individuais para Claude, Codex e Copilot. Desligar o geral suspende registros automáticos, criação, edição e pedidos de confirmação. Preservar as preferências, as animações e os avisos de atividade do personagem.
-- **Controles por funcionalidade.** No rodapé fixo de Bugs, Anotações, Lembretes e Daily, mostrar “Permitir criação” (“Registro automático” na Daily), “Permitir edição” e “Pedir confirmação”. Sincronizar nos dois sentidos com a aba Agentes. Explicar cada controle em uma linha, indicar que vale para todos os projetos e incluir atalho para Agentes. Na Daily e em Agentes, avisar sobre possível consumo de tokens.
-- **Edição e exclusão.** Quando a edição estiver habilitada, limitar por padrão aos registros do próprio agente. Permitir ampliar para qualquer registro do projeto atual, inclusive manual ou de outro agente. Manter a exclusão exclusivamente manual. Hoje o cliente declara a origem sem autenticação. Considerar essa limitação ao validar a autoria.
-- **Instalação e migração.** Começar com integrações desligadas e confirmação antes de salvar ativada. Ao atualizar, exigir ativação explícita para o alcance global, sem ampliar automaticamente autorizações antigas de uma pasta.
-- **Possível evolução.** Avaliar uma lista opcional de projetos excluídos se houver demanda.
+- [x] A abertura do SQLite v1 cria uma cópia `antes-da-agenda-*.db` antes de atualizar para v2. A versão nova restaura cópias v1 e v2. Builds antigas precisam da cópia v1.
+- [x] **Lembretes** permite criar, editar, concluir, adiar e excluir. Há ocorrência única ou repetição diária, semanal e mensal no horário local. Em meses curtos, o dia se ajusta ao fim do mês e retorna ao original no próximo mês possível. Concluir pula ocorrências já vencidas.
+- [x] A Claudenete aberta verifica a fila ao iniciar e a cada 10 segundos. Silêncio, modo jogo configurado e conversas aguardando resposta deixam o aviso pendente. O próximo aviso mostra a contagem. A reserva no banco expira em dois minutos caso o app seja interrompido.
+- [x] **Daily** reúne atividades, resumos e anotações criadas ou modificadas no dia, com filtros por projeto e origem. **Preparar Daily** e **Fechar expediente** preenchem os títulos das atividades filtradas e permitem completar próximos passos e impedimentos. O fluxo manual é local.
+- [x] Em **Daily → Horários**, cada convite começa desligado. Aplique cada horário separadamente. O convite usa som próprio. Os botões − e + ajustam o adiamento em passos de cinco minutos sem mudar a recorrência. **Abrir Daily** volta ao dia atual.
+- [x] **Agentes → Daily → Criar** permite registro de atividades por agentes habilitados. Com o app aberto e o Claude autorizado, o hook do plugin pede uma atividade por tarefa relevante concluída. Esse fluxo depende do agente e pode consumir tokens. O app não envia o histórico a uma API de IA. Codex e Copilot podem usar a CLI, sem hook automático nesta versão.
+- [x] O rodapé sincroniza criação, edição e confirmação com Agentes. Por padrão, edição só de itens próprios. A opção de outros autores inclui itens manuais do projeto atual. A CLI da Daily edita atividades, enquanto os resumos e horários permanecem manuais.
+- [x] **Agentes → Testar sino** simula solicitações. **Projeto e agentes** testa criações reais. A aprovação vale para uma operação e o app revalida as permissões antes de salvar. Com o avatar fechado, a CLI usa um diálogo local.
+- [ ] Validar avisos em suspensão e modo jogo reais, conferir o som e acompanhar uma tarefa do início ao fim com o plugin atualizado.
 
 As seções abaixo registram o diagnóstico original e propostas futuras. O andamento acima prevalece.
 
