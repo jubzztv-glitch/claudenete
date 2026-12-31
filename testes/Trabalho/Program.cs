@@ -17,6 +17,12 @@ static class Testes
     [STAThread]
     static void Main()
     {
+        var area = new System.Drawing.Rectangle(-1920, 40, 1920, 1040);
+        Exigir(Tela.AoLado(new(-1850, 42, 280, 270), area, 300, 360, 10) == new System.Drawing.Rectangle(-1560, 40, 300, 360));
+        Exigir(Tela.AoLado(new(-300, 800, 280, 270), area, 1040, 660, 10).X == -1350);
+        Exigir(Tela.AoLado(new(-580, 800, 280, 270), area, 300, 360, 10).X == -300);
+        Exigir(Tela.AoLado(new(-1000, 800, 280, 270), area, 1040, 660, 10).X == area.Left);
+        Exigir(Tela.AoLado(new(-1000, 800, 280, 270), area, 2000, 1200, 10) == area);
         var raiz = Directory.CreateTempSubdirectory("claudenete-").FullName;
         try
         {
@@ -132,12 +138,14 @@ static class Testes
         dialogos.SetApartmentState(ApartmentState.STA);
         dialogos.Start();
         dialogos.Join();
-        var appWpf = new App();
+        var appWpf = new App { SomenteRecursos = true };
         appWpf.InitializeComponent();
         var config = new Config();
         var menu = new Opcoes();
         menu.Ligar(config);
-        var central = new Central(config, menu, () => { }) { LembrarTamanho = false, RaizTeste = raiz };
+        using var ativo = new Busto(Path.Combine(AppContext.BaseDirectory, config.Atual.Pacote));
+        ativo.Desenhar(new Cena("parada", 0, "neutral"));
+        var central = new Central(config, menu, () => { }) { LembrarTamanho = false, RaizTeste = raiz, PersonagemAtivo = ativo.Tela };
         var tela = (FrameworkElement)central.Content;
         void Foto(string nome, int largura = 1040)
         {
@@ -229,6 +237,10 @@ static class Testes
             Exigir(campos[0].MaxLength == Limites.Titulo && campos[1].MaxLength == Limites.Texto(bug) && campos[2].MaxLength == Limites.Tags);
             campos[1].Text = "Texto alterado";
             campos[2].Text = "tags";
+            Foto(bug ? "bug-laterais" : "nota-laterais", 1680);
+            Exigir(central.Resumo.Visibility == Visibility.Visible && central.AoVivo.Source == ativo.Tela);
+            Foto(bug ? "bug-compacto" : "nota-compacta", 1040);
+            Exigir(central.Resumo.Visibility == Visibility.Collapsed && campos[1].Text == "Texto alterado" && busca.Text == "manual");
             var acoes = editor.Children.OfType<WrapPanel>().Single();
             Clicar((Button)acoes.Children[1]);
             Exigir(!b.Itens().Any(i => i.Bug == bug && i.Tags == "tags"));
@@ -247,6 +259,35 @@ static class Testes
         Rapida(false);
         Foto("notas",790);
         Console.WriteLine("OK: editar e cancelar diretamente nas duas listas, preservando a busca.");
+        var avatar = new Personagem(config) { PodeFechar = true };
+        avatar.Show();
+        central.Width = 790;
+        central.Show();
+        void EsperarLayout() => central.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        EsperarLayout();
+        var area = Tela.AreaDe(Tela.Onde(avatar));
+        foreach (bool direita in new[] { true, false })
+        {
+            var tamanho = Tela.Onde(avatar);
+            Tela.Mover(avatar, direita ? area.Left : area.Right - tamanho.Width, area.Bottom - tamanho.Height);
+            EsperarLayout();
+            avatar.JanelinhaProjetos.IsOpen = true;
+            EsperarLayout();
+            var onde = Tela.Onde(avatar);
+            var inicio = avatar.Projetos.PointToScreen(new Point());
+            var fim = avatar.Projetos.PointToScreen(new Point(avatar.Projetos.ActualWidth, avatar.Projetos.ActualHeight));
+            if (area.Width >= onde.Width + fim.X - inicio.X)
+                Exigir(direita ? inicio.X >= onde.Right : fim.X <= onde.Left);
+            Exigir(fim.Y <= area.Bottom + 1);
+            avatar.JanelinhaProjetos.IsOpen = false;
+            central.PosicionarAoLado(avatar);
+            EsperarLayout();
+            var janela = Tela.Onde(central);
+            if (area.Width >= onde.Width + janela.Width)
+                Exigir(direita ? janela.Left >= onde.Right : janela.Right <= onde.Left);
+            Console.WriteLine($"OK: avatar {onde.X}, projetos {inicio.X}, Central {janela.X}.");
+        }
+        avatar.Close();
         central.Close();
         Console.WriteLine("OK: navegação, criação manual e salvamento de nota ao trocar de aba.");
     }

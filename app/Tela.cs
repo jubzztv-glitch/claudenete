@@ -66,6 +66,19 @@ static partial class Tela
 
     public static Retangulo AreaDe(Retangulo r) => Forms.Screen.FromRectangle(r).WorkingArea;
 
+    internal static Retangulo AoLado(Retangulo avatar, Retangulo area, int largura, int altura, int folga)
+    {
+        largura = Math.Min(largura, area.Width);
+        altura = Math.Min(altura, area.Height);
+        int direita = area.Right - avatar.Right, esquerda = avatar.Left - area.Left;
+        // Se nenhum lado comporta a janela, cobrir o mínimo possível do personagem.
+        bool usarDireita = direita >= largura || (esquerda < largura && direita >= esquerda);
+        int x = usarDireita ? avatar.Right + folga : avatar.Left - largura - folga;
+        int y = avatar.Top + (avatar.Height - altura) / 2;
+        return new(Math.Clamp(x, area.Left, area.Right - largura),
+                   Math.Clamp(y, area.Top, area.Bottom - altura), largura, altura);
+    }
+
     public static bool Visivel(Retangulo r) => Forms.Screen.AllScreens.Any(t =>
     {
         var parte = Retangulo.Intersect(t.WorkingArea, r);

@@ -32,7 +32,9 @@ public partial class Central
     static readonly SolidColorBrush Destaque = new(Color.FromRgb(255, 154, 100));
     static readonly SolidColorBrush Fundo = new(Color.FromRgb(10, 42, 47));
 
-    void IniciarTrabalho(bool tipo)
+    partial void AtualizarLaterais(List<Registro>? dados);
+
+    void IniciarTrabalho(bool tipo, long? destino = null, long? nota = null)
     {
         bugs = tipo;
         if (Trabalho.Content == null)
@@ -59,7 +61,14 @@ public partial class Central
                 });
             };
             sincronizar.Start();
-            Closed += (_, _) => { sincronizar.Stop(); atraso.Stop(); banco?.Dispose(); };
+            Closed += (_, _) =>
+            {
+                sincronizar.Stop();
+                atraso.Stop();
+#if LINUX
+                banco?.Dispose();
+#endif
+            };
             Activated += (_, _) => { if (atualizarLista != null && concluir == null) Tentar(atualizarLista); };
         }
         Tentar(() =>
@@ -78,8 +87,14 @@ public partial class Central
                     .Concat(config.Perfil.Projetos.Keys).Distinct();
                 foreach (var pasta in sugestoes.Where(Directory.Exists)) banco.Adicionar(pasta);
             }
-            projeto = banco.Opcao("ultimo/" + bugs);
-            Lista();
+            if (destino.HasValue) Selecionar(destino.Value);
+            else
+            {
+                projeto = banco.Opcao("ultimo/" + bugs);
+                Lista();
+            }
+            if (nota.HasValue && banco.Itens().Find(i => i.Id == nota && !i.Excluido && !i.Bug) is { } item)
+                Editar(item);
         });
     }
 
@@ -352,7 +367,7 @@ public partial class Central
         string[] antigos = itens.Any(i => i.Bug == bugs && i.Excluido) ? ["Lixeira antiga"] : [];
         var estado = Caixa(filtros, bugs ? ["Todos os status", .. estados, .. antigos] : ["Todas as notas", "Fixadas", .. antigos], 0, 154);
         var prioridade = bugs ? Caixa(filtros, ["Prioridades", .. niveis], 0, 132) : null;
-        var origem = Caixa(filtros, ["Origens", "Manual", .. Caderno.Agentes], 0, 122);
+        var origem = Caixa(filtros, ["Todas as origens", "Manual", .. Caderno.Agentes], 0, 164);
         var barra = new DockPanel { Margin = new Thickness(0,6,0,4) };
         pagina.Children.Add(barra);
         var ordenar = new StackPanel { Orientation = Orientation.Horizontal };
@@ -440,7 +455,8 @@ public partial class Central
                 abrir.Background = Fundo;
             }
         }
-        atualizarLista = () => { itens = banco.Itens(); Mostrar(); };
+        atualizarLista = () => { itens = banco.Itens(); Mostrar(); AtualizarLaterais(itens); };
+        AtualizarLaterais(itens);
         Mostrar();
         ordem.SelectionChanged += (_, _) => Mostrar();
         busca.TextChanged += (_, _) => Mostrar();
@@ -631,6 +647,7 @@ public partial class Central
             var acao = r.Id == 0 ? "Criação manual" : r.Estado != novo.Estado ? $"{r.Estado} → {novo.Estado}" :
                 novo.Comentarios.Length != r.Comentarios.Length ? "Comentário" : "Edição manual";
             r = banco.Salvar(novo, acao, vinculo);
+            AtualizarLaterais(null);
             vinculo = 0;
             if (comentario != null) comentario.Text = "";
             salvo.Text = $"Salvo · #{r.Id} · revisão {r.Revisao}";

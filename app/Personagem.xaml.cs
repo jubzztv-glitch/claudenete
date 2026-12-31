@@ -53,6 +53,14 @@ public partial class Personagem : Window
         Height = Width * Proporcao;
         palco.Aparencia = config.Aparencia;
         Cara.Source = palco.Tela;
+        JanelinhaProjetos.CustomPopupPlacementCallback = (tamanho, _, _) =>
+        {
+            var avatar = Tela.Onde(this);
+            var r = Tela.AoLado(avatar, Tela.AreaDe(avatar), (int)Math.Ceiling(tamanho.Width),
+                (int)Math.Ceiling(tamanho.Height), (int)Math.Round(10 * avatar.Width / ActualWidth));
+            var origem = Cara.PointToScreen(new Point());
+            return [new CustomPopupPlacement(new Point(r.X - origem.X, r.Y - origem.Y), PopupPrimaryAxis.None)];
+        };
         palco.Bateu += () => Bateu?.Invoke();
         MouseLeftButtonDown += Arrastar;
         MouseWheel += Rodar;
@@ -235,6 +243,7 @@ public partial class Personagem : Window
         if (central != null)
         {
             if (central.WindowState == WindowState.Minimized) SystemCommands.RestoreWindow(central);
+            central.PosicionarAoLado(this);
             central.Activate();
             return;
         }
@@ -242,7 +251,8 @@ public partial class Personagem : Window
         {
             palco.Aparencia = config.Aparencia;
             VisualAplicado?.Invoke();
-        }, palco.Caminho);
+        }, palco.Caminho) { PersonagemAtivo = palco.Tela };
+        central.Loaded += (janela, _) => ((Central)janela).PosicionarAoLado(this);
         central.Closed += (_, _) => central = null;
         central.Show();
     }
@@ -258,7 +268,6 @@ public partial class Personagem : Window
         config.Salvar();
         if (!IsVisible || JanelinhaPainel.IsOpen) return; // ele já foi fazer outra coisa
         Projetos.Encher(destinos, projetos, config);
-        JanelinhaProjetos.HorizontalOffset = (Botoes.ActualWidth - Projetos.Width) / 2;
         JanelinhaProjetos.IsOpen = true;
     }
 

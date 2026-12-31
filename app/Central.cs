@@ -46,6 +46,8 @@ public partial class Central : Window
         Loaded += (_, _) => LimitarAreaInicial();
         Closing += (_, _) => { if (LembrarTamanho) SalvarTamanho(); };
         AcompanharContorno();
+        Conteudo.SizeChanged += (_, _) => AjustarLaterais();
+        Closed += (_, _) => banco?.Dispose();
         NomeAvatar.Text = config.Atual.Nome;
         Closed += (_, _) => menu.Parar();
 #endif
@@ -123,7 +125,7 @@ public partial class Central : Window
 #endif
     }
 
-    void Abrir(bool editar, Button? outra = null)
+    void Abrir(bool editar, Button? outra = null, long? destino = null, long? nota = null)
     {
         if (!ConcluirEdicao()) return;
         bool trabalho = outra != null;
@@ -149,7 +151,7 @@ public partial class Central : Window
         if (outra != null)
         {
             TituloPagina.Text = outra == Bugs ? "Bugs" : "Anotações";
-            IniciarTrabalho(outra == Bugs);
+            IniciarTrabalho(outra == Bugs, destino, nota);
         }
         foreach (var b in new[] { Avatar, Ajustes, Bugs, Notas })
         {
@@ -205,6 +207,21 @@ public partial class Central : Window
             Math.Max(0, area.Top - janela.Top) / dpi.DpiScaleY,
             Math.Max(0, janela.Right - area.Right) / dpi.DpiScaleX,
             Math.Max(0, janela.Bottom - area.Bottom) / dpi.DpiScaleY);
+    }
+
+    internal void PosicionarAoLado(Window personagem)
+    {
+        if (WindowState != WindowState.Normal) return;
+        var avatar = Tela.Onde(personagem);
+        var area = Tela.AreaDe(avatar);
+        // A troca de monitor pode mudar o tamanho físico da Central.
+        if (Tela.AreaDe(Tela.Onde(this)) != area) Tela.Mover(this, area.X, area.Y);
+        var janela = Tela.Onde(this);
+        var dpi = VisualTreeHelper.GetDpi(this);
+        MinWidth = Math.Min(790, area.Width / dpi.DpiScaleX);
+        MinHeight = Math.Min(520, area.Height / dpi.DpiScaleY);
+        Tela.Ajustar(this, Tela.AoLado(avatar, area, janela.Width, janela.Height,
+            (int)Math.Round(10 * dpi.DpiScaleX)));
     }
 
     void LimitarAreaInicial()

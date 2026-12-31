@@ -101,7 +101,7 @@
                AllowsTransparency="True" PopupAnimation="Fade">
             <eu:Painel x:Name="Conversas" />
         </Popup>
-        <Popup x:Name="JanelinhaProjetos" PlacementTarget="{Binding ElementName=Botoes}" Placement="Top" VerticalOffset="-8"
+        <Popup x:Name="JanelinhaProjetos" PlacementTarget="{Binding ElementName=Cara}" Placement="Custom"
                AllowsTransparency="True" PopupAnimation="Fade">
             <eu:Lista x:Name="Projetos" />
         </Popup>

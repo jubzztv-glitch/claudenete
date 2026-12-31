@@ -22,9 +22,12 @@ public partial class App : Application
     Forms.NotifyIcon? bandeja;
     Forms.ToolStripMenuItem itemMostrar = null!, itemSilenciar = null!;
 
+    internal bool SomenteRecursos { get; init; }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (SomenteRecursos) return;
         if (e.Args.FirstOrDefault()=="--registrar")
         {
             Shutdown(PedidoLocal.Executar(e.Args));
