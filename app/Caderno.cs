@@ -262,17 +262,20 @@ internal sealed class Caderno : IDisposable
         if (Numero("select count(*) from itens") == 0) return;
         var nome = $"diario-{DateTime.Now:yyyy-MM-dd}";
         if (File.Exists(Path.Combine(backups, nome + ".db"))) return;
-        Backup(nome);
+        Backup(nome, substituir: false);
         foreach (var arquivo in Directory.GetFiles(backups, "diario-*.db").OrderDescending().Skip(7)) File.Delete(arquivo);
     }
-    public void Backup(string nome)
+    public void Backup(string nome, bool substituir = true)
     {
         var destino = Path.Combine(backups, nome + ".db");
         var temp = destino + Guid.NewGuid() + ".tmp";
         try
         {
             using (var copia = Abrir(temp)) db.BackupDatabase(copia);
-            File.Move(temp, destino, true);
+            // Dois clientes podem concluir a cópia diária juntos. A primeira cópia publicada vence.
+            try { File.Move(temp, destino, substituir); }
+            catch (IOException) when (!substituir && File.Exists(destino)) { }
+            catch (UnauthorizedAccessException) when (!substituir && File.Exists(destino)) { }
         }
         finally { File.Delete(temp); }
     }
