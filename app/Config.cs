@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Claudenete;
 
@@ -16,10 +17,15 @@ public class Config
     public double Largura { get; set; } = 340; // esta não é em pixels: acompanha a escala do monitor
     public double? LarguraCentral { get; set; }
     public double? AlturaCentral { get; set; }
-    public string Som { get; set; } = Aviso.Padrao;
-    public int Volume { get; set; } = Aviso.VolumePadrao; // de 0 a 100
-    public string Personalidade { get; set; } = "";
-    public AparenciaAvatar Aparencia { get; set; } = new();
+    public int Versao { get; set; } = 2;
+    public string AvatarAtivo { get; set; } = Catalogo.Original;
+    public Dictionary<string, Perfil> Perfis { get; set; } = [];
+    [JsonIgnore] public Avatar Atual => Catalogo.Obter(AvatarAtivo);
+    [JsonIgnore] public Perfil Perfil => Perfis.TryGetValue(Atual.Id, out var p) && p != null ? p : Perfis[Atual.Id] = new();
+    [JsonIgnore] public string Som { get => Perfil.Som; set => Perfil.Som = value; }
+    [JsonIgnore] public int Volume { get => Perfil.Volume; set => Perfil.Volume = value; }
+    [JsonIgnore] public string Personalidade { get => Perfil.Personalidade; set => Perfil.Personalidade = value; }
+    [JsonIgnore] public AparenciaAvatar Aparencia { get => Perfil.Aparencia; set => Perfil.Aparencia = value; }
     public bool Silencioso { get; set; }
     public bool SilenciarEmJogo { get; set; } = true;
     public bool AbrirComWindows { get; set; } = true;
@@ -27,19 +33,39 @@ public class Config
     public string AbrirEm { get; set; } = ""; // o último lugar escolhido para abrir projetos
     public Dictionary<string, DateTime> Pastas { get; set; } = []; // as que já estiveram na lista de projetos, e quando foram usadas
 
+    public static Config Converter(string json)
+    {
+        var config = JsonSerializer.Deserialize<Config>(json) ?? new();
+        config.Perfis ??= [];
+        config.Pastas ??= [];
+        if (config.Perfis.Count == 0)
+            config.Perfis[Catalogo.Original] = JsonSerializer.Deserialize<Perfil>(json) ?? new();
+        config.Versao = 2;
+        config.AvatarAtivo = config.Atual.Id;
+        config.Perfil.Conferir(config.Atual);
+        return config;
+    }
+
     public static Config Ler()
     {
-        try { return JsonSerializer.Deserialize<Config>(File.ReadAllText(Arquivo)) ?? new(); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return new(); }
+        foreach (var caminho in new[] { Arquivo, Arquivo + ".bak" })
+        {
+            try { return Converter(File.ReadAllText(caminho)); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { }
+        }
+        return new();
     }
 
     public void Salvar()
     {
+        var temporario = Arquivo + ".tmp";
         try
         {
             Directory.CreateDirectory(Pasta);
-            File.WriteAllText(Arquivo, JsonSerializer.Serialize(this));
+            File.WriteAllText(temporario, JsonSerializer.Serialize(this));
+            if (File.Exists(Arquivo)) File.Replace(temporario, Arquivo, Arquivo + ".bak");
+            else File.Move(temporario, Arquivo);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // só perde a lembrança
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 }

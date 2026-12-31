@@ -35,7 +35,7 @@ public partial class Central : Window
     public Central(Config config, Opcoes menu, Action confirmar, string? caminho = null)
     {
         InitializeComponent();
-        previa = new Busto(caminho ?? System.IO.Path.Combine(AppContext.BaseDirectory, "busto.zip"));
+        previa = new Busto(caminho ?? System.IO.Path.Combine(AppContext.BaseDirectory, config.Atual.Pacote));
         this.config = config;
         this.confirmar = confirmar;
 #if !LINUX

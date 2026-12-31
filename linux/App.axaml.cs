@@ -45,14 +45,13 @@ public partial class App : Application
         MontarBandeja();
         Silenciar(config.Silencioso);
         AplicarPersonalidade();
-        AplicarAviso();
         personagem.Menu.Ligar(config);
         personagem.VisualAplicado += () =>
         {
             if (config.Personalidade != jeito.Nome) AplicarPersonalidade();
             else config.Salvar();
         };
-        personagem.Menu.TrocouAviso += () => { AplicarAviso(); Chamar(); };
+        personagem.Menu.TrocouAviso += () => { config.Salvar(); Chamar(config.Perfil.AvisoPara(null)); };
         personagem.Menu.TrocouJogo += config.Salvar;
         personagem.Menu.TrocouAbertura += () =>
         {
@@ -60,7 +59,12 @@ public partial class App : Application
             if (!Abertura.Aplicar(config)) balao.Dizer("O sistema não me deixou mudar isso.", personagem);
         };
         Abertura.Aplicar(config);
-        personagem.Bateu += aviso.Tocar;
+        personagem.Bateu += () =>
+        {
+            if (pendente is not { } som) return;
+            pendente = null;
+            Tocar(som);
+        };
 
         humor.Mudou += personagem.Mostrar;
         humor.Avisar += Avisar;
@@ -147,23 +151,28 @@ public partial class App : Application
         personagem.Vestir(jeito);
     }
 
-    void AplicarAviso()
-    {
-        config.Volume = Math.Clamp(config.Volume, 0, 100);
-        config.Som = aviso.Escolher(config.Som, config.Volume);
-        config.Salvar();
-    }
+    SomDoAviso? pendente, carregado;
 
     void Avisar(Momento momento, string conversa)
     {
-        Chamar();
+        Chamar(config.Perfil.AvisoPara(humor.PastaDoAviso));
         balao.Dizer(jeito.Frase(momento), personagem, conversa);
     }
 
-    /// <summary>No toc-toc o som espera a mão dela encostar na tela. Sem ela à vista, toca na hora.</summary>
-    void Chamar()
+    void Chamar(SomDoAviso som)
     {
-        if (config.Som != Aviso.TocToc || !personagem.Bater()) aviso.Tocar();
+        if (som.Som == config.Atual.SomDaBatida && personagem.Bater()) pendente = som;
+        else Tocar(som);
+    }
+
+    void Tocar(SomDoAviso som)
+    {
+        if (som != carregado)
+        {
+            aviso.Escolher(som.Som, som.Volume);
+            carregado = som;
+        }
+        aviso.Tocar();
     }
 
     void Sair()

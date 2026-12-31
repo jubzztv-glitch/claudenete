@@ -23,7 +23,7 @@ public partial class Opcoes : UserControl
 
     public void Ligar(Config config)
     {
-        Listar(Sons, Aviso.Nomes, config.Som, nome => { config.Som = nome; TrocouAviso?.Invoke(); });
+        Listar(Sons, config.Atual.Sons, config.Som, nome => { config.Som = nome; TrocouAviso?.Invoke(); });
         Volume.Value = config.Volume;
         Quanto.Text = $"{config.Volume}%";
         Volume.ValueChanged += (_, e) =>

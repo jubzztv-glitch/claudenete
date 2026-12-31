@@ -11,7 +11,7 @@ public class Aviso
     /// <summary>Neste ela também bate na tela, e o som sai na batida.</summary>
     public const string TocToc = "Toc-toc";
     public const int VolumePadrao = 50; // o som como foi gerado; em 100 fica 4 vezes mais forte, ainda sem estourar
-    public static readonly string[] Nomes = ["Gota", Padrao, "Vidro", "Sopro", "Toque", "Robozinha", TocToc];
+    public static readonly string[] Nomes = Catalogo.Todos.SelectMany(a => a.Sons).Distinct().ToArray();
 
     const int CabecalhoWav = 44;
     /// <summary>Do mais comum no Ubuntu para o menos. O aplay vai direto na placa, então fica por último.</summary>

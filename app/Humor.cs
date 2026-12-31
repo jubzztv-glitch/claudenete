@@ -32,7 +32,7 @@ public class Humor
     /// <summary>Um aviso por vez: o seguinte só sai depois deste tempo.</summary>
     public static readonly TimeSpan EntreAvisos = TimeSpan.FromSeconds(5);
 
-    record Chamado(string Sessao, Momento Momento, string Nome);
+    record Chamado(string Sessao, Momento Momento, string Nome, string Pasta);
 
     readonly Dictionary<string, Conversa> conversas = [];
     readonly List<Chamado> fila = [];
@@ -43,6 +43,7 @@ public class Humor
     /// <summary>As que o registro do Claude Code diz que estão abertas e no meio de algo: destas ela não desiste, por mais que demorem.</summary>
     public IReadOnlySet<string> Ocupadas { get; set; } = new HashSet<string>();
 
+    public string PastaDoAviso { get; private set; } = "";
     /// <summary>A conversa que chamou por último, mesmo que o silêncio tenha engolido o aviso.</summary>
     public string UltimaQueChamou { get; private set; } = "";
     public Momento Atual { get; private set; } = Momento.Ociosa;
@@ -76,7 +77,7 @@ public class Humor
         Decidir(agora);
         var chama = e.Nome is "Stop" or "StopFailure" || novo == Momento.Esperando && antes != novo;
         if (chama || antes != novo) fila.RemoveAll(x => x.Sessao == e.Sessao); // o que ela ia dizer já ficou velho
-        if (chama) fila.Add(new(e.Sessao, novo, Nome(c)));
+        if (chama) fila.Add(new(e.Sessao, novo, Nome(c), c.Pasta));
         Chamar(agora);
     }
 
@@ -94,6 +95,7 @@ public class Humor
         fila.RemoveAt(0);
         avisado = (proximo.Sessao, agora);
         UltimaQueChamou = proximo.Sessao;
+        PastaDoAviso = proximo.Pasta;
         Avisar?.Invoke(proximo.Momento, proximo.Nome);
     }
 

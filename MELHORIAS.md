@@ -4,8 +4,8 @@
 
 - [x] Central com barra de título integrada, controles de janela, redimensionamento, maximização e recuperação do último tamanho dentro da área útil. O recorte e a linha iluminada compartilham a mesma curva. Visual validado pelo usuário.
 - [x] Aba Personagem com prévia proporcional, campos limitados e conjunto centralizado. Testes locais em 790 × 520, 1040 × 660 e maximizada. Ainda conferir outras escalas e monitores.
-- [ ] Incorporar a correção de desligamento do Linux do PR #4.
-- [ ] Preparar catálogo e preferências por personagem, com som e volume por pasta de projeto.
+- [x] Correção de desligamento do Linux incorporada do PR #4 em `93d1da7`. Falta validar em uma sessão Linux real.
+- [x] Catálogo interno com a Claudenete e perfis por ID. Som e volume podem variar por pasta de projeto. A fila conserva a pasta de origem do aviso.
 - [ ] Redesenhar Preferências com a prévia aplicada e separar os controles gerais.
 - [ ] Reservar a criação da Kyra, do Claudinei e dos dois personagens a definir para a sessão de Blender. Manter o rabo de cavalo e o suéter padrão no plano da Claudenete.
 - [ ] Avaliar em etapas posteriores os avisos do PR #3 e a Daily opcional do PR #2. Manter Bugs e Anotações com seleção de projeto dentro da aba.

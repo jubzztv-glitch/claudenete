@@ -14,7 +14,7 @@ public partial class Personagem : Window
     const int Margem = 24, FolgaDoClique = 6;
     const double Menor = 205, Maior = 700, Proporcao = 976.0 / 1024; // no menor cabem os botões; a proporção é a do busto
 
-    readonly Palco palco = new();
+    readonly Palco palco;
     readonly DispatcherTimer some = new() { Interval = TimeSpan.FromMilliseconds(700) };
     readonly DispatcherTimer acalma = new() { Interval = TimeSpan.FromSeconds(3) };
     readonly DispatcherTimer pensa = new() { Interval = TimeSpan.FromMilliseconds(400) };
@@ -47,6 +47,7 @@ public partial class Personagem : Window
     public Personagem(Config config)
     {
         this.config = config;
+        palco = new(System.IO.Path.Combine(AppContext.BaseDirectory, config.Atual.Pacote));
         InitializeComponent();
         Width = Math.Clamp(config.Largura, Menor, Maior);
         Height = Width * Proporcao;
