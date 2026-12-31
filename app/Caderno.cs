@@ -19,6 +19,7 @@ internal static class Limites
 
 internal record PastaTrabalho(long Id, string Nome, string Caminho, bool Favorita)
 {
+    public const string SemVinculo = "Sem vínculo com projeto";
     public string Destaque => (Favorita ? "★ " : "") + Nome;
     public string Local => Caminho == "" ? "" : "  ·  " + Caminho;
     public string Original => new DirectoryInfo(Caminho).Name;

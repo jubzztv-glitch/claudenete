@@ -25,13 +25,7 @@ public partial class Central
         else Abrir(false, Lembretes, r.Projeto);
     }
 
-    List<PastaTrabalho> PastasAgenda(bool todos)
-    {
-        var lista = Escopos(todos, false);
-        int i = todos ? 1 : 0;
-        lista[i] = new(0, "Sem projeto", "", false);
-        return lista;
-    }
+    List<PastaTrabalho> PastasAgenda(bool todos) => Escopos(todos, false);
 
     void ListarAgenda()
     {

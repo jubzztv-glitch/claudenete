@@ -251,7 +251,7 @@ public partial class Central
     {
         List<PastaTrabalho> lista = [];
         if (todos) lista.Add(new(-1, "Todos os projetos", "", false));
-        if (!bug) lista.Add(new(0, "Anotações globais", "", false));
+        if (!bug) lista.Add(new(0, PastaTrabalho.SemVinculo, "", false));
         lista.AddRange(banco.Projetos());
         return lista;
     }

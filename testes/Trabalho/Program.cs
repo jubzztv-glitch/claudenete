@@ -627,6 +627,30 @@ static class Testes
         Exigir(central.ActualWidth >= central.MinWidth - 1 && central.ActualHeight >= central.MinHeight - 1);
         Clicar(central.Daily);
         EsperarLayout();
+        var filtroProjeto = Pagina().Children.OfType<ComboBox>().First();
+        Exigir(((PastaTrabalho)filtroProjeto.Items[0]).Id == -1);
+        Exigir(filtroProjeto.Items[1] is PastaTrabalho { Id: 0, Nome: "Sem vínculo com projeto" });
+        filtroProjeto.IsDropDownOpen = true;
+        EsperarLayout();
+        var opcao = (ComboBoxItem)filtroProjeto.ItemContainerGenerator.ContainerFromIndex(1);
+        var selecionada = (ComboBoxItem)filtroProjeto.ItemContainerGenerator.ContainerFromIndex(0);
+        Exigir(selecionada.IsSelected);
+        var destaque = new[] { selecionada, opcao }.FirstOrDefault(item => item.IsHighlighted);
+        if (destaque != null)
+        {
+            var fundo = (Border)destaque.Template.FindName("Opcao", destaque);
+            Exigir(fundo.Background.ToString() == "#FF30616A");
+        }
+        Exigir(selecionada.Foreground.ToString() == "#FFF2FAFA" && opcao.Foreground.ToString() == "#FFF2FAFA");
+        var opcoes = (FrameworkElement)((System.Windows.Controls.Primitives.Popup)filtroProjeto.Template.FindName("PART_Popup", filtroProjeto)).Child;
+        var captura = new RenderTargetBitmap((int)opcoes.ActualWidth, (int)opcoes.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+        captura.Render(opcoes);
+        var pngFiltro = new PngBitmapEncoder();
+        pngFiltro.Frames.Add(BitmapFrame.Create(captura));
+        using (var arquivoFiltro = File.Create(Path.Combine(AppContext.BaseDirectory, "projetos-filtro.png"))) pngFiltro.Save(arquivoFiltro);
+        filtroProjeto.IsDropDownOpen = false;
+        EsperarLayout();
+        Console.WriteLine("OK: rótulo e contraste do filtro de projetos.");
         var faixaDia = Cartao(0).Children.OfType<WrapPanel>().First();
         var popup = faixaDia.Children.OfType<System.Windows.Controls.Primitives.Popup>().Single();
         Clicar((Button)popup.PlacementTarget);

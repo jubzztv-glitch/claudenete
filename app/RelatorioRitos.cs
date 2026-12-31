@@ -11,7 +11,7 @@ internal static class RelatorioRitos
     public static Ata Registro(Registro r, List<PastaTrabalho> pastas) =>
         r.Agenda!.Categoria == Categoria.Atividade
             ? new(0, "Atividades", r.Agenda.Quando.Date, [], [],
-                [new(r.Id, r.Projeto, pastas.Find(p => p.Id == r.Projeto)?.Nome ?? "Sem projeto", r.Titulo, r.Texto)], true)
+                [new(r.Id, r.Projeto, pastas.Find(p => p.Id == r.Projeto)?.Nome ?? PastaTrabalho.SemVinculo, r.Titulo, r.Texto)], true)
             : Caderno.LerAta(r);
 
     public static bool Incluir(Registro r, Ata ata, long projeto) => projeto < 0 || (r.Projeto == projeto && (projeto != 0 || ata.Atividades.Length == 0))

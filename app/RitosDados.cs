@@ -150,7 +150,7 @@ internal sealed partial class Caderno
         var nomes = Projetos().ToDictionary(p => p.Id, p => p.Nome);
         return Itens(true).Where(r => r.Agenda!.Categoria == Categoria.Atividade && r.Agenda.Quando.Date == dia.Date
             && (projeto < 0 || r.Projeto == projeto)).Select(r =>
-            new Captura(r.Id, r.Projeto, nomes.GetValueOrDefault(r.Projeto, "Sem projeto"), r.Titulo, r.Texto)).ToArray();
+            new Captura(r.Id, r.Projeto, nomes.GetValueOrDefault(r.Projeto, PastaTrabalho.SemVinculo), r.Titulo, r.Texto)).ToArray();
     }
 
     public static bool RegistroRito(Registro r) => r.Agenda?.Categoria is Categoria.Resumo or Categoria.Atividade;

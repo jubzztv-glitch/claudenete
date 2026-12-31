@@ -70,7 +70,7 @@ public partial class Central
                 b.ToolTip = texto;
                 b.Content = new TextBlock { Text = texto, TextTrimming = TextTrimming.CharacterEllipsis };
             }
-            Atalhos.Children.Add(Rotulo(alvo?.Nome ?? (projeto == 0 ? "Anotações globais" : "Todos os projetos"), 18));
+            Atalhos.Children.Add(Rotulo(alvo?.Nome ?? (projeto == 0 ? PastaTrabalho.SemVinculo : "Todos os projetos"), 18));
             var abertos = itens.Count(i => i.Bug && i.Estado == estados[0]);
             if (projeto != 0)
             {
