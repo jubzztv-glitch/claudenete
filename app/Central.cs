@@ -143,7 +143,7 @@ public partial class Central : Window
         Visivel(Trabalho, trabalho);
 #if !LINUX
         PermissoesGlobais.Children.Clear();
-        if (trabalho) RodapeAgentes(dailyAtiva ? Recurso.Daily : agendaAtiva ? Recurso.Lembrete : outra == Bugs ? Recurso.Bug : Recurso.Nota);
+        if (trabalho && !agendaAtiva) RodapeAgentes(outra == Bugs ? Recurso.Bug : Recurso.Nota);
         Visivel(PainelAgentes, outra == Agentes);
         Rolagem.VerticalAlignment = outra != null ? System.Windows.VerticalAlignment.Top : System.Windows.VerticalAlignment.Center;
         Rolagem.ScrollToTop();
@@ -201,7 +201,7 @@ public partial class Central : Window
         var topo = Linha(painel);
         Botao(topo, "Agentes", () => Abrir(false, Agentes));
         var alcance = config.Agentes.Ativa ? "Todos os projetos" : "Todos os projetos · integração desligada";
-        topo.Children.Add(Rotulo(alcance + (tipo == Recurso.Daily ? " · IA pode consumir tokens" : ""), 13, true));
+        topo.Children.Add(Rotulo(alcance, 13, true));
         var linha = Linha(painel);
         linha.IsEnabled = config.Agentes.Ativa && (RaizTeste != null || LembrarTamanho);
         void Opcao(string nome, string ajuda, bool valor, Action<bool> mudar)
@@ -217,7 +217,7 @@ public partial class Central : Window
                 SalvarRegras();
             });
         }
-        Opcao(tipo == Recurso.Daily ? "Registro automático" : "Permitir criação", "Adicionar registros", regras.Criar, v => regras.Criar = v);
+        Opcao("Permitir criação", "Adicionar registros", regras.Criar, v => regras.Criar = v);
         Opcao("Permitir edição", config.Agentes.EditarDeOutros ? "Qualquer autor" : "Só do próprio agente", regras.Editar, v => regras.Editar = v);
         Opcao("Pedir confirmação", "Aprovar antes de salvar", regras.Confirmar, v => regras.Confirmar = v);
     }

@@ -137,10 +137,18 @@ public partial class Personagem : Window
     /// <summary>Bate na tela por dentro. Falso se ela estiver escondida ou minimizada.</summary>
     public bool Bater() => palco.Bater();
 
+    bool mostrandoAviso;
+    internal void ExibirAviso(bool exibir)
+    {
+        mostrandoAviso = exibir;
+        TrocarCara();
+    }
+
     void TrocarCara()
     {
         var sacudida = acalma.IsEnabled;
-        palco.Pedir(sacudida ? jeito.CaraDoChacoalho : jeito.Cara(momento), momento == Momento.Ociosa && !sacudida);
+        var estado = mostrandoAviso && momento is Momento.Cochilando or Momento.Ociosa ? Momento.Pedido : momento;
+        palco.Pedir(sacudida ? jeito.CaraDoChacoalho : jeito.Cara(estado), estado == Momento.Ociosa && !sacudida);
     }
 
     /// <summary>Escondida ou minimizada, ela para e não gasta nada.</summary>

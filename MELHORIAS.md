@@ -31,19 +31,20 @@ O app usa a pasta da conversa, mesmo quando outra pasta está selecionada na Cen
   - À esquerda ficam o resumo, os bugs por status e os atalhos para favoritos, projetos com registros recentes e anotações fixadas.
   - À direita aparece a mesma animação do personagem ativo, com nome e visual aplicados, resumo e atividade recente. A escolha acompanha o avatar do usuário, hoje disponível apenas como Claudenete.
 - [x] Usuário validou as laterais e o posicionamento em dois monitores.
-- [x] Atalhos nas laterais para Lembretes e Daily. As duas abas filtram por projeto e origem.
+- [x] Atalhos nas laterais para Lembretes e Ritos. Ambos filtram por projeto. A origem fica só em Lembretes.
 - [ ] Reservar a criação da Kyra, do Claudinei e dos dois personagens a definir para a sessão de Blender. Manter o rabo de cavalo e o suéter padrão no plano da Claudenete.
 - [ ] Avaliar em etapas posteriores os avisos do PR #3. Manter Bugs e Anotações com seleção de projeto dentro da aba.
 
-### Lembretes e Daily na beta local do Windows
+### Lembretes e Ritos na beta local do Windows
 
 - [x] A abertura do SQLite v1 cria uma cópia `antes-da-agenda-*.db` antes de atualizar para v2. A versão nova restaura cópias v1 e v2. Builds antigas precisam da cópia v1.
 - [x] **Lembretes** permite criar, editar, concluir, adiar e excluir. Há ocorrência única ou repetição diária, semanal e mensal no horário local. Em meses curtos, o dia se ajusta ao fim do mês e retorna ao original no próximo mês possível. Concluir pula ocorrências já vencidas.
 - [x] A Claudenete aberta verifica a fila ao iniciar e a cada 10 segundos. Silêncio, modo jogo configurado e conversas aguardando resposta deixam o aviso pendente. O próximo aviso mostra a contagem. A reserva no banco expira em dois minutos caso o app seja interrompido.
-- [x] **Daily** reúne atividades, resumos e anotações criadas ou modificadas no dia, com filtros por projeto e origem. **Preparar Daily** e **Fechar expediente** preenchem os títulos das atividades filtradas e permitem completar próximos passos e impedimentos. O fluxo manual é local.
-- [x] Em **Daily → Horários**, cada convite começa desligado. Aplique cada horário separadamente. O convite usa som próprio. Os botões − e + ajustam o adiamento em passos de cinco minutos sem mudar a recorrência. **Abrir Daily** volta ao dia atual.
-- [x] **Agentes → Daily → Criar** permite registro de atividades por agentes habilitados. Com o app aberto e o Claude autorizado, o hook do plugin pede uma atividade por tarefa relevante concluída. Esse fluxo depende do agente e pode consumir tokens. O app não envia o histórico a uma API de IA. Codex e Copilot podem usar a CLI, sem hook automático nesta versão.
-- [x] O rodapé sincroniza criação, edição e confirmação com Agentes. Por padrão, edição só de itens próprios. A opção de outros autores inclui itens manuais do projeto atual. A CLI da Daily edita atividades, enquanto os resumos e horários permanecem manuais.
+- [x] **Ritos** reúne atividades e resumos por projeto e data. Clique na data para abrir o calendário. **Preparar Daily** sugere as atividades do dia anterior ao selecionado. **Fechar expediente** usa as do dia selecionado. Anotações continuam na própria aba.
+- [x] Em **Ritos → Horários**, ative Daily, almoço e fim do expediente separadamente. Escolha hora e minuto e clique em **Aplicar**. **Novo rito** permite escolher nome, descrição, data, horário e recorrência.
+- [x] Lembretes e ritos personalizados aceitam 25 caracteres no título e 100 na descrição. Registros antigos maiores continuam legíveis. Lembretes têm toque próprio, Ritos usa o som da Daily e o sino permanece nas aprovações. Os cards acompanham o avatar. O X dispensa a ocorrência sem excluir o registro. Os botões − e + ajustam o adiamento em passos de cinco minutos.
+- [x] **Agentes → Ritos → Criar** permite registro de atividades por agentes habilitados. Com o app aberto e o Claude autorizado, o hook do plugin pede uma atividade por tarefa relevante concluída. Esse fluxo depende do agente e pode consumir tokens. O app não envia o histórico a uma API de IA. Codex e Copilot podem usar a CLI, sem hook automático nesta versão.
+- [x] Bugs e Anotações mantêm o rodapé de permissões. Para Lembretes e Ritos, use a aba Agentes. Por padrão, edição só de itens próprios. A opção de outros autores inclui itens manuais do projeto atual. A CLI pode editar atividades e agendar ritos personalizados na pasta atual. Ritos personalizados exigem a permissão correspondente em Ritos e Lembretes. Os três horários globais são manuais.
 - [x] **Agentes → Testar sino** simula solicitações. **Projeto e agentes** testa criações reais. A aprovação vale para uma operação e o app revalida as permissões antes de salvar. Com o avatar fechado, a CLI usa um diálogo local.
 - [ ] Validar avisos em suspensão e modo jogo reais, conferir o som e acompanhar uma tarefa do início ao fim com o plugin atualizado.
 

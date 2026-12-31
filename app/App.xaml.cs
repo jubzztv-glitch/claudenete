@@ -18,6 +18,7 @@ public partial class App : Application
     Escuta? escuta;
     CanalAprovacoes? aprovacoes;
     readonly Aviso sino = new();
+    FilaSonora filaSonora = null!;
     Voz? voz;
     Personagem personagem = null!;
     Personalidade jeito = null!;
@@ -89,9 +90,7 @@ public partial class App : Application
         Abertura.Aplicar(config);
         personagem.Bateu += () =>
         {
-            if (pendente is not { } som) return;
-            pendente = null;
-            Tocar(som);
+            filaSonora.Batida();
         };
 
         voz = new Voz();
@@ -101,13 +100,14 @@ public partial class App : Application
         var relogio = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         relogio.Tick += (_, _) => { Calar(); humor.Chamada(voz.Aberta, DateTime.UtcNow); humor.Passar(DateTime.UtcNow); _ = Interrupcao.Conferir(humor); Ocupar(); };
         relogio.Start();
+        filaSonora = new(() => { Calar(); return humor.Quieta; });
         IniciarAgenda();
 
         Mostrar();
         personagem.TocouSino += () =>
         {
             Calar();
-            if (!humor.Quieta) sino.TocarSino(config.Volume);
+            if (!humor.Quieta) filaSonora.Enfileirar(() => sino.TocarSino(config.Volume));
         };
         aprovacoes = new(Dispatcher, (pedido, cancelamento) =>
         {
@@ -185,17 +185,18 @@ public partial class App : Application
         personagem.Vestir(jeito);
     }
 
-    SomDoAviso? pendente, carregado;
+    SomDoAviso? carregado;
 
     void Avisar(Momento momento, string conversa)
     {
-        Chamar(config.Perfil.AvisoPara(humor.PastaDoAviso));
+        var som = config.Perfil.AvisoPara(humor.PastaDoAviso);
+        filaSonora.Enfileirar(() => Chamar(som));
         balao.Dizer(jeito.Frase(momento), personagem, conversa);
     }
 
     void Chamar(SomDoAviso som)
     {
-        if (som.Som == config.Atual.SomDaBatida && personagem.Bater()) pendente = som;
+        if (som.Som == config.Atual.SomDaBatida && personagem.Bater()) filaSonora.AguardarBatida(() => Tocar(som));
         else Tocar(som);
     }
 
@@ -219,6 +220,7 @@ public partial class App : Application
     {
         if (bandeja is not null) Personalidade.Recolher(); // a segunda cópia, que só chama a primeira, não mexe nisso
         escuta?.Dispose();
+        filaSonora?.Parar();
         PararAgenda();
         aprovacoes?.Dispose();
         voz?.Dispose();

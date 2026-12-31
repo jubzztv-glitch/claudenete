@@ -14,18 +14,19 @@ internal static class PedidoLocal
         {
             long alvo = 0;
             bool editar = args.FirstOrDefault() == "--editar";
-            bool lembrete = args.Length >= 3 && args[2] == "lembrete";
-            if (args.Length != (editar ? 7 : 6) + (lembrete ? 2 : 0) || (!editar && args[0] != "--registrar")
-                || (editar && (!long.TryParse(args[6], out alvo) || alvo <= 0)) || args[2] is not ("bug" or "nota" or "lembrete" or "daily")) return 2;
+            bool agendado = args.Length >= 3 && args[2] is "lembrete" or "rito";
+            if (args.Length != (editar ? 7 : 6) + (agendado ? 2 : 0) || (!editar && args[0] != "--registrar")
+                || (editar && (!long.TryParse(args[6], out alvo) || alvo <= 0)) || args[2] is not ("bug" or "nota" or "lembrete" or "rito" or "daily")) return 2;
             Compromisso? agenda = null;
             if (args[2] == "daily")
                 agenda = new(DateTime.Today, Frequencia.Unica, DateTime.Today.Day) { Categoria = Categoria.Atividade };
-            if (lembrete)
+            if (agendado)
             {
                 if (!DateTime.TryParseExact(args[^2], "yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture,
                     System.Globalization.DateTimeStyles.None, out var quando) || !Enum.TryParse<Frequencia>(args[^1], true, out var freq)
                     || !Enum.IsDefined(freq)) return 2;
-                agenda = new(quando, freq, quando.Day);
+                agenda = new(quando, freq, quando.Day)
+                    { Categoria = args[2] == "rito" ? Categoria.Personalizado : Categoria.Lembrete };
             }
             using var banco = new Caderno(raizTeste ?? Config.Pasta);
             banco.Solicitar(new(args[1], Environment.CurrentDirectory, args[2] == "bug", args[4], args[5], args[3]) { Alvo = alvo, Agenda = agenda },

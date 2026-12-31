@@ -32,7 +32,7 @@
                 <CheckBox x:Name="Geral" Style="{StaticResource Chave}" Content="Permitir que agentes criem e editem registros"
                           FontSize="16" IsChecked="{Binding Ativa}"/>
                 <TextBlock Style="{StaticResource Detalhe}"
-                           Text="Só em Bugs, Anotações, Lembretes e Daily. Desligar esta opção mantém os sons, as animações e os avisos."/>
+                           Text="Só em Bugs, Anotações, Lembretes e Ritos. Desligar esta opção mantém os sons, as animações e os avisos."/>
                 <DockPanel Margin="0,5,0,0">
                     <Button x:Name="Testar" DockPanel.Dock="Right" Content="Testar sino" Visibility="Collapsed"
                             ToolTip="Simular uma aprovação sem criar registros" Margin="10,0,0,0"/>
@@ -90,14 +90,14 @@
                         <CheckBox IsChecked="{Binding Confirmar}" AutomationProperties.Name="Lembretes, pedir confirmação"/>
                     </UniformGrid>
                     <UniformGrid Columns="4" Height="38" DataContext="{Binding Daily}">
-                        <TextBlock Text="Daily" VerticalAlignment="Center"/>
-                        <CheckBox IsChecked="{Binding Criar}" AutomationProperties.Name="Daily, registro automático"/>
-                        <CheckBox IsChecked="{Binding Editar}" AutomationProperties.Name="Daily, Editar"/>
-                        <CheckBox x:Name="ConfirmarDaily" IsChecked="{Binding Confirmar}" AutomationProperties.Name="Daily, pedir confirmação"/>
+                        <TextBlock Text="Ritos" VerticalAlignment="Center"/>
+                        <CheckBox IsChecked="{Binding Criar}" AutomationProperties.Name="Ritos, registro automático"/>
+                        <CheckBox IsChecked="{Binding Editar}" AutomationProperties.Name="Ritos, Editar"/>
+                        <CheckBox x:Name="ConfirmarDaily" IsChecked="{Binding Confirmar}" AutomationProperties.Name="Ritos, pedir confirmação"/>
                     </UniformGrid>
                     <Border Height="1" Background="#365C62" Margin="0,5"/>
                     <TextBlock Style="{StaticResource Detalhe}" Text="Ative “Pedir confirmação” para aprovar cada criação ou edição antes de salvar. Se desativar, o agente salva as alterações permitidas sem perguntar."/>
-                    <TextBlock Style="{StaticResource Detalhe}" Text="Na Daily, “Criar” permite registrar atividades automaticamente."/>
+                    <TextBlock Style="{StaticResource Detalhe}" Text="Ritos permite registrar atividades. Agendar ritos personalizados também exige permissão em Lembretes."/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Cartao}" Margin="0,12,0,0">

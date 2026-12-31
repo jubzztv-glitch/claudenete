@@ -6,6 +6,7 @@ namespace Claudenete;
 
 internal static class Limites
 {
+    public const int TituloLembrete = 25, TextoLembrete = 100;
     public const int Apelido = 60, Busca = 150, Titulo = 200, Tags = 250;
     public const int Descricao = 16000, Nota = 50000, Passos = 6000, Esperado = 3000, Solucao = 8000, Comentario = 2000;
     public static int Texto(bool bug) => bug ? Descricao : Nota;
@@ -24,14 +25,20 @@ internal record PastaTrabalho(long Id, string Nome, string Caminho, bool Favorit
     public override string ToString() => Destaque + Local;
 }
 
-internal enum Categoria { Lembrete, Atividade, Resumo, Convite, Fechamento }
+internal enum Categoria { Lembrete, Atividade, Resumo, Convite, Fechamento, Almoco, Personalizado }
 internal enum Frequencia { Unica, Diaria, Semanal, Mensal }
 
 internal record Compromisso(DateTime Quando, Frequencia Frequencia, int Dia, DateTime? Adiado = null, bool Concluido = false)
 {
     public Categoria Categoria { get; init; }
-    public bool Convite => Categoria is Categoria.Convite or Categoria.Fechamento;
-    public bool Notificar => !Concluido && (Convite || Categoria == Categoria.Lembrete);
+    public bool Dispensado { get; init; }
+    public bool Convite => Categoria is Categoria.Convite or Categoria.Fechamento or Categoria.Almoco or Categoria.Personalizado;
+    public string Nome => Categoria switch
+    {
+        Categoria.Convite => "Daily", Categoria.Fechamento => "Fechamento", Categoria.Almoco => "Almoço",
+        Categoria.Personalizado => "Rito", _ => "Lembrete"
+    };
+    public bool Notificar => !Dispensado && !Concluido && (Convite || Categoria == Categoria.Lembrete);
     public DateTime Vencimento => Adiado ?? Quando;
     public string Resumo => $"{Quando:dd/MM/yyyy HH:mm} · {Frequencia switch
     {
@@ -118,7 +125,7 @@ internal record Pedido(string Agente, string Pasta, bool Bug, string Titulo, str
     public Compromisso? Agenda { get; init; }
     public Recurso Tipo => Agenda?.Categoria == Categoria.Atividade ? Recurso.Daily : Agenda != null ? Recurso.Lembrete : Bug ? Recurso.Bug : Recurso.Nota;
     public string Detalhes => Agenda == null || Tipo == Recurso.Daily ? Texto : Agenda.Resumo + "\n" + Texto;
-    public string Pergunta() => $"Permitir {(Alvo == 0 ? "criar" : "editar")} {(Tipo == Recurso.Daily ? "atividade da Daily" : Agenda != null ? "lembrete" : Bug ? "bug" : "anotação")}{(Alvo == 0 ? "" : $" #{Alvo}")}?";
+    public string Pergunta() => $"Permitir {(Alvo == 0 ? "criar" : "editar")} {(Tipo == Recurso.Daily ? "atividade da Daily" : Agenda?.Categoria == Categoria.Personalizado ? "rito" : Agenda != null ? "lembrete" : Bug ? "bug" : "anotação")}{(Alvo == 0 ? "" : $" #{Alvo}")}?";
     public string? Apelido { get; init; }
 
     public Pedido ComProjeto(PastaTrabalho projeto) => this with
@@ -252,7 +259,7 @@ internal sealed class Caderno : IDisposable
 
     public void Programar(Categoria categoria, TimeSpan? hora, DateTime agora)
     {
-        if (categoria is not (Categoria.Convite or Categoria.Fechamento)) throw new ArgumentException("Aviso inválido.");
+        if (categoria is not (Categoria.Convite or Categoria.Fechamento or Categoria.Almoco)) throw new ArgumentException("Aviso inválido.");
         var anterior = Itens(true).SingleOrDefault(r => r.Agenda!.Categoria == categoria);
         if (hora == null)
         {
@@ -264,16 +271,28 @@ internal sealed class Caderno : IDisposable
             throw new ArgumentOutOfRangeException(nameof(hora));
         var quando = agora.Date + hora.Value;
         if (quando < agora.Date.AddHours(agora.Hour).AddMinutes(agora.Minute)) quando = quando.AddDays(1);
-        string titulo = categoria == Categoria.Convite ? "Vamos preparar a Daily?" : "Hora de fechar o expediente";
+        string titulo = categoria switch
+        {
+            Categoria.Convite => "Vamos preparar a Daily?",
+            Categoria.Almoco => "Hora de almoçar!",
+            _ => "Hora de fechar o expediente"
+        };
         var item = anterior ?? new Registro(false, 0, titulo, "");
         Salvar(item with { Agenda = new(quando, Frequencia.Diaria, quando.Day) { Categoria = categoria } }, "Horário do aviso");
+    }
+
+    public void Dispensar(Registro item, DateTime agora)
+    {
+        var a = item.Agenda!;
+        Salvar(item with { Agenda = a.Frequencia == Frequencia.Unica
+            ? a with { Dispensado = true, Adiado = null } : a.Concluir(agora) }, "Aviso dispensado");
     }
 
     public Registro Resolver(Registro item, DateTime agora, int minutos = 0)
     {
         var a = item.Agenda!;
-        if (!a.Notificar) throw new InvalidOperationException("Este registro não tem aviso pendente.");
-        var alterado = minutos > 0 ? a with { Adiado = agora.AddMinutes(minutos) } : a.Concluir(agora);
+        if (!a.Notificar && !a.Dispensado) throw new InvalidOperationException("Este registro não tem aviso pendente.");
+        var alterado = minutos > 0 ? a with { Adiado = agora.AddMinutes(minutos), Dispensado = false } : a.Concluir(agora);
         return Salvar(item with { Agenda = alterado }, minutos > 0 ? "Adiamento" : "Conclusão");
     }
 
@@ -285,7 +304,7 @@ internal sealed class Caderno : IDisposable
         {
             total = (int)Numero("select count(*) from agenda where vencimento <= $0", agora.Ticks);
             if (total == 0) return null;
-            long id = Numero("select id from agenda where vencimento <= $0 and reserva <= $0 order by vencimento limit 1", agora.Ticks);
+            long id = Numero("select id from agenda where vencimento <= $0 and reserva <= $0 order by vencimento,id limit 1", agora.Ticks);
             if (id == 0) return null;
             Executar("update agenda set reserva=$0 where id=$1", agora.AddMinutes(2).Ticks, id);
             var item = Atual(id);
@@ -347,6 +366,11 @@ internal sealed class Caderno : IDisposable
                 r => JsonSerializer.Deserialize<Registro>(r.GetString(0)), item.Id).SingleOrDefault();
             Limites.Validar(campo, valor, limite, anterior == null ? null : ler(anterior));
         }
+        if (item.Agenda?.Categoria is Categoria.Lembrete or Categoria.Personalizado)
+        {
+            Conferir("Título", item.Titulo, Limites.TituloLembrete, x => x.Titulo);
+            Conferir("Descrição", item.Texto, Limites.TextoLembrete, x => x.Texto);
+        }
         Conferir(item.Bug ? "Descrição" : "Conteúdo", item.Texto, Limites.Texto(item.Bug), x => x.Texto);
         Conferir("Tags", item.Tags, Limites.Tags, x => x.Tags);
         Conferir("Passos", item.Passos, Limites.Passos, x => x.Passos);
@@ -374,12 +398,20 @@ internal sealed class Caderno : IDisposable
     public void Acesso(long projeto, bool bug, string agente, Permissao modo) => Opcao(Regra(projeto, bug, agente), (long)modo);
 
 #else
-    public Permissao Acesso(Pedido p, Registro? alvo = null) =>
-        Autorizacao.Ler(diretorio).Avaliar(p.Agente, p.Tipo, alvo?.Origem);
+    public Permissao Acesso(Pedido p, Registro? alvo = null)
+    {
+        var regras = Autorizacao.Ler(diretorio);
+        var modo = regras.Avaliar(p.Agente, p.Tipo, alvo?.Origem);
+        if (p.Agenda?.Categoria != Categoria.Personalizado) return modo;
+        // Um rito personalizado é um lembrete listado em Ritos. Respeitar os dois controles.
+        var rito = regras.Avaliar(p.Agente, Recurso.Daily, alvo?.Origem);
+        if (modo == Permissao.Bloquear || rito == Permissao.Bloquear) return Permissao.Bloquear;
+        return modo == Permissao.Perguntar || rito == Permissao.Perguntar ? Permissao.Perguntar : Permissao.Permitir;
+    }
 
     public long Solicitar(Pedido p, Func<PastaTrabalho, Pedido, bool> confirmar)
     {
-        if (p.Agenda != null && (p.Bug || p.Agenda.Categoria is not (Categoria.Atividade or Categoria.Lembrete)))
+        if (p.Agenda != null && (p.Bug || p.Agenda.Categoria is not (Categoria.Atividade or Categoria.Lembrete or Categoria.Personalizado)))
             throw new ArgumentException("Categoria inválida.");
         if (!Agentes.Contains(p.Agente) || !Path.IsPathFullyQualified(p.Pasta) || !Directory.Exists(p.Pasta)
             || p.Titulo.Trim().Length is 0 or > Limites.Titulo || p.Texto.Length > Limites.Texto(p.Bug) || p.Chave.Trim().Length is 0 or > 128
@@ -391,6 +423,11 @@ internal sealed class Caderno : IDisposable
             alvo = Atual(p.Alvo);
             if (alvo == null || alvo.Excluido || alvo.Projeto != id || alvo.Bug != p.Bug || alvo.Agenda?.Categoria != p.Agenda?.Categoria)
                 throw new UnauthorizedAccessException();
+        }
+        if (p.Tipo == Recurso.Lembrete)
+        {
+            Limites.Validar("Título", p.Titulo, Limites.TituloLembrete, alvo?.Titulo);
+            Limites.Validar("Descrição", p.Texto, Limites.TextoLembrete, alvo?.Texto);
         }
         var modo = Acesso(p, alvo);
         if (id == 0 || modo is not (Permissao.Permitir or Permissao.Perguntar)) throw new UnauthorizedAccessException();

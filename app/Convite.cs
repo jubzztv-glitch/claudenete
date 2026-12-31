@@ -1,6 +1,5 @@
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
+using System.Globalization;
 using System.Windows.Threading;
 
 namespace Claudenete;
@@ -14,9 +13,21 @@ public partial class App
 
     void IniciarAgenda()
     {
+        balao.IsVisibleChanged += (_, _) => SuspenderConvite();
+        personagem.Fila.IsVisibleChanged += (_, _) => SuspenderConvite();
+        personagem.JanelinhaProjetos.Opened += (_, _) => SuspenderConvite();
+        personagem.JanelinhaPainel.Opened += (_, _) => SuspenderConvite();
         despertador.Tick += (_, _) => ConferirAgenda();
         despertador.Start();
         Dispatcher.InvokeAsync(ConferirAgenda, DispatcherPriority.ApplicationIdle);
+    }
+
+    bool Ocupada() => balao.IsVisible || personagem.Fila.IsVisible ||
+        personagem.JanelinhaProjetos.IsOpen || personagem.JanelinhaPainel.IsOpen;
+
+    void SuspenderConvite()
+    {
+        if (Ocupada()) convite?.Close();
     }
 
     void PararAgenda()
@@ -31,7 +42,7 @@ public partial class App
         try
         {
             Calar();
-            if (humor.Quieta || humor.Andamento().Espera || personagem.Fila.IsVisible)
+            if (humor.Quieta || humor.Andamento().Espera || Ocupada())
             {
                 convite?.Close();
                 return;
@@ -43,6 +54,7 @@ public partial class App
                 if (atual?.Revisao != convite.Item.Revisao || atual.Criado != convite.Item.Criado) convite.Close();
                 else return;
             }
+            if (filaSonora.Ocupada) return;
             var r = agenda.Reservar(DateTime.Now, out int total);
             if (r == null) return;
             if (!personagem.IsVisible || personagem.WindowState == WindowState.Minimized) Mostrar();
@@ -54,82 +66,78 @@ public partial class App
                     if (r.Agenda!.Convite) agenda.Resolver(r, DateTime.Now);
                 }
                 else agenda.Resolver(r, DateTime.Now, minutos);
-            }) { Owner = personagem };
-            convite.Closed += (_, _) => convite = null;
+            }, () => agenda.Dispensar(r, DateTime.Now)) { Owner = personagem };
+            convite.Closed += (_, _) => { convite = null; personagem.ExibirAviso(false); };
+            personagem.ExibirAviso(true);
             convite.Show();
-            if (r.Agenda!.Convite) somAgenda.TocarDaily(config.Volume);
+            if (r.Agenda!.Convite) filaSonora.Enfileirar(() => somAgenda.TocarDaily(config.Volume));
             else
             {
                 var pasta = agenda.Projetos().Find(p => p.Id == r.Projeto)?.Caminho;
-                var som = config.Perfil.AvisoPara(pasta);
-                somAgenda.Escolher(som.Som, som.Volume);
-                somAgenda.Tocar();
+                var volume = config.Perfil.AvisoPara(pasta).Volume;
+                filaSonora.Enfileirar(() => somAgenda.TocarLembrete(volume));
             }
         }
         catch (Exception e)
         {
             System.Diagnostics.Trace.WriteLine(e);
-            if (convite is { IsVisible: false }) convite = null;
+            if (convite is { IsVisible: false }) convite.Close();
         }
     }
 }
 
-internal sealed class Convite : Window
+internal sealed partial class Convite : Window
 {
     internal Registro Item { get; }
-    internal Convite(Registro item, int total, Action<int, bool> responder)
+    internal Convite(Registro item, int total, Action<int, bool> responder, Action dispensar)
     {
+        InitializeComponent();
         Item = item;
-        Width = 368;
-        SizeToContent = SizeToContent.Height;
-        ShowInTaskbar = ShowActivated = false;
-        Topmost = true;
-        WindowStyle = WindowStyle.None;
-        ResizeMode = ResizeMode.NoResize;
-        Background = new SolidColorBrush(Color.FromRgb(11, 41, 46));
-        Foreground = Brushes.White;
-        var painel = new StackPanel { Margin = new Thickness(18) };
-        Content = painel;
-        var laranja = new SolidColorBrush(Color.FromRgb(255, 154, 100));
-        var tipo = item.Agenda!.Convite ? "Daily" : "Lembrete";
-        painel.Children.Add(new TextBlock { Text = total > 1 ? $"{tipo} · {total} avisos pendentes" : tipo, Foreground = laranja });
-        painel.Children.Add(new TextBlock { Text = item.Titulo, FontSize = 18, MaxHeight = 74,
-            Margin = new Thickness(0, 8, 0, 4), TextWrapping = TextWrapping.Wrap, ToolTip = item.Titulo });
-        painel.Children.Add(new TextBlock { Text = item.Agenda!.Resumo });
-        if (item.Texto != "") painel.Children.Add(new ScrollViewer { MaxHeight = 95, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Content = new TextBlock { Text = item.Texto, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) } });
-        var erro = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = laranja };
-        var linha = new WrapPanel();
-        painel.Children.Add(linha);
-        void Botao(string nome, Action acao)
-        {
-            var b = new Button { Content = nome, Padding = new Thickness(9, 6, 9, 6), Margin = new Thickness(0, 10, 6, 0),
-                Foreground = Brushes.White, Background = new SolidColorBrush(Color.FromRgb(31, 77, 83)) };
-            b.Click += (_, _) =>
-            {
-                try { acao(); }
-                catch (Exception e) { erro.Text = e.Message; }
-            };
-            linha.Children.Add(b);
-        }
+        var a = item.Agenda!;
+        Icone.Text = a.Convite ? "\uE787" : "\uE823";
+        Tipo.Text = total > 1 ? $"{a.Nome} · {total} avisos pendentes" : a.Nome;
+        var data = a.Vencimento.Date == DateTime.Today ? "Hoje" :
+            a.Vencimento.ToString("d 'de' MMMM", CultureInfo.GetCultureInfo("pt-BR"));
+        Horario.Text = $"{data} às {a.Vencimento:HH:mm}";
+        Titulo.Text = item.Titulo;
+        Titulo.ToolTip = item.Titulo;
+        Descricao.Text = item.Texto;
+        if (item.Texto == "") Detalhes.Visibility = Visibility.Collapsed;
+        Abrir.Content = a.Categoria == Categoria.Convite ? "Abrir Daily" : a.Convite ? "Abrir Ritos" : "Abrir lembretes";
+        if (a.Convite) Concluir.Content = "Entendi";
+
         int minutos = 5;
-        var intervalo = new TextBlock { Text = "5 min", Margin = new Thickness(6, 17, 12, 0) };
-        Botao("−", () => intervalo.Text = $"{minutos = Math.Max(5, minutos - 5)} min");
-        linha.Children.Add(intervalo);
-        Botao("+", () => intervalo.Text = $"{minutos = Math.Min(1440, minutos + 5)} min");
-        Botao("Adiar", () => { responder(minutos, false); Close(); });
-        linha = new WrapPanel();
-        painel.Children.Add(linha);
-        Botao("Concluir", () => { responder(0, false); Close(); });
-        Botao(item.Agenda.Convite ? "Abrir Daily" : "Abrir lembretes", () => { responder(0, true); Close(); });
-        painel.Children.Add(erro);
+        void Responder(Action acao)
+        {
+            try { acao(); Close(); }
+            catch (Exception e) { Erro.Text = e.Message; Erro.Visibility = Visibility.Visible; }
+        }
+        Fechar.Click += (_, _) => Responder(dispensar);
+        Menos.Click += (_, _) => Intervalo.Text = $"{minutos = Math.Max(5, minutos - 5)} min";
+        Mais.Click += (_, _) => Intervalo.Text = $"{minutos = Math.Min(1440, minutos + 5)} min";
+        Adiar.Click += (_, _) => Responder(() => responder(minutos, false));
+        Concluir.Click += (_, _) => Responder(() => responder(0, false));
+        Abrir.Click += (_, _) => Responder(() => responder(0, true));
         Loaded += (_, _) =>
         {
-            if (Owner == null) return;
-            var onde = Tela.Onde(Owner);
-            var r = Tela.Onde(this);
-            var alvo = Tela.AoLado(onde, Tela.AreaDe(onde), r.Width, r.Height, 8);
-            Tela.Mover(this, alvo.X, alvo.Y);
+            if (Owner is not { } dona) return;
+            void Acompanhar(object? sender, EventArgs e)
+            {
+                if (!IsVisible) return;
+                var onde = Tela.Onde(dona);
+                var r = Tela.Onde(this);
+                var alvo = Tela.AoLado(onde, Tela.AreaDe(onde), r.Width, r.Height, 0);
+                Tela.Mover(this, alvo.X, alvo.Y);
+            }
+            dona.LocationChanged += Acompanhar;
+            dona.SizeChanged += Acompanhar;
+            SizeChanged += Acompanhar;
+            Closed += (_, _) =>
+            {
+                dona.LocationChanged -= Acompanhar;
+                dona.SizeChanged -= Acompanhar;
+            };
+            Acompanhar(null, EventArgs.Empty);
         };
     }
 }

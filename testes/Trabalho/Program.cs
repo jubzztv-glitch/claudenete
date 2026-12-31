@@ -126,6 +126,18 @@ static class Testes
                 Exigir(cfg.SalvarEm(raiz));
                 Exigir(PedidoLocal.Executar(daily, raiz) == 0 && PedidoLocal.Executar(daily, raiz) == 0);
                 Exigir(PedidoLocal.Executar(lembrete, raiz) == 0);
+                string[] rito = ["--registrar", "Codex", "rito", "rito-1", "Planejamento", "", "2028-01-31 16:00", "semanal"];
+                cfg.Agentes.Daily.Criar = false;
+                Exigir(cfg.SalvarEm(raiz) && PedidoLocal.Executar(rito, raiz) == 3);
+                cfg.Agentes.Daily.Criar = true;
+                cfg.Agentes.Lembretes.Criar = false;
+                Exigir(cfg.SalvarEm(raiz) && PedidoLocal.Executar(rito, raiz) == 3);
+                cfg.Agentes.Lembretes.Criar = true;
+                Exigir(cfg.SalvarEm(raiz) && PedidoLocal.Executar(rito, raiz) == 0);
+                var personalizado = b.Itens(true).Single(r => r.Agenda!.Categoria == Categoria.Personalizado);
+                b.Excluir(personalizado);
+                lembrete[4] = new string('x', 26);
+                Exigir(PedidoLocal.Executar(lembrete, raiz) == 2);
                 var agendados = b.Itens(true);
                 Exigir(agendados.Count == 2);
                 var atividade = agendados.Single(r => r.Agenda!.Categoria == Categoria.Atividade);
@@ -182,6 +194,22 @@ static class Testes
         Exigir(r.Agenda == fev && b.Itens().All(x => x.Id != r.Id));
         b.Excluir(r);
         Exigir(outro.Reservar(fev.Quando, out _) == null);
+        var unico = b.Salvar(new(false, projeto, new string('t', 25), new string('d', 100))
+            { Agenda = a with { Frequencia = Frequencia.Unica } });
+        Falha<ArgumentException>(() => b.Salvar(unico with { Titulo = unico.Titulo + "!" }));
+        Falha<ArgumentException>(() => b.Salvar(unico with { Texto = unico.Texto + "!" }));
+        b.Dispensar(unico, agora);
+        Exigir(b.Reservar(agora.AddDays(1), out _) == null && b.Atual(unico.Id)!.Agenda!.Dispensado);
+        b.Excluir(b.Atual(unico.Id)!);
+        var paralelo = b.Salvar(new(false, projeto, "Pausa", "") { Agenda = a with { Frequencia = Frequencia.Unica, Quando = agora.AddHours(3) } });
+        b.Programar(Categoria.Almoco, TimeSpan.FromHours(12), agora);
+        Exigir(b.Reservar(agora.AddHours(3), out var total)?.Id == paralelo.Id && total == 2);
+        b.Excluir(paralelo);
+        var almoco = b.Reservar(agora.AddHours(3), out _)!;
+        Exigir(almoco.Agenda!.Categoria == Categoria.Almoco);
+        b.Dispensar(almoco, agora.AddHours(3));
+        Exigir(b.Atual(almoco.Id)!.Agenda!.Quando == agora.AddDays(1).AddHours(3));
+        b.Programar(Categoria.Almoco, null, agora);
         b.Programar(Categoria.Convite, TimeSpan.FromHours(10), agora);
         b.Programar(Categoria.Fechamento, TimeSpan.FromHours(18), agora);
         var convite = b.Reservar(agora.AddHours(1), out _)!;
@@ -237,6 +265,24 @@ static class Testes
         dialogos.SetApartmentState(ApartmentState.STA);
         dialogos.Start();
         dialogos.Join();
+        bool silencio = false;
+        var sons = new FilaSonora(() => silencio);
+        string tocados = "";
+        sons.Enfileirar(() => tocados += "L");
+        sons.Enfileirar(() => sons.AguardarBatida(() => tocados += "T"));
+        sons.Enfileirar(() => tocados += "S");
+        Exigir(sons.Ocupada && tocados == "L");
+        sons.Proximo();
+        Exigir(tocados == "L");
+        sons.Batida();
+        Exigir(tocados == "LT");
+        sons.Proximo();
+        Exigir(tocados == "LTS");
+        sons.Enfileirar(() => tocados += "R");
+        silencio = true;
+        sons.Proximo();
+        Exigir(tocados == "LTS" && !sons.Ocupada);
+        Console.WriteLine("OK: fila sonora, batida sincronizada e silêncio.");
         var appWpf = new App { SomenteRecursos = true };
         appWpf.InitializeComponent();
         var config = new Config();
@@ -300,16 +346,26 @@ static class Testes
         Foto("agentes-compacto");
         Clicar(central.Lembretes);
         Botao("+ Novo lembrete");
-        Pagina().Children.OfType<TextBox>().First().Text = "Conferir prazos";
+        var campos = Pagina().Children.OfType<TextBox>().ToList();
+        Exigir(campos.Count == 2 && campos[0].MaxLength == 25 && campos[1].MaxLength == 100);
+        campos[0].Text = "Conferir prazos";
+        Foto("novo-lembrete");
+        Exigir(central.Rolagem.ScrollableHeight == 0);
+        var relogio = Pagina().Children.OfType<WrapPanel>().First().Children.OfType<StackPanel>().Single();
+        ((ComboBox)relogio.Children[0]).SelectedIndex = 14;
+        ((ComboBox)relogio.Children[2]).SelectedIndex = 37;
         Botao("Salvar");
         Foto("lembretes");
         Exigir(b.Itens(true).Single().Titulo == "Conferir prazos" && central.Rolagem.ScrollableWidth == 0);
+        Exigir(b.Itens(true).Single().Agenda!.Quando.TimeOfDay == new TimeSpan(14, 37, 0));
         Clicar(central.Daily);
+        Exigir(central.PermissoesGlobais.Children.Count == 0);
         Botao("+ Atividade");
         Pagina().Children.OfType<TextBox>().First().Text = "Finalizei o cadastro";
         Clicar(central.Bugs);
         Exigir(Pagina().Children.OfType<TextBox>().First().Text == "Finalizei o cadastro");
         Botao("Salvar");
+        Botao("›");
         Botao("Preparar Daily");
         Exigir(Pagina().Children.OfType<TextBox>().ElementAt(1).Text.Contains("Finalizei o cadastro"));
         Botao("Salvar");
@@ -320,17 +376,19 @@ static class Testes
         Botao("Horários");
         Foto("horarios");
         Exigir(central.Rolagem.ScrollableWidth == 0);
+        Botao("+ Novo rito");
+        Pagina().Children.OfType<TextBox>().First().Text = "Revisão do time";
+        Botao("Salvar");
+        Exigir(b.Itens(true).Single(x => x.Agenda!.Categoria == Categoria.Personalizado).Agenda!.Frequencia == Frequencia.Diaria);
         int minutos = 0;
         var convite = new Convite(new(false, 0, "Daily", "") {
             Agenda = new(DateTime.Now, Frequencia.Diaria, 1) { Categoria = Categoria.Convite }
-        }, 1, (n, abrir) => minutos = n);
-        var botoes = ((StackPanel)convite.Content).Children.OfType<WrapPanel>().SelectMany(x => x.Children.OfType<Button>()).ToList();
-        void Acionar(string texto) => Clicar(botoes.Single(b => Equals(b.Content, texto)));
-        Acionar("+");
-        Acionar("+");
-        Acionar("−");
-        Acionar("Adiar");
-        Exigir(minutos == 10 && botoes.Any(b => Equals(b.Content, "Abrir Daily")));
+        }, 1, (n, abrir) => minutos = n, () => { });
+        Clicar(convite.Mais);
+        Clicar(convite.Mais);
+        Clicar(convite.Menos);
+        Clicar(convite.Adiar);
+        Exigir(minutos == 10 && Equals(convite.Abrir.Content, "Abrir Daily"));
         Botao("‹ Voltar");
         Clicar((Button)central.FindName("Bugs"));
         var inicial = b.Projetos().Single(p => p.Id == b.Opcao("ultimo/True"));
@@ -433,7 +491,54 @@ static class Testes
         void EsperarLayout() => central.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         EsperarLayout();
         Exigir(central.ActualWidth >= central.MinWidth - 1 && central.ActualHeight >= central.MinHeight - 1);
+        Clicar(central.Daily);
+        EsperarLayout();
+        var faixaDia = Pagina().Children.OfType<WrapPanel>().First();
+        var popup = faixaDia.Children.OfType<System.Windows.Controls.Primitives.Popup>().Single();
+        Clicar((Button)popup.PlacementTarget);
+        EsperarLayout();
+        Exigir(popup.IsOpen);
+        var calendario = (StackPanel)((Border)popup.Child).Child;
+        var bordaCalendario = (FrameworkElement)popup.Child;
+        var fotoCalendario = new RenderTargetBitmap((int)bordaCalendario.ActualWidth, (int)bordaCalendario.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+        fotoCalendario.Render(bordaCalendario);
+        var pngCalendario = new PngBitmapEncoder();
+        pngCalendario.Frames.Add(BitmapFrame.Create(fotoCalendario));
+        using (var arquivoCalendario = File.Create(Path.Combine(AppContext.BaseDirectory, "calendario.png"))) pngCalendario.Save(arquivoCalendario);
+        var grade = calendario.Children.OfType<System.Windows.Controls.Primitives.UniformGrid>().Single();
+        Clicar(calendario.Children.OfType<WrapPanel>().First().Children.OfType<Button>().Last());
+        EsperarLayout();
+        Exigir(grade.Children.OfType<Button>().Count() >= 28);
+        Clicar(grade.Children.OfType<Button>().Single(x => Equals(x.Content, "17")));
+        EsperarLayout();
+        Exigir(!popup.IsOpen && Pagina().Children.OfType<WrapPanel>().First().Children.OfType<Button>()
+            .Any(x => x.Content?.ToString()?.Contains("17 de") == true));
+        Clicar(central.Notas);
         var area = Tela.AreaDe(Tela.Onde(avatar));
+        bool dispensou = false;
+        var janelaAviso = new Convite(new(false, 0, "Revisar a entrega", "Conferir os últimos ajustes da Central.")
+        { Agenda = new(DateTime.Now, Frequencia.Unica, 1) }, 1, (_, _) => throw new Exception(), () => dispensou = true)
+            { Owner = avatar };
+        janelaAviso.Show();
+        EsperarLayout();
+        foreach (bool lado in new[] { true, false })
+        {
+            var tamanho = Tela.Onde(avatar);
+            Tela.Mover(avatar, lado ? area.Left : area.Right - tamanho.Width, area.Top + 50);
+            EsperarLayout();
+            var local = Tela.Onde(avatar);
+            var card = Tela.Onde(janelaAviso);
+            Exigir(lado ? card.Left >= local.Right : card.Right <= local.Left);
+            Exigir(area.Contains(card));
+        }
+        var imagem = new RenderTargetBitmap((int)janelaAviso.ActualWidth, (int)janelaAviso.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+        imagem.Render((FrameworkElement)janelaAviso.Content);
+        var codificador = new PngBitmapEncoder();
+        codificador.Frames.Add(BitmapFrame.Create(imagem));
+        using (var arquivoAviso = File.Create(Path.Combine(AppContext.BaseDirectory, "convite.png"))) codificador.Save(arquivoAviso);
+        Clicar(janelaAviso.Fechar);
+        Exigir(dispensou && !janelaAviso.IsVisible);
+        Console.WriteLine("OK: calendário, hora e minuto, arraste do avatar e X do aviso.");
         foreach (bool direita in new[] { true, false })
         {
             var tamanho = Tela.Onde(avatar);

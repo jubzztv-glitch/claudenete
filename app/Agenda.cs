@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -13,14 +12,17 @@ public partial class Central
     {
         if (!ConcluirEdicao()) return;
         diaDaily = DateTime.Today;
-        filtroOrigem = 0;
         Abrir(false, Daily, destino);
     }
 
     internal void VerAgenda(Registro r)
     {
         if (!ConcluirEdicao()) throw new InvalidOperationException("Salve ou cancele a edição aberta na Central.");
-        if (r.Agenda!.Convite) AbrirDailyHoje(-1);
+        if (r.Agenda!.Convite)
+        {
+            AbrirDailyHoje(-1);
+            if (r.Agenda.Categoria is Categoria.Personalizado or Categoria.Almoco) Horarios();
+        }
         else Abrir(false, Lembretes, r.Projeto);
     }
 
@@ -63,13 +65,14 @@ public partial class Central
                 var a = r.Agenda!;
                 if (!a.Concluido && a.Vencimento > DateTime.Now && a.Vencimento < proximo)
                     proximo = a.Vencimento;
-                string estado = a.Concluido ? "Concluído" : a.Adiado != null ? $"Adiado até {a.Adiado:dd/MM HH:mm}"
+                string estado = a.Concluido ? "Concluído" : a.Dispensado ? "Dispensado" : a.Adiado != null ? $"Adiado até {a.Adiado:dd/MM HH:mm}"
                     : a.Quando <= DateTime.Now ? "Pendente" : "Agendado";
-                lista.Children.Add(Rotulo($"{estado} · {a.Resumo}", 14, true));
-                lista.Children.Add(Rotulo($"#{r.Id}  {r.Titulo}", 18));
-                lista.Children.Add(Rotulo($"{pastas.Find(p => p.Id == r.Projeto)?.Nome} · {r.Origem}", 13));
-                if (r.Texto != "") lista.Children.Add(Rotulo(r.Texto));
-                var acoes = Linha(lista);
+                var card = CartaoAgenda(lista);
+                card.Children.Add(Rotulo($"{estado}   ·   {a.Resumo}", 13, true));
+                card.Children.Add(Rotulo(r.Titulo, 18));
+                if (r.Projeto > 0) card.Children.Add(Rotulo(pastas.Find(p => p.Id == r.Projeto)?.Nome ?? "", 13));
+                if (r.Texto != "") card.Children.Add(Rotulo(r.Texto));
+                var acoes = Linha(card);
                 if (!a.Concluido)
                 {
                     Botao(acoes, "Concluir", () => { banco.Resolver(r, DateTime.Now); AtualizarAgenda(); }, true);
@@ -103,33 +106,38 @@ public partial class Central
         };
     }
 
-    void EditarLembrete(Registro? original)
+    void EditarLembrete(Registro? original, bool rito = false)
     {
         Limpar();
         var r = original ?? new Registro(false, Math.Max(projeto, 0), "", "");
         var pasta = Seletor(pagina, PastasAgenda(false), r.Projeto);
-        var titulo = Campo(pagina, "Lembrete", Limites.Titulo, r.Titulo);
-        var data = Campo(pagina, "Data e hora local (dd/mm/aaaa hh:mm)", 16,
-            (r.Agenda?.Quando ?? DateTime.Now.AddMinutes(30)).ToString("dd'/'MM'/'yyyy HH:mm", CultureInfo.InvariantCulture));
-        pagina.Children.Add(Rotulo("Repetição"));
-        var repeticao = Caixa(pagina, frequencias, (int)(r.Agenda?.Frequencia ?? Frequencia.Unica));
-        var texto = Campo(pagina, "Detalhes", Limites.Nota, r.Texto, 96);
-        var inicial = (pasta.SelectedIndex, data.Text, repeticao.SelectedIndex);
+        var titulo = Campo(pagina, rito ? "Nome do rito" : "Lembrete", Limites.TituloLembrete, r.Titulo);
+        var inicio = r.Agenda?.Quando ?? DateTime.Now.AddMinutes(30);
+        var dia = inicio.Date;
+        pagina.Children.Add(Rotulo("Data, horário e repetição", 13));
+        var seletores = Linha(pagina);
+        Calendario(seletores, dia, valor => dia = valor);
+        var hora = Relogio(seletores, inicio.TimeOfDay, "Aviso");
+        var repeticao = Caixa(seletores, frequencias, (int)(r.Agenda?.Frequencia ?? (rito ? Frequencia.Diaria : Frequencia.Unica)), 135);
+        System.Windows.Automation.AutomationProperties.SetName(repeticao, "Repetição");
+        var texto = Campo(pagina, "Descrição", Limites.TextoLembrete, r.Texto, 74);
+        var inicial = (pasta.SelectedIndex, dia, hora(), repeticao.SelectedIndex);
         ProtegerRascunho(() => titulo.Text != r.Titulo || texto.Text != r.Texto
-            || inicial != (pasta.SelectedIndex, data.Text, repeticao.SelectedIndex));
+            || inicial != (pasta.SelectedIndex, dia, hora(), repeticao.SelectedIndex));
         var linha = Linha(pagina);
         Botao(linha, r.Agenda?.Concluido == true ? "Reagendar" : "Salvar", () =>
         {
-            if (!DateTime.TryParseExact(data.Text, "dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var quando))
-                throw new ArgumentException("Informe uma data e hora válidas, como 31/12/2026 14:30.");
+            var quando = dia + hora();
             var freq = (Frequencia)repeticao.SelectedIndex;
             var agenda = r.Agenda is { Concluido: false } a && a.Quando == quando && freq == a.Frequencia
-                ? a : new Compromisso(quando, freq, quando.Day);
+                ? a : new Compromisso(quando, freq, quando.Day)
+                    { Categoria = rito ? Categoria.Personalizado : Categoria.Lembrete };
             long id = ((PastaTrabalho)pasta.SelectedItem).Id;
             banco.Salvar(r with { Projeto = id, Titulo = titulo.Text.Trim(), Texto = texto.Text, Agenda = agenda });
+            if (rito) { Horarios(); return; }
             if (projeto >= 0) projeto = id;
             ListarAgenda();
         }, true);
-        Botao(linha, "Cancelar", ListarAgenda);
+        Botao(linha, "Cancelar", rito ? Horarios : ListarAgenda);
     }
 }

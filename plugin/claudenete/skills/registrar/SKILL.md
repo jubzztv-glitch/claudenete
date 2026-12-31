@@ -1,6 +1,6 @@
 ---
 name: registrar
-description: Cria e edita bugs, anotações, lembretes e atividades da Daily na Claudenete para Windows. Use também ao concluir uma tarefa relevante quando o hook da Claudenete solicitar registro automático.
+description: Cria e edita bugs, anotações, lembretes, ritos personalizados e atividades da Daily na Claudenete para Windows. Use também ao concluir uma tarefa relevante quando o hook da Claudenete solicitar registro automático.
 ---
 
 Trabalhe na raiz do projeto atual. Não registre conversas, dados pessoais, credenciais nem segredos. Não altere o banco ou as permissões diretamente. Não invente um projeto nem procure outra pasta em caso de bloqueio.
@@ -9,7 +9,7 @@ Use a CLI em PowerShell 7 com argumentos separados e texto literal seguro. Escol
 
 - Para criação, use `--registrar Claude <tipo> <chave> <título> <texto>`.
 - Para edição, use `--editar Claude <tipo> <chave> <título> <texto> <id>`. Substitui título e texto. Use apenas um ID conhecido do mesmo projeto.
-- Os tipos são `bug`, `nota`, `daily` e `lembrete`. Para lembretes, acrescente dois argumentos ao final, a data local `yyyy-MM-dd HH:mm` e a frequência `unica`, `diaria`, `semanal` ou `mensal`. Confirme a data se estiver ambígua.
+- Os tipos são `bug`, `nota`, `daily`, `lembrete` e `rito`. Para lembretes e ritos personalizados, acrescente dois argumentos ao final, a data local `yyyy-MM-dd HH:mm` e a frequência `unica`, `diaria`, `semanal` ou `mensal`. Confirme a data se estiver ambígua. Use até 25 caracteres no título e 100 na descrição desses avisos. Só agende um rito personalizado a pedido da pessoa. Ele exige permissão em Ritos e Lembretes e não altera os horários globais de Daily, almoço ou fim de expediente.
 - Com a instrução de registro automático da Daily ativa, registre uma única atividade por tarefa relevante concluída. Resuma o resultado. Pule perguntas simples, etapas intermediárias e tarefas incompletas. Respeite a preferência da pessoa se pedir para não registrar. As atividades novas usam a data local de hoje.
 
 Exemplo de uma atividade da Daily em PowerShell.
