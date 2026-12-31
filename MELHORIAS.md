@@ -27,7 +27,7 @@ O app usa a pasta da conversa, mesmo quando outra pasta está selecionada na Cen
 ### Próximas sessões
 
 - [x] No Windows, a pasta de projetos e a Central aberta pela engrenagem priorizam a direita do avatar. Quando falta espaço, tentam a esquerda. Se nenhum lado comporta a janela, usam o lado mais livre dentro da área útil.
-- [x] Protótipo da Central no Windows com degradê e painéis responsivos quando a área após a navegação tem pelo menos 1360 unidades do WPF. O redimensionamento mantém a aba, busca e edição rápida.
+- [x] Central no Windows com contorno azul ao passar o mouse. Com pelo menos 1360 unidades do WPF após a navegação, os painéis ficam nas laterais. Abaixo disso, ficam lado a lado no rodapé. O tamanho mínimo de 1009 × 777 respeita a área útil do monitor. O redimensionamento mantém a aba, busca e edição rápida.
   - À esquerda ficam o resumo, os bugs por status e os atalhos para favoritos, projetos com registros recentes e anotações fixadas.
   - À direita aparece a mesma animação do personagem ativo, com nome e visual aplicados, resumo e atividade recente. A escolha acompanha o avatar do usuário, hoje disponível apenas como Claudenete.
 - [x] Usuário validou as laterais e o posicionamento em dois monitores.

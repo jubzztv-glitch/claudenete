@@ -147,12 +147,12 @@ static class Testes
         ativo.Desenhar(new Cena("parada", 0, "neutral"));
         var central = new Central(config, menu, () => { }) { LembrarTamanho = false, RaizTeste = raiz, PersonagemAtivo = ativo.Tela };
         var tela = (FrameworkElement)central.Content;
-        void Foto(string nome, int largura = 1040)
+        void Foto(string nome, int largura = 1040, int altura = 780)
         {
-            tela.Measure(new Size(largura, 660));
-            tela.Arrange(new Rect(0, 0, largura, 660));
+            tela.Measure(new Size(largura, altura));
+            tela.Arrange(new Rect(0, 0, largura, altura));
             tela.UpdateLayout();
-            var bmp = new RenderTargetBitmap(largura, 660, 96, 96, PixelFormats.Pbgra32);
+            var bmp = new RenderTargetBitmap(largura, altura, 96, 96, PixelFormats.Pbgra32);
             bmp.Render(tela);
             var png = new PngBitmapEncoder();
             png.Frames.Add(BitmapFrame.Create(bmp));
@@ -163,6 +163,9 @@ static class Testes
         StackPanel Pagina() => (StackPanel)((StackPanel)host.Content).Children[1];
         void Clicar(Button b) => b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         void Botao(string nome) => Clicar(Pagina().Children.OfType<WrapPanel>().SelectMany(x => x.Children.OfType<Button>()).First(b => Equals(b.Content, nome)));
+        Foto("personagem-minimo", (int)central.MinWidth, (int)central.MinHeight);
+        Exigir(central.Editor.Visibility == Visibility.Visible && central.Rolagem.ScrollableWidth == 0
+            && central.Rolagem.ScrollableHeight == 0);
         Clicar((Button)central.FindName("Bugs"));
         var inicial = b.Projetos().Single(p => p.Id == b.Opcao("ultimo/True"));
         var agente = b.Acesso(inicial.Id, false, "Codex");
@@ -187,7 +190,9 @@ static class Testes
         Exigir(original.Projeto == inicial.Id);
         Falha<ArgumentException>(() => b.Salvar(original with { Tags = new string('a', Limites.Tags + 1) }));
         Falha<ArgumentException>(() => b.Salvar(original with { Texto = new string('b', Limites.Descricao + 1) }));
+        central.Contorno.Opacity = 1;
         Foto("bugs");
+        central.Contorno.Opacity = 0;
         Apelidar("");
         Exigir(b.Projetos().Single(p => p.Id == inicial.Id).Nome == inicial.Original);
         Console.WriteLine("OK: apelido, restauração do nome, permissões e limites.");
@@ -239,8 +244,15 @@ static class Testes
             campos[2].Text = "tags";
             Foto(bug ? "bug-laterais" : "nota-laterais", 1680);
             Exigir(central.Resumo.Visibility == Visibility.Visible && central.AoVivo.Source == ativo.Tela);
-            Foto(bug ? "bug-compacto" : "nota-compacta", 1040);
-            Exigir(central.Resumo.Visibility == Visibility.Collapsed && campos[1].Text == "Texto alterado" && busca.Text == "manual");
+            Exigir(Grid.GetRow(central.Resumo) == 0 && Grid.GetColumn(central.Companhia) == 2);
+            Foto(bug ? "bug-compacto" : "nota-compacta", (int)central.MinWidth, (int)central.MinHeight);
+            Rect Caixa(FrameworkElement item) => new(item.TranslatePoint(new Point(), tela), item.RenderSize);
+            var resumo = Caixa(central.Resumo);
+            var companhia = Caixa(central.Companhia);
+            Exigir(resumo.Top >= Caixa(central.Rolagem).Bottom && resumo.Top == companhia.Top);
+            Exigir(resumo.Width > 0 && resumo.Right < companhia.Left && companhia.Right <= tela.ActualWidth);
+            Exigir(companhia.Contains(Caixa(central.AoVivo)) && central.AoVivo.ActualHeight > 0 && companhia.Bottom <= tela.ActualHeight);
+            Exigir(campos[1].Text == "Texto alterado" && busca.Text == "manual");
             var acoes = editor.Children.OfType<WrapPanel>().Single();
             Clicar((Button)acoes.Children[1]);
             Exigir(!b.Itens().Any(i => i.Bug == bug && i.Tags == "tags"));
@@ -262,9 +274,11 @@ static class Testes
         var avatar = new Personagem(config) { PodeFechar = true };
         avatar.Show();
         central.Width = 790;
+        central.Height = 520;
         central.Show();
         void EsperarLayout() => central.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         EsperarLayout();
+        Exigir(central.ActualWidth >= central.MinWidth - 1 && central.ActualHeight >= central.MinHeight - 1);
         var area = Tela.AreaDe(Tela.Onde(avatar));
         foreach (bool direita in new[] { true, false })
         {

@@ -12,11 +12,31 @@ public partial class Central
     void AjustarLaterais()
     {
         // Duas laterais de 250, conteúdo de 790 e espaço para margens e rolagem.
-        bool mostrar = Conteudo.ActualWidth >= 1360 && AoVivo.Source != null;
-        if (mostrar == (Resumo.Visibility == Visibility.Visible)) return;
-        Visivel(Resumo, mostrar);
-        Visivel(Companhia, mostrar);
-        if (mostrar) AtualizarLaterais(null);
+        if (AoVivo.Source == null) return;
+        bool abaixo = Conteudo.ActualWidth < 1360;
+        bool primeira = Resumo.Visibility != Visibility.Visible;
+        if (!primeira && abaixo == (Grid.GetRow(Resumo) == 1)) return;
+
+        Rodape.Height = abaixo ? new GridLength(0.55, GridUnitType.Star) : new GridLength(0);
+        Conteudo.ColumnDefinitions[0].Width = abaixo ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+        Grid.SetColumn(Rolagem, abaixo ? 0 : 1);
+        Grid.SetColumnSpan(Rolagem, abaixo ? 2 : 1);
+        Grid.SetRow(Resumo, abaixo ? 1 : 0);
+        Grid.SetRow(Companhia, abaixo ? 1 : 0);
+        Grid.SetColumn(Companhia, abaixo ? 1 : 2);
+        Resumo.Width = Companhia.Width = abaixo ? double.NaN : 230;
+        Resumo.Margin = abaixo ? new Thickness(26, 0, 8, 18) : new Thickness(20, 16, 0, 26);
+        Companhia.Margin = abaixo ? new Thickness(8, 0, 26, 18) : new Thickness(0, 16, 20, 26);
+        DockPanel.SetDock(Retrato, abaixo ? Dock.Left : Dock.Top);
+        Retrato.Margin = abaixo ? new Thickness(0, 0, 12, 0) : default;
+        AoVivo.Width = abaixo ? 108 : double.NaN;
+        AoVivo.Height = abaixo ? 108 : 168;
+        if (primeira)
+        {
+            Visivel(Resumo, true);
+            Visivel(Companhia, true);
+            AtualizarLaterais(null);
+        }
     }
 
     partial void AtualizarLaterais(List<Registro>? dados)

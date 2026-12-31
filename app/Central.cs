@@ -39,6 +39,7 @@ public partial class Central : Window
         this.config = config;
         this.confirmar = confirmar;
 #if !LINUX
+        minimoCentral = new System.Windows.Size(MinWidth, MinHeight);
         if (config.LarguraCentral is > 0 and < double.PositiveInfinity)
             Width = Math.Max(MinWidth, config.LarguraCentral.Value);
         if (config.AlturaCentral is > 0 and < double.PositiveInfinity)
@@ -209,6 +210,8 @@ public partial class Central : Window
             Math.Max(0, janela.Bottom - area.Bottom) / dpi.DpiScaleY);
     }
 
+    readonly System.Windows.Size minimoCentral;
+
     internal void PosicionarAoLado(Window personagem)
     {
         if (WindowState != WindowState.Normal) return;
@@ -218,8 +221,8 @@ public partial class Central : Window
         if (Tela.AreaDe(Tela.Onde(this)) != area) Tela.Mover(this, area.X, area.Y);
         var janela = Tela.Onde(this);
         var dpi = VisualTreeHelper.GetDpi(this);
-        MinWidth = Math.Min(790, area.Width / dpi.DpiScaleX);
-        MinHeight = Math.Min(520, area.Height / dpi.DpiScaleY);
+        MinWidth = Math.Min(minimoCentral.Width, area.Width / dpi.DpiScaleX);
+        MinHeight = Math.Min(minimoCentral.Height, area.Height / dpi.DpiScaleY);
         Tela.Ajustar(this, Tela.AoLado(avatar, area, janela.Width, janela.Height,
             (int)Math.Round(10 * dpi.DpiScaleX)));
     }
