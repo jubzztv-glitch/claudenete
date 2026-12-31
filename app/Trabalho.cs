@@ -578,7 +578,7 @@ public partial class Central
                         bool aprovado = false;
                         if (fila != null && banco.Acesso(p.Id, bug, origem) == Permissao.Perguntar)
                         {
-                            aprovado = await fila.Pedir(pedido, vida.Token);
+                            aprovado = await fila.Pedir(pedido.ComProjeto(p), vida.Token);
                             if (vida.IsCancellationRequested) return;
                             if (!aprovado) throw new OperationCanceledException();
                         }

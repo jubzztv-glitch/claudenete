@@ -63,7 +63,7 @@ public partial class Aprovacoes : Window
         var p = entrada.Pedido;
         Acao.Text = entrada.Simulado ? "Simulação · nada será salvo" :
             p.Bug ? "Permitir criar um bug?" : "Permitir criar uma anotação?";
-        Pasta.Text = $"Origem informada: {p.Agente}\n{p.Pasta}";
+        Pasta.Text = p.Identificacao();
         Titulo.Text = p.Titulo;
         Texto.Text = p.Texto;
         Rolagem.ScrollToTop();

@@ -46,7 +46,19 @@ internal record Registro(bool Bug, long Projeto, string Titulo, string Texto)
 }
 
 internal enum Permissao { Bloquear, Perguntar, Permitir }
-internal record Pedido(string Agente, string Pasta, bool Bug, string Titulo, string Texto, string Chave);
+internal record Pedido(string Agente, string Pasta, bool Bug, string Titulo, string Texto, string Chave)
+{
+    public string? Apelido { get; init; }
+
+    public Pedido ComProjeto(PastaTrabalho projeto) => this with
+    {
+        Pasta = projeto.Caminho,
+        Apelido = projeto.Nome == projeto.Original ? null : projeto.Nome
+    };
+
+    public string Identificacao() => $"{Agente}\n" +
+        (string.IsNullOrWhiteSpace(Apelido) ? Pasta : $"{Apelido} · {Pasta}");
+}
 internal record Versao(Registro Item, string Acao);
 
 /// <summary>Uma conexão por operação de interface ou solicitação local. Revisões são imutáveis.</summary>

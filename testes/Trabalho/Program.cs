@@ -347,17 +347,21 @@ static class Testes
         int toques = 0;
         avatar.TocouSino += () => toques++;
         avatar.Ocupar(2, false);
-        var exemplo = new Pedido("Codex", raiz, true, "Teste de aprovação", "Detalhes do registro", "1");
+        var pastaExemplo = new PastaTrabalho(1, "loja", @"C:\Projetos\loja", false);
+        var exemplo = new Pedido("Codex", pastaExemplo.Caminho, true, "Teste de aprovação", "Detalhes do registro", "1").ComProjeto(pastaExemplo);
         var primeiro = Task.Run(() => CanalAprovacoes.Consultar(exemplo, canal));
         Aguardar(() => toques == 1);
-        var segundo = Task.Run(() => CanalAprovacoes.Consultar(exemplo with { Bug = false, Titulo = "Outro pedido", Chave = "2" }, canal));
+        var nota = (exemplo with { Bug = false, Titulo = "Revisar o fluxo de pagamento", Texto = "Conferir o resumo do pedido antes da confirmação.", Chave = "2" })
+            .ComProjeto(pastaExemplo with { Nome = "Loja virtual" });
+        var segundo = Task.Run(() => CanalAprovacoes.Consultar(nota, canal));
         Aguardar(() => toques == 2);
         Exigir(avatar.Pendencias.Text == "2" && avatar.Pensamento.IsVisible && !fila.IsVisible);
         Clicar(avatar.Sino);
         EsperarLayout();
         Exigir(fila.IsVisible && fila.Titulo.Text == exemplo.Titulo);
+        Exigir(fila.Pasta.Text == "Codex\nC:\\Projetos\\loja");
         Clicar(fila.Proximo);
-        Exigir(fila.Titulo.Text == "Outro pedido");
+        Exigir(fila.Titulo.Text == nota.Titulo && fila.Pasta.Text == "Codex\nLoja virtual · C:\\Projetos\\loja");
         Clicar(avatar.Sino);
         Exigir(!fila.IsVisible && !primeiro.IsCompleted && !segundo.IsCompleted);
         Clicar(avatar.Sino);

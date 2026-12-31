@@ -15,7 +15,7 @@ internal static class PedidoLocal
             if (args.Length != 6 || args[2] is not ("bug" or "nota")) return 2;
             using var banco = new Caderno(raizTeste ?? Config.Pasta);
             banco.Solicitar(new(args[1], Environment.CurrentDirectory, args[2] == "bug", args[4], args[5], args[3]),
-                (projeto, pedido) => CanalAprovacoes.Consultar(pedido) ?? Confirmar(projeto, pedido));
+                (projeto, pedido) => CanalAprovacoes.Consultar(pedido.ComProjeto(projeto)) ?? Confirmar(projeto, pedido));
             return 0;
         }
         catch (UnauthorizedAccessException) { return 3; }
@@ -41,7 +41,7 @@ internal static class PedidoLocal
         janela.Content = painel;
         var rotulo = new TextBlock
         {
-            Text = $"Permitir criar {(pedido.Bug ? "um bug" : "uma anotação")}?\nOrigem informada: {pedido.Agente}\n{projeto.Caminho}",
+            Text = $"Permitir criar {(pedido.Bug ? "um bug" : "uma anotação")}?\n{pedido.ComProjeto(projeto).Identificacao()}",
             FontSize = 16,
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 14)

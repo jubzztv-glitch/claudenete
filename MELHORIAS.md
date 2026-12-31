@@ -35,12 +35,20 @@ O app usa a pasta da conversa, mesmo quando outra pasta está selecionada na Cen
 - [ ] Reservar a criação da Kyra, do Claudinei e dos dois personagens a definir para a sessão de Blender. Manter o rabo de cavalo e o suéter padrão no plano da Claudenete.
 - [ ] Avaliar em etapas posteriores os avisos do PR #3 e a Daily opcional do PR #2. Manter Bugs e Anotações com seleção de projeto dentro da aba.
 
-### Decisões para a próxima entrega (a implementar)
+### Próximas etapas
+
+2. Centralizar a validação das permissões globais e a identificação dos agentes.
+3. Integrar as permissões a Bugs e Anotações.
+4. Implementar Lembretes e recorrências.
+5. Implementar a Daily e o fechamento do expediente.
+
+### Decisões para as próximas etapas
 
 - Daily global com filtros por projeto, convite pelo personagem, som exclusivo fixo e preenchimento guiado na Central. Permitir inclusão e edição manual, inclusive de atividades registradas por agentes.
 - Quando autorizado, o agente registra uma atividade por tarefa relevante concluída. Daily, fechamento do expediente e integração com IA devem poder ser ativados separadamente. Manter o fluxo manual local, sem consumo de tokens.
 - Lembretes com ocorrência única ou recorrência diária, semanal e mensal. Reutilizar o SQLite local.
-- Criar a aba Agentes e atalhos em Bugs, Anotações, Lembretes e Daily. Exibir interruptores com descrições curtas diretamente nas abas, mesmo em “Todos os projetos”.
+- No aviso da Daily, **−** e **+** diminuem ou aumentam o intervalo de adiamento em 5 minutos por clique. **Adiar** faz a Claudenete lembrar de novo após o intervalo escolhido, sem mudar a recorrência. **Abrir Daily** leva à página da Daily com as atividades e anotações do dia.
+- Criar atalhos para Agentes em Bugs, Anotações, Lembretes e Daily. Exibir interruptores com descrições curtas diretamente nas abas, mesmo em “Todos os projetos”.
 - Permitir configurar se o agente pode editar apenas registros próprios ou também os manuais e de outros agentes.
 
 ### Agentes e sino de aprovações na beta local do Windows
