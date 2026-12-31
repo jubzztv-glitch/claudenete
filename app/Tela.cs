@@ -15,6 +15,9 @@ static partial class Tela
     [StructLayout(LayoutKind.Sequential)]
     struct Rect { public int Esquerda, Topo, Direita, Base; }
 
+    [StructLayout(LayoutKind.Sequential)]
+    readonly struct Ponto(int x, int y) { public readonly int X = x, Y = y; }
+
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool GetWindowRect(nint janela, out Rect r);
@@ -22,6 +25,9 @@ static partial class Tela
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool SetWindowPos(nint janela, nint depois, int x, int y, int largura, int altura, uint opcoes);
+
+    [LibraryImport("user32.dll")]
+    private static partial nint WindowFromPoint(Ponto ponto);
 
     [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
     private static partial nint GetWindowLongPtr(nint janela, int indice);
@@ -42,6 +48,13 @@ static partial class Tela
 
     public static void Ajustar(Window janela, Retangulo r) =>
         SetWindowPos(Alca(janela), 0, r.X, r.Y, r.Width, r.Height, SemOrdem | SemAtivar);
+
+    public static bool CursorSobre(Window janela)
+    {
+        var alca = new WindowInteropHelper(janela).Handle;
+        var cursor = Forms.Cursor.Position;
+        return alca != 0 && WindowFromPoint(new(cursor.X, cursor.Y)) == alca;
+    }
 
     /// <summary>A janela nunca rouba o foco, nem com clique: o jogo segue na frente.</summary>
     public static void NuncaAtivar(Window janela) =>

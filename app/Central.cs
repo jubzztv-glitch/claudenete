@@ -12,6 +12,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 using Controle = System.Windows.UIElement;
 #endif
 
@@ -28,6 +29,8 @@ public partial class Central : Window
 
 #if LINUX
     public Central() : this(new Config(), new Opcoes(), () => { }) { }
+#else
+    internal bool LembrarTamanho { get; init; } = true;
 #endif
     public Central(Config config, Opcoes menu, Action confirmar, string? caminho = null)
     {
@@ -35,6 +38,15 @@ public partial class Central : Window
         previa = new Busto(caminho ?? System.IO.Path.Combine(AppContext.BaseDirectory, "busto.zip"));
         this.config = config;
         this.confirmar = confirmar;
+#if !LINUX
+        if (config.LarguraCentral is > 0 and < double.PositiveInfinity)
+            Width = Math.Max(MinWidth, config.LarguraCentral.Value);
+        if (config.AlturaCentral is > 0 and < double.PositiveInfinity)
+            Height = Math.Max(MinHeight, config.AlturaCentral.Value);
+        Loaded += (_, _) => LimitarAreaInicial();
+        Closing += (_, _) => { if (LembrarTamanho) SalvarTamanho(); };
+        AcompanharContorno();
+#endif
         Preferencias.Content = menu;
         escolha = Figurino.Conferir(config.Aparencia);
         Jeito.ItemsSource = Personalidade.Todas.Select(p => p.Nome).ToArray();
@@ -119,6 +131,88 @@ public partial class Central : Window
             b.Foreground = ativa ? new SolidColorBrush(Color.FromRgb(255, 136, 75)) : Brushes.White;
         }
     }
+
+#if !LINUX
+    void AcompanharContorno()
+    {
+        // O recorte deixa visível só a metade interna do traço, sem folga nos cantos.
+        void DesenharMoldura()
+        {
+            var raio = WindowState == WindowState.Normal ? 14 : 0;
+            var forma = new RectangleGeometry(new Rect(Moldura.RenderSize), raio, raio);
+            forma.Freeze();
+            Moldura.Clip = Contorno.Data = forma;
+        }
+        Moldura.SizeChanged += (_, _) => DesenharMoldura();
+        StateChanged += (_, _) => { AjustarMargem(); DesenharMoldura(); };
+        SizeChanged += (_, _) => AjustarMargem();
+        LocationChanged += (_, _) => AjustarMargem();
+
+        // A legenda e as bordas de redimensionamento recebem o mouse pelo Windows, fora do WPF.
+        var relogio = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(80) };
+        void AtualizarContorno() => Contorno.Opacity = relogio.IsEnabled && Tela.CursorSobre(this) ? 1 : 0;
+        void AtualizarRelogio()
+        {
+            relogio.IsEnabled = IsVisible && WindowState == WindowState.Normal;
+            AtualizarContorno();
+        }
+        relogio.Tick += (_, _) => AtualizarContorno();
+        IsVisibleChanged += (_, _) => AtualizarRelogio();
+        StateChanged += (_, _) => AtualizarRelogio();
+        Closed += (_, _) => relogio.Stop();
+    }
+
+    // Ao maximizar, o Windows pode deixar a faixa de redimensionamento fora da área útil.
+    void AjustarMargem()
+    {
+        if (WindowState != WindowState.Maximized)
+        {
+            Moldura.Margin = default;
+            return;
+        }
+        var janela = Tela.Onde(this);
+        var area = Tela.AreaDe(janela);
+        var dpi = VisualTreeHelper.GetDpi(this);
+        Moldura.Margin = new Thickness(
+            Math.Max(0, area.Left - janela.Left) / dpi.DpiScaleX,
+            Math.Max(0, area.Top - janela.Top) / dpi.DpiScaleY,
+            Math.Max(0, janela.Right - area.Right) / dpi.DpiScaleX,
+            Math.Max(0, janela.Bottom - area.Bottom) / dpi.DpiScaleY);
+    }
+
+    void LimitarAreaInicial()
+    {
+        var janela = Tela.Onde(this);
+        var area = Tela.AreaDe(janela);
+        var dpi = VisualTreeHelper.GetDpi(this);
+        MinWidth = Math.Min(MinWidth, area.Width / dpi.DpiScaleX);
+        MinHeight = Math.Min(MinHeight, area.Height / dpi.DpiScaleY);
+        int largura = Math.Min(janela.Width, area.Width);
+        int altura = Math.Min(janela.Height, area.Height);
+        int x = Math.Clamp(janela.X, area.Left, area.Right - largura);
+        int y = Math.Clamp(janela.Y, area.Top, area.Bottom - altura);
+        if (janela != new System.Drawing.Rectangle(x, y, largura, altura))
+            Tela.Ajustar(this, new(x, y, largura, altura));
+    }
+
+    void SalvarTamanho()
+    {
+        var tamanho = RestoreBounds;
+        if (tamanho.IsEmpty || tamanho.Width <= 0 || tamanho.Height <= 0 ||
+            (config.LarguraCentral == tamanho.Width && config.AlturaCentral == tamanho.Height)) return;
+        config.LarguraCentral = tamanho.Width;
+        config.AlturaCentral = tamanho.Height;
+        config.Salvar();
+    }
+
+    void Minimizar(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
+
+    void AlternarMaximizacao(object sender, RoutedEventArgs e)
+    {
+        if (WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(this);
+        else SystemCommands.MaximizeWindow(this);
+    }
+#endif
 
     void Pagina(object? sender, RoutedEventArgs e) => Abrir(sender == Avatar);
     void Cancelar(object? sender, RoutedEventArgs e) => Close();

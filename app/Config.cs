@@ -14,6 +14,8 @@ public class Config
     public int? X { get; set; }
     public int? Y { get; set; }
     public double Largura { get; set; } = 340; // esta não é em pixels: acompanha a escala do monitor
+    public double? LarguraCentral { get; set; }
+    public double? AlturaCentral { get; set; }
     public string Som { get; set; } = Aviso.Padrao;
     public int Volume { get; set; } = Aviso.VolumePadrao; // de 0 a 100
     public string Personalidade { get; set; } = "";

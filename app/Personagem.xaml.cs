@@ -233,7 +233,7 @@ public partial class Personagem : Window
         FecharOpcoes();
         if (central != null)
         {
-            central.WindowState = WindowState.Normal;
+            if (central.WindowState == WindowState.Minimized) SystemCommands.RestoreWindow(central);
             central.Activate();
             return;
         }

@@ -29,7 +29,11 @@ public partial class App : Application
         {
             var menu = new Opcoes();
             menu.Ligar(config);
-            var central = new Central(config, menu, () => { }) { Title = "Provador da Claudenete · teste sem salvar" };
+            var central = new Central(config, menu, () => { })
+            {
+                Title = "Provador da Claudenete · teste sem salvar",
+                LembrarTamanho = false
+            };
             central.Closed += (_, _) => Shutdown();
             central.Show();
             return;
