@@ -26,6 +26,12 @@
     <None Include="..\personagem\pronto\busto.zip" Link="busto.zip" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="TesteTrabalho" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.10" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.2" />
+  </ItemGroup>
+
   <!-- Os pacotes são gerados localmente. Só o busto é obrigatório. -->
   <Target Name="ConferirBusto" BeforeTargets="PrepareForBuild">
     <Error Condition="!Exists('..\personagem\pronto\busto.zip')" Text="Falta o busto 3D. Rode antes: python personagem/busto/gerar.py" />

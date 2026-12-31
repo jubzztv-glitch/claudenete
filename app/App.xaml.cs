@@ -25,6 +25,11 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (e.Args.FirstOrDefault()=="--registrar")
+        {
+            Shutdown(PedidoLocal.Executar(e.Args));
+            return;
+        }
         if (e.Args.Contains("--provador"))
         {
             var menu = new Opcoes();

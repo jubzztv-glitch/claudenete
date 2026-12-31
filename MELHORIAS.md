@@ -14,6 +14,16 @@
 
 O app usa a pasta da conversa, mesmo quando outra pasta está selecionada na Central. A aparência e a personalidade pertencem ao personagem ativo. A configuração v2 preserva os valores anteriores da Claudenete e guarda uma cópia da gravação anterior em `config.json.bak`. Os testes `testes/perfis.cs` e `testes/figurino.cs` cobrem a migração, a fila e os controles.
 
+### Bugs e Anotações na beta local
+
+- [x] Cadastro de projetos independente do histórico, favoritos e troca da pasta sem mudar o ID. A Central usa a lista do Claude e as pastas lembradas como sugestões iniciais.
+- [x] Bugs por projeto, notas globais ou por projeto, busca, filtros, comentários nos bugs, revisões, vínculos, lixeira e exportação. A prévia Markdown básica reconhece títulos, listas com hífen e blocos de código.
+- [x] SQLite em `Config.Pasta/dados/claudenete.db`, cópias locais em `backups`. O backup diário guarda a primeira captura disponível do dia com registros. Há sete cópias diárias, além das manuais e anteriores à restauração. O banco, as exportações e as cópias contêm texto legível.
+- [x] Na Central, selecione uma pasta e abra **Projeto e agentes**. Cada combinação de projeto, agente e tipo começa bloqueada. Habilitar pede confirmação a cada registro novo até desmarcar a segunda opção. Os botões de teste do Windows geram registros reais quando aprovados. Mudar a pasta ou restaurar um backup revoga autorizações.
+- [x] No Windows, o executável aceita `--registrar <Claude|Codex|Copilot> <bug|nota> <chave> <título> <texto>` a partir da pasta cadastrada. A ação do plugin está em [registrar](plugin/claudenete/skills/registrar/SKILL.md). Apenas criação por projeto. A origem é declarada pelo cliente, sem autenticação. As chaves controlam esse fluxo e não isolam processos com acesso aos arquivos da conta. Os eventos de atividade não criam registros.
+- [x] Rodar `dotnet run --project testes/Trabalho` no Windows para verificar o banco temporário, pedidos simultâneos, permissões, diálogo de confirmação e edição da Central.
+- [ ] Validar em sessão real do Claude Code, integrar os clientes Codex e Copilot, testar a interface Avalonia no Linux e levar o comando de criação ao Linux. Leitura e edição por agentes e MCP ficam para outra etapa.
+
 ### Próximas sessões
 
 - [ ] Reservar a criação da Kyra, do Claudinei e dos dois personagens a definir para a sessão de Blender. Manter o rabo de cavalo e o suéter padrão no plano da Claudenete.

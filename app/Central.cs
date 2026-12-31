@@ -123,23 +123,37 @@ public partial class Central : Window
 #endif
     }
 
-    void Abrir(bool editar)
+    void Abrir(bool editar, Button? outra = null)
     {
+        if (!ConcluirEdicao()) return;
+        bool trabalho = outra != null;
+        Visivel(Trabalho, trabalho);
+#if !LINUX
+        Rolagem.VerticalAlignment = trabalho ? System.Windows.VerticalAlignment.Top : System.Windows.VerticalAlignment.Center;
+        Rolagem.ScrollToTop();
+#else
+        Visivel(RolagemTrabalho, trabalho);
+#endif
         TituloPagina.Text = editar ? "Personagem" : "Preferências";
-        Visivel(Editor, editar);
-        Visivel(Preferencias, !editar);
+        Visivel(Editor, editar && !trabalho);
+        Visivel(Preferencias, !editar && !trabalho);
 #if !LINUX
         var menu = (Opcoes)Preferencias.Content;
-        if (editar)
+        if (editar || trabalho)
         {
             menu.Parar();
-            Atualizar();
+            if (!trabalho) Atualizar();
         }
         else menu.Mostrar(previa);
 #endif
-        foreach (var b in new[] { Avatar, Ajustes })
+        if (outra != null)
         {
-            bool ativa = (b == Avatar) == editar;
+            TituloPagina.Text = outra == Bugs ? "Bugs" : "Anotações";
+            IniciarTrabalho(outra == Bugs);
+        }
+        foreach (var b in new[] { Avatar, Ajustes, Bugs, Notas })
+        {
+            bool ativa = b == (outra ?? (editar ? Avatar : Ajustes));
             b.Background = ativa ? new SolidColorBrush(Color.FromRgb(35, 71, 76)) : Brushes.Transparent;
             b.Foreground = ativa ? new SolidColorBrush(Color.FromRgb(255, 136, 75)) : Brushes.White;
         }
@@ -227,7 +241,7 @@ public partial class Central : Window
     }
 #endif
 
-    void Pagina(object? sender, RoutedEventArgs e) => Abrir(sender == Avatar);
+    void Pagina(object? sender, RoutedEventArgs e) => Abrir(sender == Avatar, sender == Bugs || sender == Notas ? (Button?)sender : null);
     void Cancelar(object? sender, RoutedEventArgs e) => Close();
     void Aplicar(object? sender, RoutedEventArgs e)
     {

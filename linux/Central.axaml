@@ -12,6 +12,8 @@
                     <TextBlock Text="Claudenete" FontSize="20" FontWeight="SemiBold" Margin="10,0,0,31"/>
                     <Button x:Name="Avatar" Content="Personagem" Click="Pagina" Margin="0,0,0,6"/>
                     <Button x:Name="Ajustes" Content="Preferências" Click="Pagina"/>
+            <Button x:Name="Bugs" Content="Bugs" Click="Pagina" Margin="0,6,0,6"/>
+            <Button x:Name="Notas" Content="Anotações" Click="Pagina"/>
                 </StackPanel>
                 <TextBlock VerticalAlignment="Bottom" Foreground="#93B7BA" Text="Central de opções" FontSize="12" Margin="10,0"/>
             </DockPanel>
@@ -19,7 +21,8 @@
         <Grid Grid.Column="1" Margin="25,21">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
             <TextBlock x:Name="TituloPagina" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,18"/>
-            <ContentControl x:Name="Preferencias" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <ScrollViewer x:Name="RolagemTrabalho" Grid.Row="1"><ContentControl x:Name="Trabalho" HorizontalContentAlignment="Stretch"/></ScrollViewer>
+                <ContentControl x:Name="Preferencias" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             <Grid Grid.Row="1" x:Name="Editor">
                 <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="306"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>

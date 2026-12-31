@@ -1,0 +1,247 @@
+using System.IO;
+using System.Text.Json;
+using Microsoft.Data.Sqlite;
+
+namespace Claudenete;
+
+internal record PastaTrabalho(long Id, string Nome, string Caminho, bool Favorita)
+{
+    public override string ToString() => (Favorita ? "★ " : "") + Nome + (Caminho == "" ? "" : "  ·  " + Caminho);
+}
+
+internal record Registro(bool Bug, long Projeto, string Titulo, string Texto)
+{
+    public long Id { get; init; }
+    public int Revisao { get; init; }
+    public string Origem { get; init; } = "Manual";
+    public string Estado { get; init; } = "Aberto";
+    public string Prioridade { get; init; } = "Média";
+    public string Passos { get; init; } = "";
+    public string Esperado { get; init; } = "";
+    public string Solucao { get; init; } = "";
+    public string Tags { get; init; } = "";
+    public string[] Comentarios { get; init; } = [];
+    public bool Fixada { get; init; }
+    public bool Excluido { get; init; }
+    public DateTime Criado { get; init; } = DateTime.UtcNow;
+    public DateTime Alterado { get; init; }
+    public string Markdown => $"# {Titulo}\n\n{Texto}\n\n" +
+        (Bug ? $"**{Estado} · {Prioridade}**\n\n## Passos\n{Passos}\n\n## Esperado\n{Esperado}\n\n## Solução\n{Solucao}\n\n" : "") +
+        $"{Tags}\n\n{string.Join("\n\n", Comentarios)}";
+}
+
+internal enum Permissao { Bloquear, Perguntar, Permitir }
+internal record Pedido(string Agente, string Pasta, bool Bug, string Titulo, string Texto, string Chave);
+internal record Versao(Registro Item, string Acao);
+
+/// <summary>Uma conexão por operação de interface ou solicitação local. Revisões são imutáveis.</summary>
+internal sealed class Caderno : IDisposable
+{
+    readonly SqliteConnection db;
+    readonly string backups;
+    static string Normalizar(string pasta) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(pasta));
+    static string Chave(string pasta) => OperatingSystem.IsWindows() ? Normalizar(pasta).ToUpperInvariant() : Normalizar(pasta);
+    public static readonly string[] Agentes = ["Claude", "Codex", "Copilot"];
+    public Caderno(string raiz)
+    {
+        backups = Directory.CreateDirectory(Path.Combine(raiz, "backups")).FullName;
+        var arquivo = Path.Combine(Directory.CreateDirectory(Path.Combine(raiz, "dados")).FullName, "claudenete.db");
+        db = Abrir(arquivo);
+        try
+        {
+            var versao = Numero("pragma user_version");
+            if (versao > 1) throw new InvalidOperationException("Atualize a Claudenete para abrir estes dados.");
+            if (versao == 0)
+            {
+                if (Numero("select count(*) from sqlite_master") > 0) Backup("antes-da-migracao");
+                using var tx = db.BeginTransaction();
+                transacao = tx;
+                Executar("""
+                    create table if not exists projetos(id integer primary key, nome text, caminho text, chave text unique, favorita integer default 0);
+                    create table if not exists opcoes(nome text primary key, valor integer);
+                    create table if not exists itens(id integer primary key autoincrement, revisao integer);
+                    create table if not exists historico(id integer, revisao integer, dados text, acao text, primary key(id,revisao));
+                    create table if not exists vinculos(a integer,b integer,primary key(a,b));
+                    create table if not exists pedidos(agente text, projeto integer, chave text, dados text, item integer, primary key(agente,projeto,chave));
+                    pragma user_version=1;
+                    """);
+                tx.Commit();
+                transacao = null;
+            }
+            Diario();
+        }
+        catch { db.Dispose(); throw; }
+    }
+    static SqliteConnection Abrir(string arquivo, bool leitura = false)
+    {
+        var c = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = arquivo,
+            Pooling = false,
+            DefaultTimeout = 2,
+            Mode = leitura ? SqliteOpenMode.ReadOnly : SqliteOpenMode.ReadWriteCreate
+        }.ToString());
+        c.Open();
+        return c;
+    }
+    public long VersaoDados => Numero("pragma data_version");
+    public void Dispose() => db.Dispose();
+    SqliteCommand Comando(string sql, params object[] valores)
+    {
+        var cmd = db.CreateCommand();
+        cmd.Transaction = transacao;
+        cmd.CommandText = sql;
+        for (int i = 0; i < valores.Length; i++) cmd.Parameters.AddWithValue("$" + i, valores[i]);
+        return cmd;
+    }
+    SqliteTransaction? transacao;
+    int Executar(string sql, params object[] args) { using var cmd = Comando(sql, args); return cmd.ExecuteNonQuery(); }
+    long Numero(string sql, params object[] args) { using var cmd = Comando(sql, args); return Convert.ToInt64(cmd.ExecuteScalar()); }
+    List<T> Ler<T>(string sql, Func<SqliteDataReader, T> ler, params object[] args)
+    {
+        using var cmd = Comando(sql, args);
+        using var dados = cmd.ExecuteReader();
+        List<T> lista = [];
+        while (dados.Read()) lista.Add(ler(dados));
+        return lista;
+    }
+    public long Opcao(string nome) => Numero("select valor from opcoes where nome=$0", nome);
+    public void Opcao(string nome, long valor) => Executar("insert or replace into opcoes values($0,$1)", nome, valor);
+    public List<PastaTrabalho> Projetos() => Ler("select * from projetos order by favorita desc,nome collate nocase",
+        r => new PastaTrabalho(r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetBoolean(4)));
+    public long Adicionar(string pasta)
+    {
+        if (!Directory.Exists(pasta)) throw new IOException("Pasta indisponível.");
+        pasta = Normalizar(pasta);
+        Executar("insert or ignore into projetos(nome,caminho,chave) values($0,$1,$2)", new DirectoryInfo(pasta).Name, pasta, Chave(pasta));
+        return ProjetoId(pasta);
+    }
+    long ProjetoId(string pasta) => Numero("select id from projetos where chave=$0", Chave(pasta));
+    public void Alterar(PastaTrabalho p)
+    {
+        if (p.Nome.Trim() == "") throw new ArgumentException("Informe o nome.");
+        if (ProjetoId(p.Caminho) != p.Id && !Directory.Exists(p.Caminho)) throw new IOException("Pasta indisponível.");
+        using var tx = db.BeginTransaction();
+        transacao = tx;
+        try
+        {
+            if (ProjetoId(p.Caminho) != p.Id) Executar("delete from opcoes where nome like $0", $"agente/{p.Id}/%");
+            Executar("update projetos set nome=$0,caminho=$1,chave=$2,favorita=$3 where id=$4", p.Nome.Trim(), Normalizar(p.Caminho), Chave(p.Caminho), p.Favorita, p.Id);
+            tx.Commit();
+        }
+        finally { transacao = null; }
+    }
+    public List<Registro> Itens() => Ler("select dados from itens join historico using(id,revisao)", r => JsonSerializer.Deserialize<Registro>(r.GetString(0))!);
+    public List<Versao> Historico(long id) => Ler("select dados,acao from historico where id=$0 order by revisao desc",
+        r => new Versao(JsonSerializer.Deserialize<Registro>(r.GetString(0))!, r.GetString(1)), id);
+    public long[] Relacionados(long id) => Ler("select b from vinculos where a=$0 union select a from vinculos where b=$0", r => r.GetInt64(0), id).ToArray();
+    public void Vincular(long a, long b)
+    {
+        if (a != b) Executar("insert or ignore into vinculos values($0,$1)", Math.Min(a, b), Math.Max(a, b));
+    }
+    public Registro Salvar(Registro item, string acao = "Edição manual", long vinculo = 0)
+    {
+        using var tx = db.BeginTransaction();
+        transacao = tx;
+        try
+        {
+            var salvo = Gravar(item, acao);
+            if (vinculo > 0) Vincular(salvo.Id, vinculo);
+            tx.Commit();
+            return salvo;
+        }
+        finally { transacao = null; }
+    }
+    Registro Gravar(Registro item, string acao)
+    {
+        if (item.Titulo.Trim() == "" || item.Titulo.Length > 200) throw new ArgumentException("Use um título de até 200 caracteres.");
+        if ((item.Bug || item.Projeto != 0) && Numero("select count(*) from projetos where id=$0", item.Projeto) == 0)
+            throw new ArgumentException("Selecione um projeto.");
+        if (item.Id == 0)
+        {
+            Executar("insert into itens(revisao) values(0)");
+            item = item with { Id = Numero("select last_insert_rowid()") };
+        }
+        if (Executar("update itens set revisao=revisao+1 where id=$0 and revisao=$1", item.Id, item.Revisao) != 1)
+            throw new InvalidOperationException("Outra edição foi salva. Copie suas alterações antes de recarregar.");
+        item = item with { Revisao = item.Revisao + 1, Alterado = DateTime.UtcNow };
+        Executar("insert into historico values($0,$1,$2,$3)", item.Id, item.Revisao, JsonSerializer.Serialize(item), acao);
+        return item;
+    }
+
+    static string Regra(long projeto, bool bug, string agente) => $"agente/{projeto}/{bug}/{agente}";
+    public Permissao Acesso(long projeto, bool bug, string agente) => (Permissao)Opcao(Regra(projeto, bug, agente));
+    public void Acesso(long projeto, bool bug, string agente, Permissao modo) => Opcao(Regra(projeto, bug, agente), (long)modo);
+
+    // Somente criação. O cliente não pode enviar ID, concessão, revisão ou projeto global.
+    public long Solicitar(Pedido p, Func<PastaTrabalho, Pedido, bool> confirmar)
+    {
+        if (!Agentes.Contains(p.Agente) || !Path.IsPathFullyQualified(p.Pasta) || !Directory.Exists(p.Pasta)
+            || p.Titulo.Trim().Length is 0 or > 200 || p.Texto.Length > 16000 || p.Chave.Trim().Length is 0 or > 128
+            || p.Titulo.Any(char.IsControl) || p.Texto.Contains('\0')) throw new ArgumentException("Pedido inválido.");
+        var id = ProjetoId(p.Pasta);
+        var modo = Acesso(id, p.Bug, p.Agente);
+        if (id == 0 || modo is not (Permissao.Permitir or Permissao.Perguntar)) throw new UnauthorizedAccessException();
+        var dados = JsonSerializer.Serialize(new { p.Bug, p.Titulo, p.Texto });
+        long Repetido()
+        {
+            var anterior = Ler("select dados,item from pedidos where agente=$0 and projeto=$1 and chave=$2",
+                r => (Dados: r.GetString(0), Id: r.GetInt64(1)), p.Agente, id, p.Chave).SingleOrDefault();
+            if (anterior.Id != 0 && anterior.Dados != dados) throw new InvalidOperationException("Chave já usada com outro conteúdo.");
+            return anterior.Id;
+        }
+        if (Repetido() is var anterior && anterior != 0) return anterior;
+        if (modo == Permissao.Perguntar && !confirmar(Projetos().Single(x => x.Id == id), p)) throw new OperationCanceledException();
+        using var tx = db.BeginTransaction();
+        transacao = tx;
+        try
+        {
+            if (ProjetoId(p.Pasta) != id || Acesso(id, p.Bug, p.Agente) != modo || !Directory.Exists(p.Pasta)) throw new UnauthorizedAccessException();
+            if (Repetido() is var existente && existente != 0) return existente;
+            var item = Gravar(new Registro(p.Bug, id, p.Titulo, p.Texto) { Origem = p.Agente }, "Criação por " + p.Agente);
+            Executar("insert into pedidos values($0,$1,$2,$3,$4)", p.Agente, id, p.Chave, dados, item.Id);
+            tx.Commit();
+            return item.Id;
+        }
+        finally { transacao = null; }
+    }
+
+    public string[] Copias() => Directory.GetFiles(backups, "*.db").OrderByDescending(File.GetLastWriteTimeUtc).ToArray();
+    public void Diario()
+    {
+        if (Numero("select count(*) from itens") == 0) return;
+        var nome = $"diario-{DateTime.Now:yyyy-MM-dd}";
+        if (File.Exists(Path.Combine(backups, nome + ".db"))) return;
+        Backup(nome);
+        foreach (var arquivo in Directory.GetFiles(backups, "diario-*.db").OrderDescending().Skip(7)) File.Delete(arquivo);
+    }
+    public void Backup(string nome)
+    {
+        var destino = Path.Combine(backups, nome + ".db");
+        var temp = destino + Guid.NewGuid() + ".tmp";
+        try
+        {
+            using (var copia = Abrir(temp)) db.BackupDatabase(copia);
+            File.Move(temp, destino, true);
+        }
+        finally { File.Delete(temp); }
+    }
+    public void Restaurar(string arquivo)
+    {
+        if (!Copias().Contains(arquivo)) throw new IOException("Cópia indisponível.");
+        using var copia = Abrir(arquivo, true);
+        using var cmd = copia.CreateCommand();
+        cmd.CommandText = "pragma integrity_check";
+        if ((string?)cmd.ExecuteScalar() != "ok") throw new IOException("Cópia danificada.");
+        cmd.CommandText = "pragma user_version";
+        if (Convert.ToInt64(cmd.ExecuteScalar()) != 1) throw new IOException("Formato incompatível.");
+        Backup($"antes-de-restaurar-{DateTime.Now:yyyyMMdd-HHmmssfff}");
+        // Remova as autorizações antes de publicar a cópia, inclusive para clientes concorrentes.
+        using var limpa = Abrir(":memory:");
+        copia.BackupDatabase(limpa);
+        using var limpar = limpa.CreateCommand();
+        limpar.CommandText = "delete from opcoes where nome like 'agente/%'";
+        limpar.ExecuteNonQuery();
+        limpa.BackupDatabase(db);
+    }
+}
