@@ -26,6 +26,12 @@ public class Aviso
         return nome;
     }
 
+    internal void TocarDaily(int volume)
+    {
+        Carregar("daily", volume);
+        Tocar();
+    }
+
     internal void TocarSino(int volume)
     {
         Carregar("sino", volume);

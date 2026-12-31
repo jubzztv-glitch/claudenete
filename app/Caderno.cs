@@ -24,10 +24,14 @@ internal record PastaTrabalho(long Id, string Nome, string Caminho, bool Favorit
     public override string ToString() => Destaque + Local;
 }
 
+internal enum Categoria { Lembrete, Atividade, Resumo, Convite, Fechamento }
 internal enum Frequencia { Unica, Diaria, Semanal, Mensal }
 
 internal record Compromisso(DateTime Quando, Frequencia Frequencia, int Dia, DateTime? Adiado = null, bool Concluido = false)
 {
+    public Categoria Categoria { get; init; }
+    public bool Convite => Categoria is Categoria.Convite or Categoria.Fechamento;
+    public bool Notificar => !Concluido && (Convite || Categoria == Categoria.Lembrete);
     public DateTime Vencimento => Adiado ?? Quando;
     public string Resumo => $"{Quando:dd/MM/yyyy HH:mm} · {Frequencia switch
     {
@@ -111,9 +115,9 @@ internal record Pedido(string Agente, string Pasta, bool Bug, string Titulo, str
 {
     public long Alvo { get; init; }
     public Compromisso? Agenda { get; init; }
-    public Recurso Tipo => Agenda != null ? Recurso.Lembrete : Bug ? Recurso.Bug : Recurso.Nota;
-    public string Detalhes => Agenda == null ? Texto : Agenda.Resumo + "\n" + Texto;
-    public string Pergunta() => $"Permitir {(Alvo == 0 ? "criar" : "editar")} {(Agenda != null ? "lembrete" : Bug ? "bug" : "anotação")}{(Alvo == 0 ? "" : $" #{Alvo}")}?";
+    public Recurso Tipo => Agenda?.Categoria == Categoria.Atividade ? Recurso.Daily : Agenda != null ? Recurso.Lembrete : Bug ? Recurso.Bug : Recurso.Nota;
+    public string Detalhes => Agenda == null || Tipo == Recurso.Daily ? Texto : Agenda.Resumo + "\n" + Texto;
+    public string Pergunta() => $"Permitir {(Alvo == 0 ? "criar" : "editar")} {(Tipo == Recurso.Daily ? "atividade da Daily" : Agenda != null ? "lembrete" : Bug ? "bug" : "anotação")}{(Alvo == 0 ? "" : $" #{Alvo}")}?";
     public string? Apelido { get; init; }
 
     public Pedido ComProjeto(PastaTrabalho projeto) => this with
@@ -245,6 +249,23 @@ internal sealed class Caderno : IDisposable
     public List<Registro> Itens(bool agenda = false) => Ler("select dados from itens join historico using(id,revisao) where (id in (select id from agenda))=$0",
         r => JsonSerializer.Deserialize<Registro>(r.GetString(0))!, agenda);
 
+    public void Programar(Categoria categoria, TimeSpan? hora, DateTime agora)
+    {
+        if (categoria is not (Categoria.Convite or Categoria.Fechamento)) throw new ArgumentException("Aviso inválido.");
+        var anterior = Itens(true).SingleOrDefault(r => r.Agenda!.Categoria == categoria);
+        if (hora == null)
+        {
+            if (anterior != null) Excluir(anterior);
+            return;
+        }
+        if (anterior?.Agenda?.Quando.TimeOfDay == hora) return;
+        var quando = agora.Date + hora.Value;
+        if (quando < agora) quando = quando.AddDays(1);
+        string titulo = categoria == Categoria.Convite ? "Vamos preparar a Daily?" : "Hora de fechar o expediente";
+        var item = anterior ?? new Registro(false, 0, titulo, "");
+        Salvar(item with { Agenda = new(quando, Frequencia.Diaria, quando.Day) { Categoria = categoria } }, "Horário do aviso");
+    }
+
     public Registro Resolver(Registro item, DateTime agora, int minutos = 0)
     {
         var a = item.Agenda!;
@@ -339,7 +360,7 @@ internal sealed class Caderno : IDisposable
         item = item with { Revisao = item.Revisao + 1, Alterado = DateTime.UtcNow };
         Executar("insert into historico values($0,$1,$2,$3)", item.Id, item.Revisao, JsonSerializer.Serialize(item), acao);
         if (item.Agenda is { } ag)
-            Executar("insert or replace into agenda(id,vencimento) values($0,$1)", item.Id, ag.Concluido ? DBNull.Value : ag.Vencimento.Ticks);
+            Executar("insert or replace into agenda(id,vencimento) values($0,$1)", item.Id, ag.Notificar ? ag.Vencimento.Ticks : DBNull.Value);
         return item;
     }
 
@@ -354,6 +375,8 @@ internal sealed class Caderno : IDisposable
 
     public long Solicitar(Pedido p, Func<PastaTrabalho, Pedido, bool> confirmar)
     {
+        if (p.Agenda != null && (p.Bug || p.Agenda.Categoria is not (Categoria.Atividade or Categoria.Lembrete)))
+            throw new ArgumentException("Categoria inválida.");
         if (!Agentes.Contains(p.Agente) || !Path.IsPathFullyQualified(p.Pasta) || !Directory.Exists(p.Pasta)
             || p.Titulo.Trim().Length is 0 or > Limites.Titulo || p.Texto.Length > Limites.Texto(p.Bug) || p.Chave.Trim().Length is 0 or > 128
             || p.Titulo.Any(char.IsControl) || p.Texto.Contains('\0')) throw new ArgumentException("Pedido inválido.");
@@ -362,12 +385,13 @@ internal sealed class Caderno : IDisposable
         if (p.Alvo != 0)
         {
             alvo = Atual(p.Alvo);
-            if (alvo == null || alvo.Excluido || alvo.Projeto != id || alvo.Bug != p.Bug || (alvo.Agenda == null) != (p.Agenda == null))
+            if (alvo == null || alvo.Excluido || alvo.Projeto != id || alvo.Bug != p.Bug || alvo.Agenda?.Categoria != p.Agenda?.Categoria)
                 throw new UnauthorizedAccessException();
         }
         var modo = Acesso(p, alvo);
         if (id == 0 || modo is not (Permissao.Permitir or Permissao.Perguntar)) throw new UnauthorizedAccessException();
-        var dados = p.Agenda != null ? JsonSerializer.Serialize(new { p.Alvo, p.Agenda, p.Titulo, p.Texto })
+        var dados = p.Tipo == Recurso.Daily ? JsonSerializer.Serialize(new { p.Alvo, p.Tipo, p.Titulo, p.Texto })
+            : p.Agenda != null ? JsonSerializer.Serialize(new { p.Alvo, p.Agenda, p.Titulo, p.Texto })
             : p.Alvo == 0 ? JsonSerializer.Serialize(new { p.Bug, p.Titulo, p.Texto })
             : JsonSerializer.Serialize(new { p.Alvo, p.Bug, p.Titulo, p.Texto });
         long Repetido()
@@ -390,7 +414,7 @@ internal sealed class Caderno : IDisposable
                 || atual.Projeto != id || atual.Origem != alvo.Origem || atual.Criado != alvo.Criado))
                 throw new UnauthorizedAccessException();
             var item = alvo != null
-                ? Gravar(alvo with { Titulo = p.Titulo, Texto = p.Texto, Agenda = p.Agenda }, "Edição por " + p.Agente)
+                ? Gravar(alvo with { Titulo = p.Titulo, Texto = p.Texto, Agenda = p.Tipo == Recurso.Daily ? alvo.Agenda : p.Agenda }, "Edição por " + p.Agente)
                 : Gravar(new Registro(p.Bug, id, p.Titulo, p.Texto) { Origem = p.Agente, Agenda = p.Agenda }, "Criação por " + p.Agente);
             Executar("insert into pedidos values($0,$1,$2,$3,$4)", p.Agente, id, p.Chave, dados, item.Id);
             tx.Commit();

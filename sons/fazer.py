@@ -33,6 +33,7 @@ def batida(forca):
     return forca*np.tanh(1.6*(corpo+estalo))      # achata o pico, para soar forte sem estourar
 marimba=((3.93,.18),(9.2,.03))
 OPCOES=[
+ ("Daily","convite da agenda",junta(1.2,(0,gota(340,680)),(.16,sino(880,.94,5,.012,marimba)*.78))),
  ("Sino","badalo exclusivo das aprovações",junta(1.25,*[(i,sino(1140,.92,5,.003,((2.71,.25),(4.13,.12),(5.36,.055)))*g) for i,g in ((0,1),(.19,.68))])),
  ("Gota","duas gotinhas de água, curtinho",eco(junta(.9,(0,gota(420,820)),(.13,gota(560,1080)*.8)),.11,.28)),
  ("Madeira","duas notas de marimba, quente",junta(.9,(0,sino(392,.7,9,.004,marimba)),(.12,sino(587.3,.7,8,.004,marimba)))),

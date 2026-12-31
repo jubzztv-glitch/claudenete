@@ -48,13 +48,21 @@ public partial class App
             if (!personagem.IsVisible || personagem.WindowState == WindowState.Minimized) Mostrar();
             convite = new Convite(r, total, (minutos, abrir) =>
             {
-                if (abrir) personagem.AbrirAgenda(r);
+                if (abrir)
+                {
+                    personagem.AbrirAgenda(r);
+                    if (r.Agenda!.Convite) agenda.Resolver(r, DateTime.Now);
+                }
                 else agenda.Resolver(r, DateTime.Now, minutos);
             }) { Owner = personagem };
             convite.Closed += (_, _) => convite = null;
             convite.Show();
-            somAgenda.Escolher(config.Som, config.Volume);
-            somAgenda.Tocar();
+            if (r.Agenda!.Convite) somAgenda.TocarDaily(config.Volume);
+            else
+            {
+                somAgenda.Escolher(config.Som, config.Volume);
+                somAgenda.Tocar();
+            }
         }
         catch (Exception e)
         {
@@ -81,7 +89,8 @@ internal sealed class Convite : Window
         var painel = new StackPanel { Margin = new Thickness(18) };
         Content = painel;
         var laranja = new SolidColorBrush(Color.FromRgb(255, 154, 100));
-        painel.Children.Add(new TextBlock { Text = total > 1 ? $"Lembrete · {total} avisos pendentes" : "Lembrete", Foreground = laranja });
+        var tipo = item.Agenda!.Convite ? "Daily" : "Lembrete";
+        painel.Children.Add(new TextBlock { Text = total > 1 ? $"{tipo} · {total} avisos pendentes" : tipo, Foreground = laranja });
         painel.Children.Add(new TextBlock { Text = item.Titulo, FontSize = 18, MaxHeight = 74,
             Margin = new Thickness(0, 8, 0, 4), TextWrapping = TextWrapping.Wrap, ToolTip = item.Titulo });
         painel.Children.Add(new TextBlock { Text = item.Agenda!.Resumo });
@@ -110,7 +119,7 @@ internal sealed class Convite : Window
         linha = new WrapPanel();
         painel.Children.Add(linha);
         Botao("Concluir", () => { responder(0, false); Close(); });
-        Botao("Abrir lembretes", () => { responder(0, true); Close(); });
+        Botao(item.Agenda.Convite ? "Abrir Daily" : "Abrir lembretes", () => { responder(0, true); Close(); });
         painel.Children.Add(erro);
         Loaded += (_, _) =>
         {

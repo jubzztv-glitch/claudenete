@@ -135,13 +135,14 @@ public partial class Central : Window
         bool trabalho = outra == Bugs || outra == Notas;
         bool preferencias = !editar && outra == null;
 #if !LINUX
-        agendaAtiva = outra == Lembretes;
+        dailyAtiva = outra == Daily;
+        agendaAtiva = outra == Lembretes || dailyAtiva;
         trabalho |= agendaAtiva;
 #endif
         Visivel(Trabalho, trabalho);
 #if !LINUX
         PermissoesGlobais.Children.Clear();
-        if (trabalho) RodapeAgentes(agendaAtiva ? Recurso.Lembrete : outra == Bugs ? Recurso.Bug : Recurso.Nota);
+        if (trabalho) RodapeAgentes(dailyAtiva ? Recurso.Daily : agendaAtiva ? Recurso.Lembrete : outra == Bugs ? Recurso.Bug : Recurso.Nota);
         Visivel(PainelAgentes, outra == Agentes);
         Rolagem.VerticalAlignment = outra != null ? System.Windows.VerticalAlignment.Top : System.Windows.VerticalAlignment.Center;
         Rolagem.ScrollToTop();
@@ -165,7 +166,7 @@ public partial class Central : Window
 #if LINUX
         Button[] paginas = [Avatar, Ajustes, Bugs, Notas];
 #else
-        Button[] paginas = [Avatar, Ajustes, Bugs, Notas, Lembretes, Agentes];
+        Button[] paginas = [Avatar, Ajustes, Bugs, Notas, Lembretes, Daily, Agentes];
 #endif
         foreach (var b in paginas)
         {
@@ -190,7 +191,8 @@ public partial class Central : Window
         var regras = config.Agentes.Regras(tipo);
         var topo = Linha(painel);
         Botao(topo, "Agentes", () => Abrir(false, Agentes));
-        topo.Children.Add(Rotulo(config.Agentes.Ativa ? "Todos os projetos" : "Todos os projetos · integração desligada", 13, true));
+        var alcance = config.Agentes.Ativa ? "Todos os projetos" : "Todos os projetos · integração desligada";
+        topo.Children.Add(Rotulo(alcance + (tipo == Recurso.Daily ? " · IA pode consumir tokens" : ""), 13, true));
         var linha = Linha(painel);
         linha.IsEnabled = config.Agentes.Ativa;
         void Opcao(string nome, string ajuda, bool valor, Action<bool> mudar)

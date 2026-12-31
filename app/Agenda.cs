@@ -9,7 +9,15 @@ public partial class Central
     bool agendaAtiva;
     static readonly string[] frequencias = ["Uma vez", "Diário", "Semanal", "Mensal"];
 
-    internal void VerAgenda(Registro r) => Abrir(false, Lembretes, r.Projeto);
+    internal void VerAgenda(Registro r)
+    {
+        if (r.Agenda!.Convite)
+        {
+            diaDaily = DateTime.Today;
+            Abrir(false, Daily, -1);
+        }
+        else Abrir(false, Lembretes, r.Projeto);
+    }
 
     List<PastaTrabalho> PastasAgenda(bool todos)
     {
@@ -22,6 +30,7 @@ public partial class Central
     void ListarAgenda()
     {
         Limpar();
+        if (dailyAtiva) { ListarDaily(); return; }
         var pastas = PastasAgenda(true);
         var escolha = Seletor(pagina, pastas, projeto);
         escolha.SelectionChanged += (_, _) => Tentar(() =>
@@ -38,7 +47,7 @@ public partial class Central
         void AtualizarAgenda()
         {
             lista.Children.Clear();
-            var registros = banco.Itens(true).Where(r => (projeto < 0 || projeto == r.Projeto)
+            var registros = banco.Itens(true).Where(r => r.Agenda!.Categoria == Categoria.Lembrete && (projeto < 0 || projeto == r.Projeto)
                 && (origem.SelectedIndex == 0 || r.Origem == (string)origem.SelectedItem)
                 && (mostrar.IsChecked == true || !r.Agenda!.Concluido)).OrderBy(r => r.Agenda!.Vencimento);
             foreach (var r in registros)

@@ -176,6 +176,7 @@
             <Button x:Name="Bugs" Content="Bugs" Click="Pagina" Margin="0,6,0,6"/>
             <Button x:Name="Notas" Content="Anotações" Click="Pagina"/>
             <Button x:Name="Lembretes" Content="Lembretes" Click="Pagina" Margin="0,6,0,0"/>
+            <Button x:Name="Daily" Content="Daily" Click="Pagina" Margin="0,6,0,0"/>
             <Button x:Name="Agentes" Content="Agentes" Click="Pagina" Margin="0,6,0,0"/>
         </StackPanel>
         <Grid x:Name="Conteudo" Grid.Row="1" Grid.Column="1">

@@ -116,6 +116,19 @@ static class Testes
                 Exigir(b.Historico(editada.Id).Count == 0 && b.Relacionados(editada.Id).Length == 0);
                 Exigir(b.Itens().Any(i => i.Id == bug) && b.Itens().All(i => i.Id != editada.Id));
                 Exigir(PedidoLocal.Executar(args, raiz) != 0);
+                string[] daily = ["--registrar", "Codex", "daily", "atividade-1", "Revisei a entrega", ""];
+                string[] lembrete = ["--registrar", "Codex", "lembrete", "lem-1", "Revisar", "", "2028-01-31 16:00", "mensal"];
+                Exigir(PedidoLocal.Executar(daily, raiz) == 3 && PedidoLocal.Executar(lembrete, raiz) == 3);
+                cfg.Agentes.Daily.Criar = cfg.Agentes.Daily.Editar = cfg.Agentes.Lembretes.Criar = true;
+                cfg.Agentes.Daily.Confirmar = cfg.Agentes.Lembretes.Confirmar = false;
+                Exigir(cfg.SalvarEm(raiz));
+                Exigir(PedidoLocal.Executar(daily, raiz) == 0 && PedidoLocal.Executar(daily, raiz) == 0);
+                Exigir(PedidoLocal.Executar(lembrete, raiz) == 0);
+                var agendados = b.Itens(true);
+                Exigir(agendados.Count == 2);
+                var lembreteId = agendados.Single(r => r.Agenda!.Categoria == Categoria.Lembrete).Id;
+                Exigir(PedidoLocal.Executar(["--editar", "Codex", "daily", "troca", "Troca", "", lembreteId.ToString()], raiz) == 3);
+                foreach (var r in agendados) b.Excluir(r);
                 Console.WriteLine("OK: exclusão definitiva, proteção de revisão e vínculos.");
             }
             finally { Environment.CurrentDirectory = cwd; }
@@ -164,6 +177,18 @@ static class Testes
         Exigir(r.Agenda == fev && b.Itens().All(x => x.Id != r.Id));
         b.Excluir(r);
         Exigir(outro.Reservar(fev.Quando, out _) == null);
+        b.Programar(Categoria.Convite, TimeSpan.FromHours(10), agora);
+        b.Programar(Categoria.Fechamento, TimeSpan.FromHours(18), agora);
+        var convite = b.Reservar(agora.AddHours(1), out _)!;
+        Exigir(convite.Agenda!.Categoria == Categoria.Convite);
+        var adiado = b.Resolver(convite, agora.AddHours(1), 10);
+        Exigir(b.Reservar(agora.AddMinutes(69), out _) == null);
+        var seguinte = b.Resolver(adiado, agora.AddMinutes(70));
+        Exigir(seguinte.Agenda!.Quando == agora.AddDays(1).AddHours(1));
+        b.Programar(Categoria.Convite, null, agora);
+        Exigir(b.Reservar(agora.AddHours(9), out _)!.Agenda!.Categoria == Categoria.Fechamento);
+        b.Programar(Categoria.Fechamento, null, agora);
+        Console.WriteLine("OK: convites independentes da Daily e do fechamento.");
         Console.WriteLine("OK: reserva, adiamento, recorrências e exclusão de lembrete.");
     }
 
@@ -274,6 +299,20 @@ static class Testes
         Botao("Salvar");
         Foto("lembretes");
         Exigir(b.Itens(true).Single().Titulo == "Conferir prazos" && central.Rolagem.ScrollableWidth == 0);
+        Clicar(central.Daily);
+        Botao("+ Atividade");
+        Pagina().Children.OfType<TextBox>().First().Text = "Finalizei o cadastro";
+        Botao("Salvar");
+        Botao("Preparar Daily");
+        Exigir(Pagina().Children.OfType<TextBox>().ElementAt(1).Text.Contains("Finalizei o cadastro"));
+        Botao("Salvar");
+        Botao("Fechar expediente");
+        Botao("Salvar fechamento");
+        Foto("daily");
+        Exigir(central.Rolagem.ScrollableWidth == 0 && b.Itens(true).Count == 4);
+        Botao("Horários");
+        Foto("horarios");
+        Botao("‹ Voltar");
         Clicar((Button)central.FindName("Bugs"));
         var inicial = b.Projetos().Single(p => p.Id == b.Opcao("ultimo/True"));
         var agente = b.Acesso(new("Codex", inicial.Caminho, false, "", "", ""));
