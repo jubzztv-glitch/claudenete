@@ -220,7 +220,17 @@
                 </StackPanel.Style>
                 <TextBlock x:Name="TituloPagina" FontSize="28" FontWeight="SemiBold" Margin="0,0,0,18"/>
                 <ContentControl x:Name="Trabalho" HorizontalContentAlignment="Stretch"/>
-                <ContentControl x:Name="Preferencias" HorizontalContentAlignment="Stretch"/>
+                <ContentControl x:Name="Preferencias" HorizontalContentAlignment="Stretch">
+                    <ContentControl.Style>
+                        <Style TargetType="ContentControl">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ComputedVerticalScrollBarVisibility, ElementName=Rolagem}" Value="Visible">
+                                    <Setter Property="Margin" Value="0,0,16,0"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ContentControl.Style>
+                </ContentControl>
                 <Grid x:Name="Editor">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="1.1*"/>

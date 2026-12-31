@@ -166,6 +166,10 @@ static class Testes
         Foto("personagem-minimo", (int)central.MinWidth, (int)central.MinHeight);
         Exigir(central.Editor.Visibility == Visibility.Visible && central.Rolagem.ScrollableWidth == 0
             && central.Rolagem.ScrollableHeight == 0);
+        Clicar(central.Ajustes);
+        Foto("preferencias-minimo", (int)central.MinWidth, (int)central.MinHeight);
+        Exigir(central.Rolagem.ScrollableHeight > 0 && central.Rolagem.ScrollableWidth == 0
+            && central.Preferencias.ActualWidth <= central.Rolagem.ViewportWidth - 16);
         Clicar((Button)central.FindName("Bugs"));
         var inicial = b.Projetos().Single(p => p.Id == b.Opcao("ultimo/True"));
         var agente = b.Acesso(inicial.Id, false, "Codex");
