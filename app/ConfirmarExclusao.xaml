@@ -7,7 +7,17 @@
         FontFamily="Segoe UI" FontSize="14" Foreground="#F3FAFA"
         FocusManager.FocusedElement="{Binding ElementName=Cancelar}">
     <Window.Resources>
+        <Style x:Key="FocoTeclado" TargetType="Control">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <Border Margin="-3" CornerRadius="12" BorderThickness="2" BorderBrush="#FFB68D"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocoTeclado}"/>
             <Setter Property="Background" Value="#234D53"/>
             <Setter Property="Foreground" Value="#F3FAFA"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
@@ -16,16 +26,14 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Base" Background="{TemplateBinding Background}" CornerRadius="10"
-                                Padding="{TemplateBinding Padding}" BorderThickness="1" BorderBrush="Transparent">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
+                        <Grid x:Name="Base">
+                            <Border Background="{TemplateBinding Background}" CornerRadius="10"/>
+                            <Border x:Name="Realce" Background="#2EFFFFFF" CornerRadius="10" Opacity="0"/>
+                            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Base" Property="BorderBrush" Value="#85FFFFFF"/>
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Base" Property="BorderBrush" Value="#9BD5D9"/>
+                                <Setter TargetName="Realce" Property="Opacity" Value="1"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Base" Property="Opacity" Value="0.72"/>
