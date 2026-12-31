@@ -30,9 +30,27 @@ O app usa a pasta da conversa, mesmo quando outra pasta está selecionada na Cen
 - [x] Protótipo da Central no Windows com degradê e painéis responsivos quando a área após a navegação tem pelo menos 1360 unidades do WPF. O redimensionamento mantém a aba, busca e edição rápida.
   - À esquerda ficam o resumo, os bugs por status e os atalhos para favoritos, projetos com registros recentes e anotações fixadas.
   - À direita aparece a mesma animação do personagem ativo, com nome e visual aplicados, resumo e atividade recente. A escolha acompanha o avatar do usuário, hoje disponível apenas como Claudenete.
-- [ ] Incluir lembretes e a Daily quando estiverem disponíveis. Conferir as laterais e o posicionamento em monitores com escalas diferentes.
+- [x] Usuário validou as laterais e o posicionamento em dois monitores.
+- [ ] Incluir lembretes e Daily nas laterais. Validar “Todas as origens” junto com a Daily.
 - [ ] Reservar a criação da Kyra, do Claudinei e dos dois personagens a definir para a sessão de Blender. Manter o rabo de cavalo e o suéter padrão no plano da Claudenete.
 - [ ] Avaliar em etapas posteriores os avisos do PR #3 e a Daily opcional do PR #2. Manter Bugs e Anotações com seleção de projeto dentro da aba.
+
+### Decisões para a próxima entrega (a implementar)
+
+- Daily global com filtros por projeto, convite pelo personagem, som exclusivo fixo e preenchimento guiado na Central. Permitir inclusão e edição manual, inclusive de atividades registradas por agentes.
+- Quando autorizado, o agente registra uma atividade por tarefa relevante concluída. Daily, fechamento do expediente e integração com IA devem poder ser ativados separadamente. Manter o fluxo manual local, sem consumo de tokens.
+- Lembretes com ocorrência única ou recorrência diária, semanal e mensal. Reutilizar o SQLite local.
+- Criar a aba Agentes e atalhos em Bugs, Anotações, Lembretes e Daily. Exibir interruptores com descrições curtas diretamente nas abas, mesmo em “Todos os projetos”.
+- Permitir configurar se o agente pode editar apenas registros próprios ou também os manuais e de outros agentes.
+
+### Proposta de permissões globais para a próxima entrega
+
+- **Abrangência.** Aplicar as mesmas permissões a todos os projetos atuais e futuros. Vincular cada operação ao projeto da pasta de trabalho do agente, independentemente do filtro da Central. A Daily agrega as atividades, mas o agente só pode atuar no projeto atual.
+- **Aba Agentes.** Incluir um interruptor geral e controles individuais para Claude, Codex e Copilot. Desligar o geral suspende registros automáticos, criação, edição e pedidos de confirmação. Preservar as preferências, as animações e os avisos de atividade do personagem.
+- **Controles por funcionalidade.** No rodapé fixo de Bugs, Anotações, Lembretes e Daily, mostrar “Permitir criação” (“Registro automático” na Daily), “Permitir edição” e “Pedir confirmação”. Sincronizar nos dois sentidos com a aba Agentes. Explicar cada controle em uma linha, indicar que vale para todos os projetos e incluir atalho para Agentes. Na Daily e em Agentes, avisar sobre possível consumo de tokens.
+- **Edição e exclusão.** Quando a edição estiver habilitada, limitar por padrão aos registros do próprio agente. Permitir ampliar para qualquer registro do projeto atual, inclusive manual ou de outro agente. Manter a exclusão exclusivamente manual. Hoje o cliente declara a origem sem autenticação. Considerar essa limitação ao validar a autoria.
+- **Instalação e migração.** Começar com integrações desligadas e confirmação antes de salvar ativada. Ao atualizar, exigir ativação explícita para o alcance global, sem ampliar automaticamente autorizações antigas de uma pasta.
+- **Possível evolução.** Avaliar uma lista opcional de projetos excluídos se houver demanda.
 
 As seções abaixo registram o diagnóstico original e propostas futuras. O andamento acima prevalece.
 
