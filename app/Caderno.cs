@@ -45,6 +45,39 @@ internal record Registro(bool Bug, long Projeto, string Titulo, string Texto)
         $"{Tags}\n\n{string.Join("\n\n", Comentarios)}";
 }
 
+internal enum Recurso { Bug, Nota, Lembrete, Daily }
+
+internal static class Autorizacao
+{
+    public static PreferenciasAgentes Ler(string raiz)
+    {
+        try { return Config.Converter(File.ReadAllText(Path.Combine(raiz, "config.json"))).Agentes; }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return new(); }
+    }
+
+    public static PermissaoAgentes Regras(this PreferenciasAgentes p, Recurso tipo) => tipo switch
+    {
+        Recurso.Bug => p.Bugs,
+        Recurso.Nota => p.Anotacoes,
+        Recurso.Lembrete => p.Lembretes,
+        Recurso.Daily => p.Daily,
+        _ => throw new ArgumentOutOfRangeException(nameof(tipo))
+    };
+
+    public static Permissao Avaliar(this PreferenciasAgentes p, string agente, Recurso tipo, string? autor = null)
+    {
+        bool habilitado = agente switch
+        {
+            "Claude" => p.Claude, "Codex" => p.Codex, "Copilot" => p.Copilot, _ => false
+        };
+        if (!p.Ativa || !habilitado) return Permissao.Bloquear;
+        var regras = p.Regras(tipo);
+        if (autor == null ? !regras.Criar : !regras.Editar || (autor != agente && !p.EditarDeOutros))
+            return Permissao.Bloquear;
+        return regras.Confirmar ? Permissao.Perguntar : Permissao.Permitir;
+    }
+}
+
 internal enum Permissao { Bloquear, Perguntar, Permitir }
 internal record Pedido(string Agente, string Pasta, bool Bug, string Titulo, string Texto, string Chave)
 {

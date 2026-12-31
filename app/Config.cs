@@ -56,7 +56,12 @@ public class Config
     {
         foreach (var caminho in new[] { Arquivo, Arquivo + ".bak" })
         {
-            try { return Converter(File.ReadAllText(caminho)); }
+            try
+            {
+                var config = Converter(File.ReadAllText(caminho));
+                if (caminho != Arquivo) config.Agentes.Ativa = false;
+                return config;
+            }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { }
         }
         return new();
@@ -82,6 +87,8 @@ public class Config
 
 public sealed class PreferenciasAgentes
 {
+    // A antiga chave Ativa era só uma prévia. Exigir adesão explícita à autorização global.
+    [JsonPropertyName("AtivaGlobal")]
     public bool Ativa { get; set; }
     public bool Claude { get; set; }
     public bool Codex { get; set; }

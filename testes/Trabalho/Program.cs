@@ -17,6 +17,17 @@ static class Testes
     [STAThread]
     static void Main()
     {
+        var regras = Config.Converter("""{"Agentes":{"Ativa":true,"Claude":true,"Bugs":{"Criar":true}}}""").Agentes;
+        Exigir(regras.Avaliar("Claude", Recurso.Bug) == Permissao.Bloquear);
+        regras.Ativa = true;
+        Exigir(regras.Avaliar("Claude", Recurso.Bug) == Permissao.Perguntar);
+        Exigir(regras.Avaliar("Claude", Recurso.Bug, "Claude") == Permissao.Bloquear);
+        regras.Bugs.Editar = true;
+        Exigir(regras.Avaliar("Claude", Recurso.Bug, "Manual") == Permissao.Bloquear);
+        Exigir(regras.Avaliar("Claude", Recurso.Bug, "Claude") == Permissao.Perguntar);
+        regras.EditarDeOutros = true;
+        Exigir(regras.Avaliar("Claude", Recurso.Bug, "Manual") == Permissao.Perguntar);
+        Exigir(regras.Avaliar("Desconhecido", Recurso.Bug) == Permissao.Bloquear);
         var area = new System.Drawing.Rectangle(-1920, 40, 1920, 1040);
         Exigir(Tela.AoLado(new(-1850, 42, 280, 270), area, 300, 360, 10) == new System.Drawing.Rectangle(-1560, 40, 300, 360));
         Exigir(Tela.AoLado(new(-300, 800, 280, 270), area, 1040, 660, 10).X == -1350);
