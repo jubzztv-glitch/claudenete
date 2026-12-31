@@ -8,7 +8,7 @@ public partial class ConfirmarExclusao : Window
     internal ConfirmarExclusao(Registro item)
     {
         InitializeComponent();
-        Title = item.Bug ? "Excluir bug" : "Excluir anotação";
+        Title = item.Agenda != null ? "Excluir lembrete" : item.Bug ? "Excluir bug" : "Excluir anotação";
         Pergunta.Text = Title + "?";
         Numero.Text = $"#{item.Id}";
         Nome.Text = item.Titulo;

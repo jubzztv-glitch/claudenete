@@ -87,6 +87,14 @@ public partial class Central
                     .Concat(config.Perfil.Projetos.Keys).Distinct();
                 foreach (var pasta in sugestoes.Where(Directory.Exists)) banco.Adicionar(pasta);
             }
+#if !LINUX
+            if (agendaAtiva)
+            {
+                projeto = destino ?? -1;
+                ListarAgenda();
+                return;
+            }
+#endif
             if (destino.HasValue) Selecionar(destino.Value);
             else
             {
@@ -791,9 +799,9 @@ public partial class Central
         Botao(linha, "Exportar JSON", () => Exportar("claudenete.json", JsonSerializer.Serialize(new
         {
             Projetos = banco.Projetos(),
-            Registros = banco.Itens().Select(i => new { Item = i, Vinculos = banco.Relacionados(i.Id), Historico = banco.Historico(i.Id) })
+            Registros = banco.Itens().Concat(banco.Itens(true)).Select(i => new { Item = i, Vinculos = banco.Relacionados(i.Id), Historico = banco.Historico(i.Id) })
         }, new JsonSerializerOptions { WriteIndented = true })));
-        Botao(linha, "Exportar Markdown", () => Exportar("claudenete.md", string.Join("\n\n---\n\n", banco.Itens().Where(i => !i.Excluido).Select(i => i.Markdown))));
+        Botao(linha, "Exportar Markdown", () => Exportar("claudenete.md", string.Join("\n\n---\n\n", banco.Itens().Concat(banco.Itens(true)).Where(i => !i.Excluido).Select(i => i.Markdown + i.Agenda?.Resumo))));
         pagina.Children.Add(Rotulo("Backups locais", 19, true));
         pagina.Children.Add(Rotulo("A restauração substitui os dados de todos os projetos e desliga as permissões dos agentes. Antes disso, uma cópia do estado atual será guardada."));
         var arquivos = banco.Copias();

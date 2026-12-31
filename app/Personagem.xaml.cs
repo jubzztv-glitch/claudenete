@@ -270,6 +270,12 @@ public partial class Personagem : Window
 
     public event Action? VisualAplicado;
 
+    internal void AbrirAgenda(Registro item)
+    {
+        AlternarOpcoes(this, new RoutedEventArgs());
+        central?.VerAgenda(item);
+    }
+
     void AlternarOpcoes(object sender, RoutedEventArgs e)
     {
         FecharOpcoes();

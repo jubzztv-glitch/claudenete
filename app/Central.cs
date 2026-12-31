@@ -134,10 +134,14 @@ public partial class Central : Window
         if (!ConcluirEdicao()) return;
         bool trabalho = outra == Bugs || outra == Notas;
         bool preferencias = !editar && outra == null;
+#if !LINUX
+        agendaAtiva = outra == Lembretes;
+        trabalho |= agendaAtiva;
+#endif
         Visivel(Trabalho, trabalho);
 #if !LINUX
         PermissoesGlobais.Children.Clear();
-        if (trabalho) RodapeAgentes(outra == Bugs ? Recurso.Bug : Recurso.Nota);
+        if (trabalho) RodapeAgentes(agendaAtiva ? Recurso.Lembrete : outra == Bugs ? Recurso.Bug : Recurso.Nota);
         Visivel(PainelAgentes, outra == Agentes);
         Rolagem.VerticalAlignment = outra != null ? System.Windows.VerticalAlignment.Top : System.Windows.VerticalAlignment.Center;
         Rolagem.ScrollToTop();
@@ -161,7 +165,7 @@ public partial class Central : Window
 #if LINUX
         Button[] paginas = [Avatar, Ajustes, Bugs, Notas];
 #else
-        Button[] paginas = [Avatar, Ajustes, Bugs, Notas, Agentes];
+        Button[] paginas = [Avatar, Ajustes, Bugs, Notas, Lembretes, Agentes];
 #endif
         foreach (var b in paginas)
         {

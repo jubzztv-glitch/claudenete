@@ -65,7 +65,7 @@ public partial class Aprovacoes : Window
             p.Pergunta();
         Pasta.Text = p.Identificacao();
         Titulo.Text = p.Titulo;
-        Texto.Text = p.Texto;
+        Texto.Text = p.Detalhes;
         Rolagem.ScrollToTop();
         // Evita aprovar o próximo pedido com o segundo clique do mesmo gesto.
         Sim.IsEnabled = false;

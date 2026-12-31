@@ -14,10 +14,19 @@ internal static class PedidoLocal
         {
             long alvo = 0;
             bool editar = args.FirstOrDefault() == "--editar";
-            if (args.Length != (editar ? 7 : 6) || (!editar && args[0] != "--registrar")
-                || (editar && (!long.TryParse(args[6], out alvo) || alvo <= 0)) || args[2] is not ("bug" or "nota")) return 2;
+            bool lembrete = args.Length >= 3 && args[2] == "lembrete";
+            if (args.Length != (editar ? 7 : 6) + (lembrete ? 2 : 0) || (!editar && args[0] != "--registrar")
+                || (editar && (!long.TryParse(args[6], out alvo) || alvo <= 0)) || args[2] is not ("bug" or "nota" or "lembrete")) return 2;
+            Compromisso? agenda = null;
+            if (lembrete)
+            {
+                if (!DateTime.TryParseExact(args[^2], "yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None, out var quando) || !Enum.TryParse<Frequencia>(args[^1], true, out var freq)
+                    || !Enum.IsDefined(freq)) return 2;
+                agenda = new(quando, freq, quando.Day);
+            }
             using var banco = new Caderno(raizTeste ?? Config.Pasta);
-            banco.Solicitar(new(args[1], Environment.CurrentDirectory, args[2] == "bug", args[4], args[5], args[3]) { Alvo = alvo },
+            banco.Solicitar(new(args[1], Environment.CurrentDirectory, args[2] == "bug", args[4], args[5], args[3]) { Alvo = alvo, Agenda = agenda },
                 (projeto, pedido) => CanalAprovacoes.Consultar(pedido.ComProjeto(projeto)) ?? Confirmar(projeto, pedido));
             return 0;
         }
@@ -61,7 +70,7 @@ internal static class PedidoLocal
         acoes.Children.Add(sim);
         painel.Children.Add(new TextBox
         {
-            Text = pedido.Titulo + "\n\n" + pedido.Texto,
+            Text = pedido.Titulo + "\n\n" + pedido.Detalhes,
             IsReadOnly = true,
             TextWrapping = TextWrapping.Wrap,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,

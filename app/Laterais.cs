@@ -85,6 +85,12 @@ public partial class Central
                     Atalhos.Children.Add(linha);
                 }
             }
+            var agenda = banco.Itens(true).Where(r => projeto < 0 || r.Projeto == projeto);
+            var proximos = agenda.Where(r => r.Agenda is { Concluido: false }).OrderBy(r => r.Agenda!.Vencimento).Take(3);
+            Secao(Atalhos, "Lembretes");
+            Atalho("Ver lembretes", () => Abrir(false, Lembretes, projeto));
+            foreach (var r in proximos)
+                Atalho($"{r.Agenda!.Vencimento:dd/MM HH:mm} · {r.Titulo}", () => Abrir(false, Lembretes, r.Projeto));
             var recentes = ativos.Select(i => i.Projeto).Distinct().Select(id => pastas.Find(p => p.Id == id))
                 .OfType<PastaTrabalho>().Where(p => !p.Favorita).Take(4);
             void Projetos(string titulo, IEnumerable<PastaTrabalho> grupo)

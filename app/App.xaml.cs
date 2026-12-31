@@ -101,6 +101,7 @@ public partial class App : Application
         var relogio = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         relogio.Tick += (_, _) => { Calar(); humor.Chamada(voz.Aberta, DateTime.UtcNow); humor.Passar(DateTime.UtcNow); _ = Interrupcao.Conferir(humor); Ocupar(); };
         relogio.Start();
+        IniciarAgenda();
 
         Mostrar();
         personagem.TocouSino += () =>
@@ -218,6 +219,7 @@ public partial class App : Application
     {
         if (bandeja is not null) Personalidade.Recolher(); // a segunda cópia, que só chama a primeira, não mexe nisso
         escuta?.Dispose();
+        PararAgenda();
         aprovacoes?.Dispose();
         voz?.Dispose();
         bandeja?.Dispose();

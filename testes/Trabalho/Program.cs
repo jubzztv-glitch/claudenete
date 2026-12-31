@@ -121,10 +121,52 @@ static class Testes
             finally { Environment.CurrentDirectory = cwd; }
             b.Opcao("ultimo/True", id);
             Console.WriteLine("OK: projetos, permissões, concorrência, revisões, backup e restauração.");
+            Agenda(raiz, b, id);
             Janela(raiz, b);
         }
         finally { Directory.Delete(raiz, true); }
     }
+    static void Agenda(string raiz, Caderno b, long projeto)
+    {
+        var antiga = Path.Combine(raiz, "antiga");
+        using (var v1 = new Caderno(antiga)) v1.Salvar(new(false, 0, "Preservar", ""));
+        using (var db = new Microsoft.Data.Sqlite.SqliteConnection(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
+        {
+            DataSource = Path.Combine(antiga, "dados", "claudenete.db"), Pooling = false
+        }.ToString()))
+        {
+            db.Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = "drop table agenda; pragma user_version=1";
+            cmd.ExecuteNonQuery();
+        }
+        using (var migrado = new Caderno(antiga))
+        {
+            var copia = migrado.Copias().Single(p => Path.GetFileName(p).StartsWith("antes-da-agenda-"));
+            migrado.Restaurar(copia);
+            Exigir(migrado.Itens().Single().Titulo == "Preservar" && migrado.Itens(true).Count == 0);
+        }
+        var agora = new DateTime(2028, 1, 31, 9, 0, 0);
+        var a = new Compromisso(agora, Frequencia.Mensal, 31);
+        var fev = a.Concluir(agora);
+        Exigir(fev.Quando.Day == 29 && fev.Concluir(fev.Quando).Quando.Day == 31);
+        Exigir((a with { Frequencia = Frequencia.Semanal }).Concluir(agora.AddDays(13)).Quando == agora.AddDays(14));
+        Exigir((a with { Frequencia = Frequencia.Unica }).Concluir(agora).Concluido);
+        var r = b.Salvar(new(false, projeto, "Enviar relatório", "Detalhe") { Agenda = a });
+        using var outro = new Caderno(raiz);
+        Exigir(b.Reservar(agora.AddSeconds(-1), out _) == null);
+        Exigir(b.Reservar(agora, out int n)?.Id == r.Id && n == 1);
+        Exigir(outro.Reservar(agora, out _) == null);
+        r = b.Resolver(r, agora, 15);
+        Exigir(outro.Reservar(agora.AddMinutes(14), out _) == null);
+        Exigir(outro.Reservar(agora.AddMinutes(15), out _)?.Id == r.Id);
+        r = b.Resolver(r, agora.AddMinutes(15));
+        Exigir(r.Agenda == fev && b.Itens().All(x => x.Id != r.Id));
+        b.Excluir(r);
+        Exigir(outro.Reservar(fev.Quando, out _) == null);
+        Console.WriteLine("OK: reserva, adiamento, recorrências e exclusão de lembrete.");
+    }
+
     static void Janela(string raiz, Caderno b)
     {
         var dialogos = new Thread(() =>
@@ -226,6 +268,12 @@ static class Testes
         Exigir(Reabrir().Agentes.Ativa && painelAgentes.Codex.IsChecked == true
             && central.Rolagem.ScrollableWidth == 0 && central.Rolagem.ScrollableHeight == 0);
         Foto("agentes-compacto");
+        Clicar(central.Lembretes);
+        Botao("+ Novo lembrete");
+        Pagina().Children.OfType<TextBox>().First().Text = "Conferir prazos";
+        Botao("Salvar");
+        Foto("lembretes");
+        Exigir(b.Itens(true).Single().Titulo == "Conferir prazos" && central.Rolagem.ScrollableWidth == 0);
         Clicar((Button)central.FindName("Bugs"));
         var inicial = b.Projetos().Single(p => p.Id == b.Opcao("ultimo/True"));
         var agente = b.Acesso(new("Codex", inicial.Caminho, false, "", "", ""));
