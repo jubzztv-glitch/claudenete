@@ -81,6 +81,8 @@ internal static class Autorizacao
 internal enum Permissao { Bloquear, Perguntar, Permitir }
 internal record Pedido(string Agente, string Pasta, bool Bug, string Titulo, string Texto, string Chave)
 {
+    public long Alvo { get; init; }
+    public string Pergunta() => $"Permitir {(Alvo == 0 ? "criar" : "editar")} {(Bug ? "bug" : "anotação")}{(Alvo == 0 ? "" : $" #{Alvo}")}?";
     public string? Apelido { get; init; }
 
     public Pedido ComProjeto(PastaTrabalho projeto) => this with
@@ -98,12 +100,13 @@ internal record Versao(Registro Item, string Acao);
 internal sealed class Caderno : IDisposable
 {
     readonly SqliteConnection db;
-    readonly string backups;
+    readonly string backups, diretorio;
     static string Normalizar(string pasta) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(pasta));
     static string Chave(string pasta) => OperatingSystem.IsWindows() ? Normalizar(pasta).ToUpperInvariant() : Normalizar(pasta);
     public static readonly string[] Agentes = ["Claude", "Codex", "Copilot"];
     public Caderno(string raiz)
     {
+        diretorio = raiz;
         backups = Directory.CreateDirectory(Path.Combine(raiz, "backups")).FullName;
         var arquivo = Path.Combine(Directory.CreateDirectory(Path.Combine(raiz, "dados")).FullName, "claudenete.db");
         db = Abrir(arquivo);
@@ -263,20 +266,32 @@ internal sealed class Caderno : IDisposable
         return item;
     }
 
+#if LINUX
     static string Regra(long projeto, bool bug, string agente) => $"agente/{projeto}/{bug}/{agente}";
     public Permissao Acesso(long projeto, bool bug, string agente) => (Permissao)Opcao(Regra(projeto, bug, agente));
     public void Acesso(long projeto, bool bug, string agente, Permissao modo) => Opcao(Regra(projeto, bug, agente), (long)modo);
 
-    // Somente criação. O cliente não pode enviar ID, concessão, revisão ou projeto global.
+#else
+    public Permissao Acesso(Pedido p, Registro? alvo = null) =>
+        Autorizacao.Ler(diretorio).Avaliar(p.Agente, p.Bug ? Recurso.Bug : Recurso.Nota, alvo?.Origem);
+
     public long Solicitar(Pedido p, Func<PastaTrabalho, Pedido, bool> confirmar)
     {
         if (!Agentes.Contains(p.Agente) || !Path.IsPathFullyQualified(p.Pasta) || !Directory.Exists(p.Pasta)
             || p.Titulo.Trim().Length is 0 or > Limites.Titulo || p.Texto.Length > Limites.Texto(p.Bug) || p.Chave.Trim().Length is 0 or > 128
             || p.Titulo.Any(char.IsControl) || p.Texto.Contains('\0')) throw new ArgumentException("Pedido inválido.");
         var id = ProjetoId(p.Pasta);
-        var modo = Acesso(id, p.Bug, p.Agente);
+        Registro? alvo = null;
+        if (p.Alvo != 0)
+        {
+            alvo = Historico(p.Alvo).FirstOrDefault()?.Item;
+            if (alvo == null || alvo.Excluido || alvo.Projeto != id || alvo.Bug != p.Bug)
+                throw new UnauthorizedAccessException();
+        }
+        var modo = Acesso(p, alvo);
         if (id == 0 || modo is not (Permissao.Permitir or Permissao.Perguntar)) throw new UnauthorizedAccessException();
-        var dados = JsonSerializer.Serialize(new { p.Bug, p.Titulo, p.Texto });
+        var dados = p.Alvo == 0 ? JsonSerializer.Serialize(new { p.Bug, p.Titulo, p.Texto })
+            : JsonSerializer.Serialize(new { p.Alvo, p.Bug, p.Titulo, p.Texto });
         long Repetido()
         {
             var anterior = Ler("select dados,item from pedidos where agente=$0 and projeto=$1 and chave=$2",
@@ -291,9 +306,14 @@ internal sealed class Caderno : IDisposable
         transacao = tx;
         try
         {
-            if (ProjetoId(p.Pasta) != id || Acesso(id, p.Bug, p.Agente) != modo || !Directory.Exists(p.Pasta)) throw new UnauthorizedAccessException();
+            if (ProjetoId(p.Pasta) != id || Acesso(p, alvo) != modo || !Directory.Exists(p.Pasta)) throw new UnauthorizedAccessException();
             if (Repetido() is var existente && existente != 0) return existente;
-            var item = Gravar(new Registro(p.Bug, id, p.Titulo, p.Texto) { Origem = p.Agente }, "Criação por " + p.Agente);
+            if (alvo != null && (Historico(alvo.Id).FirstOrDefault()?.Item is not { } atual
+                || atual.Projeto != id || atual.Origem != alvo.Origem || atual.Criado != alvo.Criado))
+                throw new UnauthorizedAccessException();
+            var item = alvo != null
+                ? Gravar(alvo with { Titulo = p.Titulo, Texto = p.Texto }, "Edição por " + p.Agente)
+                : Gravar(new Registro(p.Bug, id, p.Titulo, p.Texto) { Origem = p.Agente }, "Criação por " + p.Agente);
             Executar("insert into pedidos values($0,$1,$2,$3,$4)", p.Agente, id, p.Chave, dados, item.Id);
             tx.Commit();
             return item.Id;
@@ -301,6 +321,7 @@ internal sealed class Caderno : IDisposable
         finally { transacao = null; }
     }
 
+#endif
     public string[] Copias() => Directory.GetFiles(backups, "*.db").OrderByDescending(File.GetLastWriteTimeUtc).ToArray();
     public void Diario()
     {

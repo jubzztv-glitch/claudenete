@@ -44,16 +44,20 @@ static class Testes
             Exigir(id != b.Adicionar(outra) && b.Adicionar(dir + "\\") == id);
             var pedido = new Pedido("Claude", dir, true, "Pedido de teste", "Texto", "1");
             Falha<UnauthorizedAccessException>(() => b.Solicitar(pedido, (_, _) => true));
-            b.Acesso(id, true, "Claude", Permissao.Perguntar);
+            var cfg = new Config();
+            cfg.Agentes.Ativa = cfg.Agentes.Claude = cfg.Agentes.Bugs.Criar = true;
+            Exigir(cfg.SalvarEm(raiz));
             Falha<UnauthorizedAccessException>(() => b.Solicitar(pedido with { Bug = false }, (_, _) => true));
             Falha<UnauthorizedAccessException>(() => b.Solicitar(pedido with { Agente = "Codex" }, (_, _) => true));
-            Falha<UnauthorizedAccessException>(() => b.Solicitar(pedido with { Pasta = outra }, (_, _) => true));
+            Falha<UnauthorizedAccessException>(() => b.Solicitar(pedido with { Pasta = raiz }, (_, _) => true));
             Falha<OperationCanceledException>(() => b.Solicitar(pedido, (_, _) => false));
             Exigir(b.Itens().Count == 0);
             var bug = b.Solicitar(pedido, (_, _) => true);
             Exigir(b.Solicitar(pedido, (_, _) => throw new Exception()) == bug);
             Falha<InvalidOperationException>(() => b.Solicitar(pedido with { Texto = "Outro" }, (_, _) => true));
-            b.Acesso(id, false, "Copilot", Permissao.Permitir);
+            cfg.Agentes.Copilot = cfg.Agentes.Anotacoes.Criar = true;
+            cfg.Agentes.Anotacoes.Confirmar = false;
+            Exigir(cfg.SalvarEm(raiz));
             var nota = pedido with { Bug = false, Agente = "Copilot" };
             Parallel.For(0, 2, _ =>
             {
@@ -70,32 +74,44 @@ static class Testes
             b.Salvar(salvo with { Excluido = true });
             b.Restaurar(b.Copias().Single(a => Path.GetFileName(a) == "teste.db"));
             Exigir(b.Itens().All(r => !r.Excluido) && b.Historico(bug).Count == 2);
-            Falha<UnauthorizedAccessException>(() => b.Solicitar(pedido, (_, _) => true));
-            b.Acesso(id, true, "Claude", Permissao.Perguntar);
+            Exigir(b.Solicitar(pedido, (_, _) => false) == bug);
             Falha<UnauthorizedAccessException>(() => b.Solicitar(pedido with { Chave = "2" }, (_, _) =>
             {
-                b.Acesso(id, true, "Claude", Permissao.Bloquear);
+                cfg.Agentes.Ativa = false;
+                Exigir(cfg.SalvarEm(raiz));
                 return true;
             }));
-            b.Acesso(id, true, "Claude", Permissao.Permitir);
+            cfg.Agentes.Ativa = true;
+            Exigir(cfg.SalvarEm(raiz));
             var movida = Path.Combine(raiz, "movida");
             Directory.Move(dir, movida);
             b.Alterar(b.Projetos().Single(p => p.Id == id) with { Caminho = movida });
-            Exigir(b.Acesso(id, true, "Claude") == Permissao.Bloquear);
+            Falha<ArgumentException>(() => b.Solicitar(pedido, (_, _) => true));
             var cwd = Environment.CurrentDirectory;
             try
             {
                 Environment.CurrentDirectory = movida;
                 string[] args = ["--registrar", "Codex", "nota", "manual-1", "Anotação do agente", "Exemplo"];
                 Exigir(PedidoLocal.Executar(args, raiz) == 3);
-                b.Acesso(id, false, "Codex", Permissao.Permitir);
+                cfg.Agentes.Codex = true;
+                Exigir(cfg.SalvarEm(raiz));
                 Exigir(PedidoLocal.Executar(args, raiz) == 0);
                 Exigir(PedidoLocal.Executar(args, raiz) == 0);
                 var temporaria = b.Itens().Single(i => i.Origem == "Codex");
+                string[] editar = ["--editar", "Codex", "nota", "edit-1", "Novo", "Texto", temporaria.Id.ToString()];
+                Exigir(PedidoLocal.Executar(editar, raiz) == 3);
+                cfg.Agentes.Anotacoes.Editar = true;
+                Exigir(cfg.SalvarEm(raiz));
+                Exigir(PedidoLocal.Executar(editar, raiz) == 0 && PedidoLocal.Executar(editar, raiz) == 0);
+                var edicao = nota with { Alvo = temporaria.Id, Chave = "edit-2", Pasta = movida };
+                Falha<UnauthorizedAccessException>(() => b.Solicitar(edicao, (_, _) => true));
+                Falha<UnauthorizedAccessException>(() => b.Solicitar(edicao with { Agente = "Codex", Pasta = outra }, (_, _) => true));
+                temporaria = b.Itens().Single(i => i.Origem == "Codex");
+                Exigir(temporaria.Titulo == "Novo" && temporaria.Revisao == 2);
                 b.Vincular(temporaria.Id, bug);
                 var editada = b.Salvar(temporaria with { Tags = "teste" });
                 Falha<InvalidOperationException>(() => b.Excluir(temporaria));
-                Exigir(b.Historico(editada.Id).Count == 2);
+                Exigir(b.Historico(editada.Id).Count == 3);
                 b.Excluir(editada);
                 Exigir(b.Historico(editada.Id).Count == 0 && b.Relacionados(editada.Id).Length == 0);
                 Exigir(b.Itens().Any(i => i.Id == bug) && b.Itens().All(i => i.Id != editada.Id));
@@ -212,7 +228,7 @@ static class Testes
         Foto("agentes-compacto");
         Clicar((Button)central.FindName("Bugs"));
         var inicial = b.Projetos().Single(p => p.Id == b.Opcao("ultimo/True"));
-        var agente = b.Acesso(inicial.Id, false, "Codex");
+        var agente = b.Acesso(new("Codex", inicial.Caminho, false, "", "", ""));
         var cabecalho = Pagina().Children.OfType<DockPanel>().First();
         var caneta = ((StackPanel)cabecalho.Children[0]).Children.OfType<Button>().Single();
         var selecao = (ComboBox)cabecalho.Children[1];
@@ -229,7 +245,7 @@ static class Testes
         Apelidar("Loja de testes");
         Exigir((PastaTrabalho)selecao.SelectedItem == (inicial with { Nome = "Loja de testes" }));
         Exigir(b.Projetos().Single(p => p.Id == inicial.Id).Caminho == inicial.Caminho);
-        Exigir(b.Acesso(inicial.Id, false, "Codex") == agente);
+        Exigir(b.Acesso(new("Codex", inicial.Caminho, false, "", "", "")) == agente);
         var original = b.Itens().Single(i => i.Bug);
         Exigir(original.Projeto == inicial.Id);
         Falha<ArgumentException>(() => b.Salvar(original with { Tags = new string('a', Limites.Tags + 1) }));
@@ -242,24 +258,12 @@ static class Testes
         Console.WriteLine("OK: apelido, restauração do nome, permissões e limites.");
         Botao("Projeto e agentes");
         Foto("permissoes", 790);
-        var caixas = Pagina().Children.OfType<StackPanel>().Single().Children.OfType<WrapPanel>().SelectMany(p => p.Children.OfType<CheckBox>()).ToList();
-        void Alternar(int indice)
-        {
-            var c = caixas[indice];
-            c.IsChecked = c.IsChecked != true;
-            c.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
-        }
-        var id = b.Opcao("ultimo/True");
-        Alternar(0);
-        Exigir(b.Acesso(id, true, "Claude") == Permissao.Perguntar);
-        Alternar(1);
-        Exigir(b.Acesso(id, true, "Claude") == Permissao.Permitir);
-        Exigir(b.Acesso(id, false, "Claude") == Permissao.Bloquear);
-        Alternar(0);
-        Exigir(b.Acesso(id, true, "Claude") == Permissao.Bloquear && caixas[1].IsChecked == true);
-        Alternar(2);
-        Exigir(b.Acesso(id, false, "Claude") == Permissao.Perguntar);
-        Console.WriteLine("OK: chaves independentes e confirmação ligada ao reativar.");
+        var chaves = ((WrapPanel)central.PermissoesGlobais.Children[1]).Children.OfType<StackPanel>()
+            .Select(p => p.Children.OfType<CheckBox>().Single()).ToList();
+        Exigir(chaves[0].IsChecked == true);
+        AlternarChave(chaves[0]);
+        Exigir(!Reabrir().Agentes.Bugs.Criar && painelAgentes.CriarBugs.IsChecked == false);
+        Console.WriteLine("OK: sincronização das permissões globais.");
         Botao("‹ Voltar");
         Botao("+ Novo bug");
         Pagina().Children.OfType<TextBox>().First().Text = "Bug manual";

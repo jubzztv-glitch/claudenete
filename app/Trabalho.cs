@@ -354,6 +354,7 @@ public partial class Central
         if (projeto > 0) Botao(linha, "Projeto e agentes", () => Configurar(alvo));
         Botao(linha, "Dados", Dados);
         Botao(linha, "Atualizar", Lista);
+#if LINUX
         if (projeto <= 0) pagina.Children.Add(Rotulo("Selecione uma pasta para configurar as permissões dos agentes.", 13, true));
         else
         {
@@ -361,6 +362,7 @@ public partial class Central
                 .Select(a => a + (banco.Acesso(projeto, bugs, a) == Permissao.Perguntar ? " (pergunta)" : " (automático)"));
             pagina.Children.Add(Rotulo("Agentes   ·   " + (ativos.Any() ? string.Join("   ·   ", ativos) : "Gravação bloqueada"), 13, true));
         }
+#endif
         var busca = Campo(pagina, "Pesquisar por título, conteúdo, número ou tag", Limites.Busca);
         var itens = banco.Itens();
         var filtros = Linha(pagina);
@@ -539,6 +541,49 @@ public partial class Central
             banco.Opcao("ultimo/" + bugs, id);
             avisoDados.Text = "Projeto salvo.";
         }, true);
+#if !LINUX
+        if (p == null) return;
+        pagina.Children.Add(Rotulo("Teste de registro real neste projeto", 16, true));
+        var agente = Caixa(pagina, Caderno.Agentes);
+        var painel = new StackPanel();
+        pagina.Children.Add(painel);
+        void Permissoes()
+        {
+            painel.Children.Clear();
+            var origem = (string)agente.SelectedItem!;
+            foreach (var bug in new[] { true, false })
+            {
+                Botao(Linha(painel), bug ? "Testar criação de bug" : "Testar criação de anotação", async () =>
+                {
+                    var pedido = new Pedido(origem, p.Caminho, bug, "Teste de " + origem, "Exemplo criado pelo teste da Central. Pode ser excluído após o teste.", Guid.NewGuid().ToString());
+                    using var vida = new CancellationTokenSource();
+                    void CancelarTeste(object? remetente, EventArgs e) => vida.Cancel();
+                    Closed += CancelarTeste;
+                    try
+                    {
+                        var fila = FilaAprovacoes;
+                        bool aprovado = false;
+                        if (fila != null && banco.Acesso(pedido) == Permissao.Perguntar)
+                        {
+                            aprovado = await fila.Pedir(pedido.ComProjeto(p), vida.Token);
+                            if (vida.IsCancellationRequested) return;
+                            if (!aprovado) throw new OperationCanceledException();
+                        }
+                        long id = banco.Solicitar(pedido, (projetoAtual, dados) => fila == null
+                            ? PedidoLocal.Confirmar(projetoAtual, dados)
+                            : aprovado && projetoAtual.Id == p.Id);
+                        Avisar($"Teste salvo como #{id}.");
+                    }
+                    catch (OperationCanceledException) { Avisar("Você recusou. Nada foi salvo."); }
+                    catch (UnauthorizedAccessException) { Avisar("Gravação bloqueada. Nada foi salvo."); }
+                    catch (Exception erro) { Avisar("Não foi possível concluir. " + erro.Message); }
+                    finally { Closed -= CancelarTeste; }
+                });
+            }
+        }
+        Permissoes();
+        agente.SelectionChanged += (_, _) => Tentar(Permissoes);
+#else
         if (p == null) { pagina.Children.Add(Rotulo("Salve a pasta para liberar a configuração dos agentes.")); return; }
         pagina.Children.Add(Rotulo("Permissões dos agentes", 19, true));
         pagina.Children.Add(Rotulo("Valem para a pasta salva. Mudar a pasta desativa as permissões. As chaves são salvas imediatamente.", 13));
@@ -565,34 +610,6 @@ public partial class Central
                     _ => "Automático. O agente pode salvar sem perguntar."
                 };
                 Explicar(modo);
-#if !LINUX
-                Botao(Linha(painel), bug ? "Testar criação de bug" : "Testar criação de anotação", async () =>
-                {
-                    var pedido = new Pedido(origem, p.Caminho, bug, "Teste de " + origem, "Exemplo criado pelo teste da Central. Pode ser excluído após o teste.", Guid.NewGuid().ToString());
-                    using var vida = new CancellationTokenSource();
-                    void CancelarTeste(object? remetente, EventArgs e) => vida.Cancel();
-                    Closed += CancelarTeste;
-                    try
-                    {
-                        var fila = FilaAprovacoes;
-                        bool aprovado = false;
-                        if (fila != null && banco.Acesso(p.Id, bug, origem) == Permissao.Perguntar)
-                        {
-                            aprovado = await fila.Pedir(pedido.ComProjeto(p), vida.Token);
-                            if (vida.IsCancellationRequested) return;
-                            if (!aprovado) throw new OperationCanceledException();
-                        }
-                        long id = banco.Solicitar(pedido, (projetoAtual, dados) => fila == null
-                            ? PedidoLocal.Confirmar(projetoAtual, dados)
-                            : aprovado && projetoAtual.Id == p.Id);
-                        Avisar($"Teste salvo como #{id}.");
-                    }
-                    catch (OperationCanceledException) { Avisar("Você recusou. Nada foi salvo."); }
-                    catch (UnauthorizedAccessException) { Avisar("Gravação bloqueada. Nada foi salvo."); }
-                    catch (Exception erro) { Avisar("Não foi possível concluir. " + erro.Message); }
-                    finally { Closed -= CancelarTeste; }
-                });
-#endif
                 void Salvar()
                 {
                     if (permitir.IsChecked != true) perguntar.IsChecked = true;
@@ -607,6 +624,7 @@ public partial class Central
         }
         Permissoes();
         agente.SelectionChanged += (_, _) => Tentar(Permissoes);
+#endif
     }
 
     void Editar(Registro original, long vinculo = 0)
@@ -785,6 +803,11 @@ public partial class Central
         Botao(Linha(pagina), "Restaurar backup", () =>
         {
             if (confirmar.IsChecked != true) throw new ArgumentException("Confirme a restauração.");
+#if !LINUX
+            config.Agentes.Ativa = false;
+            SalvarRegras();
+            RodapeAgentes(bugs ? Recurso.Bug : Recurso.Nota);
+#endif
             banco.Restaurar(arquivos[seletor.SelectedIndex]);
             Selecionar(-1);
             avisoDados.Text = "Backup restaurado.";

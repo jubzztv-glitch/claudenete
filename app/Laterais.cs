@@ -19,8 +19,8 @@ public partial class Central
 
         Rodape.Height = abaixo ? new GridLength(0.55, GridUnitType.Star) : new GridLength(0);
         Conteudo.ColumnDefinitions[0].Width = abaixo ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
-        Grid.SetColumn(Rolagem, abaixo ? 0 : 1);
-        Grid.SetColumnSpan(Rolagem, abaixo ? 2 : 1);
+        Grid.SetColumn(Centro, abaixo ? 0 : 1);
+        Grid.SetColumnSpan(Centro, abaixo ? 2 : 1);
         Grid.SetRow(Resumo, abaixo ? 1 : 0);
         Grid.SetRow(Companhia, abaixo ? 1 : 0);
         Grid.SetColumn(Companhia, abaixo ? 1 : 2);

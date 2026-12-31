@@ -62,7 +62,7 @@ public partial class Aprovacoes : Window
         var entrada = fila[atual];
         var p = entrada.Pedido;
         Acao.Text = entrada.Simulado ? "Simulação · nada será salvo" :
-            p.Bug ? "Permitir criar um bug?" : "Permitir criar uma anotação?";
+            p.Pergunta();
         Pasta.Text = p.Identificacao();
         Titulo.Text = p.Titulo;
         Texto.Text = p.Texto;

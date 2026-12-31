@@ -136,6 +136,8 @@ public partial class Central : Window
         bool preferencias = !editar && outra == null;
         Visivel(Trabalho, trabalho);
 #if !LINUX
+        PermissoesGlobais.Children.Clear();
+        if (trabalho) RodapeAgentes(outra == Bugs ? Recurso.Bug : Recurso.Nota);
         Visivel(PainelAgentes, outra == Agentes);
         Rolagem.VerticalAlignment = outra != null ? System.Windows.VerticalAlignment.Top : System.Windows.VerticalAlignment.Center;
         Rolagem.ScrollToTop();
@@ -169,6 +171,42 @@ public partial class Central : Window
     }
 
 #if !LINUX
+    void SalvarRegras()
+    {
+        PainelAgentes.DataContext = null;
+        PainelAgentes.DataContext = config.Agentes;
+        if (!config.SalvarEm(RaizTeste ?? Config.Pasta))
+            throw new InvalidOperationException("Não foi possível salvar as permissões.");
+    }
+
+    void RodapeAgentes(Recurso tipo)
+    {
+        var painel = PermissoesGlobais;
+        painel.Children.Clear();
+        var regras = config.Agentes.Regras(tipo);
+        var topo = Linha(painel);
+        Botao(topo, "Agentes", () => Abrir(false, Agentes));
+        topo.Children.Add(Rotulo(config.Agentes.Ativa ? "Todos os projetos" : "Todos os projetos · integração desligada", 13, true));
+        var linha = Linha(painel);
+        linha.IsEnabled = config.Agentes.Ativa;
+        void Opcao(string nome, string ajuda, bool valor, Action<bool> mudar)
+        {
+            var coluna = new StackPanel { MinWidth = 152 };
+            linha.Children.Add(coluna);
+            var chave = ChaveUI(coluna, nome, valor);
+            chave.Style = (Style)PainelAgentes.FindResource("Interruptor");
+            coluna.Children.Add(Rotulo(ajuda, 12));
+            chave.Click += (_, _) => Tentar(() =>
+            {
+                mudar(chave.IsChecked == true);
+                SalvarRegras();
+            });
+        }
+        Opcao(tipo == Recurso.Daily ? "Registro automático" : "Permitir criação", "Adicionar registros", regras.Criar, v => regras.Criar = v);
+        Opcao("Permitir edição", config.Agentes.EditarDeOutros ? "Qualquer autor" : "Só do próprio agente", regras.Editar, v => regras.Editar = v);
+        Opcao("Pedir confirmação", "Aprovar antes de salvar", regras.Confirmar, v => regras.Confirmar = v);
+    }
+
     void AcompanharContorno()
     {
         // O recorte deixa visível só a metade interna do traço, sem folga nos cantos.

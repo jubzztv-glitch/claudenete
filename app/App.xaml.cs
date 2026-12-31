@@ -30,7 +30,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
         if (SomenteRecursos) return;
-        if (e.Args.FirstOrDefault()=="--registrar")
+        if (e.Args.FirstOrDefault() is "--registrar" or "--editar")
         {
             Shutdown(PedidoLocal.Executar(e.Args));
             return;

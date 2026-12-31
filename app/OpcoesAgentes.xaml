@@ -37,7 +37,7 @@
                     <Button x:Name="Testar" DockPanel.Dock="Right" Content="Testar sino" Visibility="Collapsed"
                             ToolTip="Simular uma aprovação sem criar registros" Margin="10,0,0,0"/>
                     <TextBlock Style="{StaticResource Detalhe}" Foreground="#FFD0AF" VerticalAlignment="Center" Margin="0"
-                               Text="Nesta versão, as escolhas ficam salvas, mas ainda não alteram o acesso dos agentes."/>
+                               Text="Vale para todos os projetos cadastrados. A identidade é declarada pelo agente."/>
                 </DockPanel>
                 <TextBlock x:Name="Erro" Style="{StaticResource Detalhe}" Foreground="#FFB5A2" Visibility="Collapsed"
                            Text="Não foi possível salvar as alterações no disco."/>
