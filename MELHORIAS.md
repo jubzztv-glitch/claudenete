@@ -26,6 +26,10 @@ O app usa a pasta da conversa, mesmo quando outra pasta está selecionada na Cen
 
 ### Próximas sessões
 
+- [ ] Prototipar a Central maximizada com painéis laterais responsivos. Manter a aba ativa centralizada e aproveitar as margens quando houver espaço.
+  - À esquerda, mostrar o resumo do projeto, a contagem de bugs por status e atalhos para projetos favoritos, recentes e anotações fixadas.
+  - À direita, exibir a Claudenete animada com a personalização atual, frases sobre o projeto e atividades recentes do usuário e dos agentes. Incluir lembretes e a Daily quando estiverem disponíveis.
+  - Experimentar um degradê sutil no fundo verde-petróleo. Ao reduzir a janela, recolher as laterais antes de apertar o conteúdo central. Verificar se a seleção, os filtros e a edição em andamento são preservados ao redimensionar.
 - [ ] Reservar a criação da Kyra, do Claudinei e dos dois personagens a definir para a sessão de Blender. Manter o rabo de cavalo e o suéter padrão no plano da Claudenete.
 - [ ] Avaliar em etapas posteriores os avisos do PR #3 e a Daily opcional do PR #2. Manter Bugs e Anotações com seleção de projeto dentro da aba.
 
