@@ -1,6 +1,6 @@
 # Claudenete
 
-> **Novo na 1.5.0, no Windows:** a Central guarda bugs, anotações, lembretes e a Daily, a Claudenete também acompanha o Codex e o Copilot, e há quatro personagens novos. No Linux, por enquanto, ela continua na 1.4.3.
+> **Novo na 1.5.0, no Windows:** a [Central](#novidades-da-150), quatro personagens novos e a companhia dela também no Codex e no Copilot. No Linux, por enquanto, ela continua na 1.4.3.
 
 **Um rosto para o Claude Code.** Ela fica no canto da sua tela, mostra o que o Claude está fazendo e chama você quando ele termina ou precisa de uma resposta.
 
@@ -15,6 +15,18 @@ O Claude Code trabalha sozinho por minutos, e a gente vai fazer outra coisa: jog
 A Claudenete resolve isso com uma pessoa em vez de uma notificação. Uma olhada no segundo monitor já conta como está o trabalho.
 
 ![Vídeo: três tarefas do Claude rodando, a Claudenete avisa que uma terminou, o balãozinho mostra como está cada conversa e um projeto é aberto no terminal por ela](demo.webp)
+
+## Novidades da 1.5.0
+
+Por enquanto, só no Windows. Clique na engrenagem dela para abrir a **Central**:
+
+![Vídeo: os personagens da Central, as abas de bugs, anotações, lembretes e ritos já preenchidas, um pedido de permissão do Copilot e o aviso da Daily](central.webp)
+
+- **Personagens novos:** o Claudenei, a Kyra, a Lua e a Estrela. A Claudenete ganhou cortes de cabelo e cores.
+- **Bugs, anotações e lembretes:** separados por projeto, com histórico e cópias de segurança. Tudo fica no seu computador.
+- **Ritos:** na hora da Daily, ela chama você e já traz o que foi feito desde o último dia de trabalho. O Fechamento encerra o dia, e você pode criar os seus.
+- **Codex e Copilot:** ela reage ao trabalho deles e diz qual agente está chamando.
+- **Registro pelos agentes:** se você permitir, o Claude, o Codex e o Copilot anotam na Central. Ela pode pedir a sua aprovação antes de cada registro.
 
 ## Para que serve
 
