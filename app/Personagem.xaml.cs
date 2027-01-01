@@ -58,7 +58,7 @@ public partial class Personagem : Window
         Fila.Mudou += AtualizarSino;
         Width = Math.Clamp(config.Largura, Menor, Maior);
         Height = Width * Proporcao;
-        palco.Aparencia = config.Aparencia;
+        palco.Configurar(config);
         Cara.Source = palco.Tela;
         JanelinhaProjetos.CustomPopupPlacementCallback = (tamanho, _, _) =>
         {
@@ -306,7 +306,7 @@ public partial class Personagem : Window
         }
         central = new Central(config, Menu, () =>
         {
-            palco.Aparencia = config.Aparencia;
+            palco.Configurar(config);
             VisualAplicado?.Invoke();
         }, palco.Caminho) { PersonagemAtivo = palco.Tela };
         central.FilaAprovacoes = Fila;

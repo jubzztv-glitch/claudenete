@@ -175,8 +175,11 @@ static partial class Revisao
         Clicar(menu.DadosRitos);
         Foto("dias");
         var chaves = Achar<CheckBox>(Pagina()).ToList();
-        Caso("nenhuma caixinha branca", chaves.Count >= 8 && chaves
+        Caso("nenhuma caixinha branca", chaves.Count >= 8 && chaves.Append(central.Barba).Append(central.Bigode)
             .All(c => { c.ApplyTemplate(); return c.Template.FindName("Trilho", c) != null; }));
+        Clicar(central.Avatar);
+        central.Detalhes.Visibility = Visibility.Visible;
+        Foto("barba");
         central.Close();
     }
 

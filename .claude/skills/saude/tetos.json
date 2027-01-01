@@ -74,7 +74,9 @@
       "Cabelo",
       "Roupa",
       "CorCabelo",
-      "CorRoupa"
+      "CorRoupa",
+      "Barba",
+      "Bigode"
     ],
     "Compromisso": [
       "Quando",

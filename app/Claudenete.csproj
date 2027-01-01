@@ -23,6 +23,7 @@
     <Resource Include="..\sons\*.wav" LinkBase="sons" />
     <Resource Include="claudenete.ico" />
     <None Include="..\personagem\pronto\figurino.zip" Condition="Exists('..\personagem\pronto\figurino.zip')" Link="figurino.zip" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\personagem\pronto\claudinei.zip" Condition="Exists('..\personagem\pronto\claudinei.zip')" Link="claudinei.zip" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\personagem\pronto\busto.zip" Link="busto.zip" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

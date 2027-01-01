@@ -3,12 +3,17 @@
 As medidas estão em pixels do desenho aprovado (docs/referencias/garota/4_laranja_petroleo.png).
 Uso: python pintar_rosto.py saida.png [cara] [meio|fechado]
 As caras estão em caras.py; sem nada, sai a neutral. meio e fechado são os dois tempos da piscada.
+Com CARAS=caras_nei no ambiente, sai o rosto do Claudinei, e ao lado dele saida_pelos.png com a barba, o bigode e a sobrancelha.
 """
+import importlib
+import os
 import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from caras import CARAS, EXTRAS, FECHADO
+ELENCO = importlib.import_module(os.environ.get("CARAS", "caras"))
+CARAS, EXTRAS, FECHADO = ELENCO.CARAS, ELENCO.EXTRAS, ELENCO.FECHADO
+PELOS = getattr(ELENCO, "pelos", None)         # quem tem barba diz como ela é; o app pinta com a cor do cabelo
 
 X0, Y0, LADO = 369, 200, 300   # pedaço do desenho que a textura cobre
 FINAL, FOLGA = 8, 2            # pixels da textura por pixel do desenho; sobra para suavizar
@@ -41,6 +46,9 @@ def curva(pontos, passos=16):
 class Tela:
     def __init__(self):
         self.im = Image.new("RGB", (LADO * Z, LADO * Z), PELE)
+        # Onde há pelo: vermelho barba, verde bigode, azul sobrancelha; a opacidade diz quanto ele é escuro.
+        # CMYK são só quatro canais soltos: em RGBA, reduzir a imagem apagaria a cor onde a opacidade é zero.
+        self.pelos = Image.new("CMYK", self.im.size, (0, 0, 0, 0)) if PELOS else None
 
     def px(self, pontos, lado):
         p = np.array(pontos, float)
@@ -52,14 +60,17 @@ class Tela:
         m = Image.new("L", self.im.size, 0)
         return m, ImageDraw.Draw(m)
 
-    def cola(self, cor, m, forca=1.0):
+    def cola(self, cor, m, forca=1.0, pelo=None):
         if forca < 1:
             m = m.point(lambda v: int(v * forca))
         caixa = m.getbbox()
         if caixa:
-            self.im.paste(cor, caixa, m.crop(caixa))
+            if cor:
+                self.im.paste(cor, caixa, m.crop(caixa))
+            if self.pelos:                      # o que vem por cima tapa o pelo
+                self.pelos.paste(pelo or (0, 0, 0, 0), caixa, m.crop(caixa))
 
-    def area(self, pontos, cor, lado=-1, dentro=None, forca=1.0, borrao=0):
+    def area(self, pontos, cor, lado=-1, dentro=None, forca=1.0, borrao=0, pelo=None):
         m, d = self.mascara()
         d.polygon(self.px(pontos, lado), fill=255)
         if borrao:
@@ -67,10 +78,10 @@ class Tela:
             m = pequena.resize(m.size, Image.BICUBIC)
         if dentro is not None:
             m = Image.fromarray(np.minimum(np.array(m), np.array(dentro)))
-        self.cola(cor, m, forca)
+        self.cola(cor, m, forca, pelo)
         return m
 
-    def risco(self, pontos, cor, largura, lado=-1, forca=1.0):
+    def risco(self, pontos, cor, largura, lado=-1, forca=1.0, pelo=None):
         """Traço de pincel: a largura pode ser um número ou uma lista ao longo da linha."""
         c = curva(pontos) if len(pontos) > 2 else np.linspace(pontos[0], pontos[1], 24)
         l = np.interp(np.linspace(0, 1, len(c)), np.linspace(0, 1, np.size(largura)), np.atleast_1d(largura)) \
@@ -82,7 +93,7 @@ class Tela:
             for t in np.linspace(0, 1, n):
                 x, y, q = a + (e - a) * t, b + (f - b) * t, (r + (s - r) * t) * Z / 2
                 d.ellipse((x - q, y - q, x + q, y + q), fill=255)
-        self.cola(cor, m, forca)
+        self.cola(cor, m, forca, pelo)
 
 
 def oval(cx, cy, rx, ry, n=72):
@@ -147,8 +158,8 @@ def sobrancelha(t, lado, s):
     if s["sombra"]:
         t.area(curva(s["sombra"]), SOMBRA, lado, forca=0.75)
     forma = np.vstack([curva(s["topo"]), curva(s["base"])])
-    t.area(forma, s["cor"], lado)
-    t.risco(np.vstack([forma[::6], forma[:1]]), TRACO, 1.8, lado)
+    t.area(forma, s["cor"], lado, pelo=(0, 0, 255, 150))
+    t.risco(np.vstack([forma[::6], forma[:1]]), TRACO, 1.8, lado, pelo=(0, 0, 255, 255))
     for linha, larg in s["rugas"]:
         t.risco(linha, TRACO, larg, lado)
 
@@ -267,6 +278,9 @@ def pinta(saida, cara="neutral", piscada=None):
     for lado in (-1, 1):
         olho(t, lado, c["olho"])
         sobrancelha(t, lado, c["sobrancelha"])
+    if PELOS:
+        ELENCO.nariz(t)
+        PELOS(t)
     # Nariz: só duas narinas.
     if c["brilho_nariz"]:
         t.area(oval(518, 366.4, 4.3, 5), (255, 253, 248))
@@ -278,6 +292,8 @@ def pinta(saida, cara="neutral", piscada=None):
     for g in c["gotas"]:
         gota(t, *g)
     t.im.resize((LADO * FINAL, LADO * FINAL), Image.LANCZOS).save(saida)
+    if t.pelos:
+        Image.fromarray(np.asarray(t.pelos.resize((LADO * FINAL, LADO * FINAL), Image.BOX)), "RGBA").save(saida.replace(".png", "_pelos.png"))
 
 
 if __name__ == "__main__":

@@ -16,6 +16,8 @@ Cada quadro sai em duas fotos:
   tapado_NN.png  só o pedaço do rosto, pintado de preto: mostra o que cobre a pele (franja, óculos, sombra).
 Com as duas, o app põe qualquer cara por baixo da franja e dos óculos, sem precisar de outra sequência.
 
+O arquivo do Claudinei (claudinei.py) traz vários cortes de cabelo: aí cada quadro sai uma vez por corte, em <saída>/<corte>.
+
 Uso: blender -b --factory-startup <pasta>/busto.blend -P animar.py -- <pasta de saída> [parte/partes] [sequência]
 As partes servem para rodar mais de um Blender ao mesmo tempo.
 """
@@ -265,9 +267,14 @@ def braco_do_cafe(k):
     cotovelo = np.array([busto.P(busto.MEIO - x, f, y) for x, f, y, _ in busto.ANTEBRACO[:4]])
     antes = fim[0] - rumo * 0.9
     meio = cotovelo[-1] * 0.5 + antes * 0.5 + np.array([-0.10, 0.05, -0.12])
-    c = busto.linha(np.vstack([cotovelo, meio, antes, fim[0], fim[0] + rumo * 0.12]), 70)
+    raio = [0.04, 0.36, 0.62, 0.80, 0.84, 0.80, 0.70, 0.62]
+    pontas = [fim[0], fim[0] + rumo * 0.12]
+    if bpy.context.scene.get("braco_nu"):       # sem manga, é o braço que entra no pulso da mão
+        raio = [0.04, 0.32, 0.52, 0.66, 0.66, 0.56, 0.42, 0.31]
+        pontas = [fim[0], com_a_caneca(np.array([busto.P(*cafe.PUNHO[:3])]), k)[0]]
+    c = busto.linha(np.vstack([cotovelo, meio, antes, *pontas]), 70)
     s = np.linspace(0, 1, 70)
-    raio = np.interp(s, [0, 0.02, 0.05, 0.12, 0.3, 0.6, 0.85, 1], [0.04, 0.36, 0.62, 0.80, 0.84, 0.80, 0.70, 0.62])
+    raio = np.interp(s, [0, 0.02, 0.05, 0.12, 0.3, 0.6, 0.85, 1], raio)
     v = busto.tubo(c, raio, raio, (0, 0, 1), 72, quad=2.7)[0]
     embaixo = v[:, 2] < (busto.QUEIXO - busto.TAMPA["topo"] + 4) / 100
     v[embaixo, 1] = np.maximum(v[embaixo, 1], (busto.TAMPA["prof"] + 14 - busto.FUNDO0) / 100)
@@ -401,6 +408,8 @@ def main():
     r.resolution_x, r.resolution_y = LARGURA, LARGURA
     r.image_settings.compression = 15
     no = next(n for n in bpy.data.materials["rosto"].node_tree.nodes if n.type == "TEX_IMAGE")
+    cortes = c["cortes"].split(",") if "cortes" in c else []
+    donos = [o for o in bpy.data.objects if "corte" in o]
     pele, preto = cor_do_rosto(busto.COR["pele"]), cor_do_rosto((0, 0, 0))
 
     malhas = []
@@ -427,10 +436,13 @@ def main():
         for malha, v, peca in malhas:
             malha.vertices.foreach_set("co", move(nome, k, v, peca, mapa).astype(np.float32).ravel())
             malha.update()
-        no.image = pele
-        foto(f"liso_{k:02}.png", None)
-        no.image = preto
-        foto(f"tapado_{k:02}.png", (x0, y0, x1, y1))
+        for corte in cortes or [""]:
+            for o in donos:
+                o.hide_render = o["corte"] != corte
+            no.image = pele
+            foto(os.path.join(corte, f"liso_{k:02}.png"), None)
+            no.image = preto
+            foto(os.path.join(corte, f"tapado_{k:02}.png"), (x0, y0, x1, y1))
 
     if parte == 0:
         anda, sobe = np.array([cabeca_em(nome, k) for k in range(quadros)]).T * escala

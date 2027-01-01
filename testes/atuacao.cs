@@ -173,6 +173,14 @@ for (var k = 0; k < 12; k++) // tarefas de 5 segundos, com 5 de descanso
 }
 Certo("tarefas curtas também somam até o café", picado.Any(c => c.Sequencia == "cafe"));
 Certo("a padrão usa as caras da fofinha", Enum.GetValues<Momento>().All(m => Personalidade.De("Padrão").Cara(m) == Personalidade.De("Fofinha").Cara(m)) && Personalidade.De("Padrão").CaraDoChacoalho == Personalidade.De("Fofinha").CaraDoChacoalho);
+foreach (var nome in new[] { "Putassa", "Putasso" })
+{
+    ela = new Atuacao(new Random(7));
+    ela.Pedir("neutral", true);
+    Rodar(ela, 2);
+    ela.Pedir(Personalidade.De(nome).CaraDoChacoalho, false);
+    Certo($"{nome}, chacoalhado, fica com raiva e não tonto", Rodar(ela, 3, 2).All(c => c.Sequencia == "parada" && c.Cara.StartsWith("angry")));
+}
 Certo("só a padrão não muda o jeito do Claude", Personalidade.Todas.Where(p => p.Jeito is null).Select(p => p.Nome).SequenceEqual(["Padrão"]));
 Certo("quem abre pela primeira vez recebe a padrão", Personalidade.De("").Nome == "Padrão");
 Certo("a putassa não termina radiante", Personalidade.De("Fofinha").Cara(Momento.Terminou) == Atuacao.Radiante && Personalidade.De("Putassa").Cara(Momento.Terminou) == "happy");

@@ -1,5 +1,6 @@
 #if LINUX
 using Avalonia;
+using Alinhamento = Avalonia.Layout.HorizontalAlignment;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -8,6 +9,7 @@ using Avalonia.Controls.Shapes;
 using Controle = Avalonia.Controls.Control;
 #else
 using System.Windows;
+using Alinhamento = System.Windows.HorizontalAlignment;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -24,7 +26,12 @@ public partial class Central : Window
     readonly Config config;
     readonly Action confirmar;
     readonly Busto previa;
-    AparenciaAvatar escolha;
+    AparenciaAvatar escolha = new();
+    Avatar candidato = Catalogo.Todos[0];
+    bool carregando, listaAberta;
+    bool Nei => candidato.Id == Catalogo.Nei;
+    Dictionary<string, string> Cortes => Nei ? Figurino.CortesNei : Figurino.Cabelos;
+    readonly Dictionary<string, (AparenciaAvatar visual, string jeito)> rascunhos = [];
     readonly Dictionary<Button, (Cor cor, bool cabelo)> cores = [];
 
 #if LINUX
@@ -56,25 +63,78 @@ public partial class Central : Window
         AcompanharContorno();
         Conteudo.SizeChanged += (_, _) => AjustarLaterais();
         Closed += (_, _) => banco?.Dispose();
-        NomeAvatar.Text = config.Atual.Nome;
         Closed += (_, _) => menu.Parar();
 #endif
         Preferencias.Content = menu;
-        escolha = Figurino.Conferir(config.Aparencia);
-        Jeito.ItemsSource = Personalidade.Todas.Select(p => p.Nome).ToArray();
-        Jeito.SelectedItem = Personalidade.De(config.Personalidade).Nome;
-        Corte.ItemsSource = Figurino.Cabelos.Values.ToArray();
-        Corte.SelectedItem = Figurino.Cabelos[escolha.Cabelo];
+        Roupa.ItemsSource = Figurino.RoupasNei.Values.ToArray();
+        Roupa.SelectionChanged += (_, _) => Atualizar();
+        Barba.Click += (_, _) => Atualizar();
+        Bigode.Click += (_, _) => Atualizar();
         Paleta(CoresCabelo, Figurino.Fios, true);
         Paleta(CoresRoupa, Figurino.Tecidos, false);
         Foto.Source = previa.Tela;
+        Selecionar(config.Atual);
         Jeito.SelectionChanged += (_, _) => Atualizar();
         Corte.SelectionChanged += (_, _) => Atualizar();
         Closed += (_, _) => { Preferencias.Content = null; previa.Dispose(); };
         Abrir(true);
-#if LINUX
+    }
+
+    (AparenciaAvatar visual, string jeito) Ler(Avatar avatar)
+    {
+        if (rascunhos.TryGetValue(avatar.Id, out var r)) return r;
+        config.Perfis.TryGetValue(avatar.Id, out var perfil);
+        return (Figurino.Conferir(perfil?.Aparencia, avatar.Id), perfil?.Personalidade ?? "Padrão");
+    }
+
+    void Selecionar(Avatar avatar)
+    {
+        carregando = true;
+        candidato = avatar;
+        NomeAvatar.Text = avatar.Nome + "  ▾";
+        var (visual, jeito) = Ler(avatar);
+        escolha = visual;
+        Jeito.ItemsSource = Personalidade.Para(avatar.Id).Select(p => p.Nome).ToArray();
+        Jeito.SelectedItem = jeito;
+        if (Jeito.SelectedIndex < 0) Jeito.SelectedIndex = 0;
+        Corte.ItemsSource = Cortes.Values.ToArray();
+        Corte.SelectedItem = Cortes[visual.Cabelo];
+        Visivel(Detalhes, Nei);
+        RotuloCor.Text = Nei ? "Cor da roupa" : "Cor do suéter";
+        Roupa.SelectedItem = Nei ? Figurino.RoupasNei[visual.Roupa] : null;
+        Barba.IsChecked = visual.Barba;
+        Bigode.IsChecked = visual.Bigode;
+        Visivel(SeletorAvatar, listaAberta = false);
+        carregando = false;
         Atualizar();
+    }
+
+    void AlternarLista(object? sender, RoutedEventArgs e)
+    {
+        Visivel(SeletorAvatar, listaAberta = !listaAberta);
+        Miniaturas.Children.Clear();
+        if (!listaAberta) return;
+        foreach (var avatar in Catalogo.Todos.Where(previa.Tem))
+        {
+            using var retrato = new Busto(previa.Caminho) { Personagem = avatar.Id, Aparencia = Ler(avatar).visual };
+            retrato.Desenhar(new Cena("parada", 0, "neutral"));
+            var bloco = new StackPanel();
+            var recorte = new Border { Width = 86, Height = 72, ClipToBounds = true };
+            recorte.Child = new Image { Source = retrato.Tela, Width = 138, Height = 132,
+                Margin = new Thickness(-26, -2, -26, -58) };
+#if !LINUX
+            RenderOptions.SetBitmapScalingMode(recorte, BitmapScalingMode.HighQuality);
 #endif
+            bloco.Children.Add(recorte);
+            bloco.Children.Add(new TextBlock { Text = avatar.Nome, HorizontalAlignment = Alinhamento.Center });
+            var moldura = new Border { Child = bloco, CornerRadius = new CornerRadius(9), Padding = new Thickness(5),
+                BorderThickness = new Thickness(2), BorderBrush = candidato == avatar ?
+                    new SolidColorBrush(Color.FromRgb(255,136,75)) : Brushes.Transparent };
+            var botao = new Button { Content = moldura, Padding = new Thickness(0), Margin = new Thickness(4) };
+            AutomationProperties.SetName(botao, avatar.Nome);
+            botao.Click += (_, _) => Selecionar(avatar);
+            Miniaturas.Children.Add(botao);
+        }
     }
 
     void Paleta(StackPanel painel, Cor[] opcoes, bool cabelo)
@@ -108,8 +168,10 @@ public partial class Central : Window
 
     void Atualizar()
     {
-        if (Corte.SelectedIndex < 0 || Jeito.SelectedIndex < 0) return;
-        escolha = escolha with { Cabelo = Figurino.Cabelos.Keys.ElementAt(Corte.SelectedIndex) };
+        if (carregando || Corte.SelectedIndex < 0 || Jeito.SelectedIndex < 0 || (Nei && Roupa.SelectedIndex < 0)) return;
+        escolha = escolha with { Cabelo = Cortes.Keys.ElementAt(Corte.SelectedIndex),
+            Roupa = Nei ? Figurino.RoupasNei.Keys.ElementAt(Roupa.SelectedIndex) : "trico",
+            Barba = Nei && Barba.IsChecked == true, Bigode = Nei && Bigode.IsChecked == true };
         foreach (var (botao, opcao) in cores)
         {
             bool ativo = opcao.cor.Id == (opcao.cabelo ? escolha.CorCabelo : escolha.CorRoupa);
@@ -117,11 +179,13 @@ public partial class Central : Window
             AutomationProperties.SetName(botao, opcao.cor.Nome + (ativo ? ", selecionado" : ""));
         }
         previa.Aparencia = escolha;
-        var estilo = Personalidade.Todas[Jeito.SelectedIndex];
+        var estilo = Personalidade.Para(candidato.Id)[Jeito.SelectedIndex];
+        rascunhos[candidato.Id] = (escolha, estilo.Nome);
+        previa.Personagem = candidato.Id;
         previa.Desenhar(new Cena("parada", 0, estilo.Jeito == null ? "neutral" : estilo.CaraDoPedido));
         Foto.InvalidateVisual();
-        Corte.IsEnabled = previa.TemFigurino;
-        Status.Text = previa.TemFigurino ? "" : "Figurino indisponível. Usando o corte original.";
+        Corte.IsEnabled = Nei || previa.TemFigurino;
+        Status.Text = Corte.IsEnabled ? "" : "Figurino indisponível. Usando o corte original.";
     }
 
     static void Visivel(Controle controle, bool mostrar)
@@ -340,8 +404,14 @@ public partial class Central : Window
     void Cancelar(object? sender, RoutedEventArgs e) => Close();
     void Aplicar(object? sender, RoutedEventArgs e)
     {
+        config.AvatarAtivo = candidato.Id;
+        config.Perfil.Conferir(candidato);
         config.Aparencia = escolha;
-        config.Personalidade = Personalidade.Todas[Jeito.SelectedIndex].Nome;
+        config.Personalidade = (string)Jeito.SelectedItem!;
+        Visivel(SeletorAvatar, listaAberta = false);
+#if LINUX
+        ((Opcoes)Preferencias.Content!).Atualizar(config);
+#endif
         confirmar();
         Status.Text = "Visual aplicado";
     }

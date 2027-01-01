@@ -23,7 +23,7 @@ public class Config
     public string AvatarAtivo { get; set; } = Catalogo.Original;
     public Dictionary<string, Perfil> Perfis { get; set; } = [];
     [JsonIgnore] public Avatar Atual => Catalogo.Obter(AvatarAtivo);
-    [JsonIgnore] public Perfil Perfil => Perfis.TryGetValue(Atual.Id, out var p) && p != null ? p : Perfis[Atual.Id] = new();
+    [JsonIgnore] public Perfil Perfil => Perfis.TryGetValue(Atual.Id, out var p) && p != null ? p : Perfis[Atual.Id] = new() { Aparencia = Figurino.Conferir(null, Atual.Id) };
     [JsonIgnore] public string Som { get => Perfil.Som; set => Perfil.Som = value; }
     [JsonIgnore] public int Volume { get => Perfil.Volume; set => Perfil.Volume = value; }
     [JsonIgnore] public string Personalidade { get => Perfil.Personalidade; set => Perfil.Personalidade = value; }

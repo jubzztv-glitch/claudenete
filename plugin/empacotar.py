@@ -18,8 +18,9 @@ with tempfile.TemporaryDirectory() as temp:
     pasta = Path(temp) / "app"
     subprocess.run(["dotnet", "publish", projeto, "-c", "Release", "-r", "win-x64", "--self-contained", "-p:DebugType=none",
                     "--artifacts-path", Path(temp) / "obra", "-o", pasta], check=True)
-    if not (pasta / "busto.zip").exists():
-        raise SystemExit("O busto.zip não entrou no pacote.")
+    for nome in ("busto.zip", "claudinei.zip"):
+        if not (pasta / nome).exists():
+            raise SystemExit(f"O {nome} não entrou no pacote.")
     # O .NET vai junto, e a licença dele pede que o aviso acompanhe.
     nuget = Path(os.environ.get("NUGET_PACKAGES", Path.home() / ".nuget" / "packages"))
     (pasta / "licencas").mkdir()

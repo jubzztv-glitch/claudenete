@@ -15,7 +15,8 @@ namespace Claudenete;
 
 /// <summary>Desenha o busto 3D, a partir do busto.zip feito por personagem/busto/gerar.py. Os quadros vêm sem olhos
 /// nem boca: a cara é encaixada na hora, por baixo da franja e dos óculos, então serve qualquer uma.
-/// Cada quadro é lido do disco na hora (uns 4 ms), então nada fica guardado na memória.</summary>
+/// Cada quadro é lido do disco na hora (uns 4 ms), então nada fica guardado na memória.
+/// O Claudinei vem do claudinei.zip, ao lado, feito por gerar_claudinei.py com as mesmas medidas.</summary>
 public sealed class Busto : IDisposable
 {
     record Ficha(int largura, int altura, double por_segundo, int[] rosto, double[] sobe, double[] anda, string?[]? caras);
@@ -25,7 +26,7 @@ public sealed class Busto : IDisposable
     /// <summary>Altura, no desenho de 1024, em que a boca começa: embaixo do nariz e acima de todas as bocas.</summary>
     const double AlturaDaBoca = 402;
 
-    readonly Pacote arquivo;
+    Pacote arquivo;
     public string Caminho { get; }
     Pacote? extras;
     bool procurou;
@@ -42,7 +43,76 @@ public sealed class Busto : IDisposable
             return extras != null;
         }
     }
-    public AparenciaAvatar Aparencia { get; set; } = new();
+    byte[]? anterior;
+    int troca;
+
+    internal void IniciarTroca()
+    {
+        anterior = (byte[])quadro.Clone();
+        troca = 0;
+    }
+
+    // O anterior desce, o novo entra de baixo. A atuação continua durante a troca.
+    void Exibir()
+    {
+        if (anterior != null)
+        {
+            troca++;
+            var origem = troca < 4 ? anterior : quadro;
+            int linhas = (int)(medidas.altura * Math.Pow(Math.Min(troca, 8-troca) / 4d, 2));
+            int deslocamento = linhas * medidas.largura * 4;
+            Buffer.BlockCopy(origem, 0, quadro, deslocamento, quadro.Length - deslocamento);
+            Array.Clear(quadro, 0, deslocamento);
+            if (troca >= 8) anterior = null;
+        }
+        Mostrar();
+    }
+    string personagem = Catalogo.Original;
+    AparenciaAvatar aparencia = new();
+    short[]? pelos;
+    bool Nei => personagem == Catalogo.Nei;
+
+    string Onde(Avatar avatar) => avatar.Id == Catalogo.Original ? Caminho : Path.Combine(Path.GetDirectoryName(Caminho)!, avatar.Pacote);
+    public bool Tem(Avatar avatar) => File.Exists(Onde(avatar));
+
+    /// <summary>Sem o pacote do outro, continua quem estava.</summary>
+    public string Personagem
+    {
+        get => personagem;
+        set
+        {
+            var novo = Catalogo.Obter(value);
+            if (novo.Id == personagem) return;
+            Pacote pacote;
+            try { pacote = new Pacote(Onde(novo)); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException) { return; }
+            fichas.Clear();
+            (var antigo, arquivo) = (arquivo, pacote);
+            var f = Abrir("parada");
+            if ((f.largura, f.altura) != (medidas.largura, medidas.altura) || !f.rosto.SequenceEqual(medidas.rosto))
+            {
+                // Pacote de outra versão: o rosto cairia fora do lugar.
+                fichas.Clear();
+                arquivo = antigo;
+                pacote.Dispose();
+                return;
+            }
+            antigo.Dispose();
+            personagem = novo.Id;
+            Aparencia = aparencia;
+        }
+    }
+
+    public AparenciaAvatar Aparencia
+    {
+        get => aparencia;
+        set
+        {
+            aparencia = Nei ? Figurino.Conferir(value, personagem) : value;
+            bocas.Clear(); // a barba e a sobrancelha têm a cor do cabelo
+            (caraPronta, bocaPronta) = (null, null);
+        }
+    }
     readonly Dictionary<string, Ficha> fichas = [];
     readonly Ficha medidas;
     readonly byte[] quadro, tapado;
@@ -95,11 +165,11 @@ public sealed class Busto : IDisposable
         var nome = ficha.caras?[k] ?? cena.Cara;
         Vestir(cena.Sequencia, k);
         var inteira = caraPronta != nome || (boca is null && bocaPronta is not null);
-        if (inteira) arquivo.Ler($"caras/{nome}", MemoryMarshal.AsBytes(cara.AsSpan()), LarguraDaCara);
+        if (inteira) LerCara(nome, cara);
         if (boca is { } qual && (inteira || bocaPronta != boca)) Boca(qual).CopyTo(cara.AsSpan(InicioDaBoca));
         (caraPronta, bocaPronta) = (nome, boca);
         Encaixar(ficha.sobe[k], ficha.anda[k]);
-        Mostrar();
+        Exibir();
         return boca is null ? nome : $"{nome} fala_{boca}";
     }
 
@@ -112,7 +182,12 @@ public sealed class Busto : IDisposable
             arquivo.Ler(liso, quadro, medidas.largura);
             arquivo.Ler(frente, tapado, LarguraRosto);
         }
-        if (v.Cabelo != "longo" && TemFigurino && extras != null)
+        if (Nei)
+        {
+            arquivo.Ler($"{v.Cabelo}-{v.Roupa}/{liso}", quadro, medidas.largura);
+            arquivo.Ler($"{v.Cabelo}-{v.Roupa}/{frente}", tapado, LarguraRosto);
+        }
+        else if (v.Cabelo != "longo" && TemFigurino && extras != null)
         {
             try
             {
@@ -129,8 +204,8 @@ public sealed class Busto : IDisposable
         else Base();
         if (v.CorCabelo != "cobre" || v.CorRoupa != "petroleo")
         {
-            Figurino.Pintar(quadro, v, sequencia == "cafe");
-            Figurino.Pintar(tapado, v, sequencia == "cafe");
+            Figurino.Pintar(quadro, v, sequencia == "cafe", Nei);
+            Figurino.Pintar(tapado, v, sequencia == "cafe", Nei);
         }
     }
 
@@ -138,8 +213,17 @@ public sealed class Busto : IDisposable
     {
         if (bocas.TryGetValue(qual, out var pronta)) return pronta;
         var inteira = new short[cara.Length];
-        arquivo.Ler($"caras/fala_{qual}", MemoryMarshal.AsBytes(inteira.AsSpan()), LarguraDaCara);
+        LerCara($"fala_{qual}", inteira);
         return bocas[qual] = inteira[InicioDaBoca..];
+    }
+
+    void LerCara(string nome, short[] destino)
+    {
+        arquivo.Ler($"caras/{nome}", MemoryMarshal.AsBytes(destino.AsSpan()), LarguraDaCara);
+        if (!Nei) return;
+        pelos ??= new short[destino.Length];
+        arquivo.Ler($"pelos/{nome}", MemoryMarshal.AsBytes(pelos.AsSpan()), LarguraDaCara);
+        Figurino.Pentear(destino, pelos, aparencia);
     }
 
     Ficha Abrir(string sequencia)

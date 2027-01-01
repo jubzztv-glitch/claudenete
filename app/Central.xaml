@@ -291,7 +291,22 @@
                         </Border.Background>
                         <Grid>
                             <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                            <Image x:Name="Foto" Stretch="Uniform" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality">
+                            <Button x:Name="Trocar" Click="AlternarLista" Background="Transparent" Padding="0" Cursor="Hand"
+                                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                    ToolTip="Trocar personagem" AutomationProperties.Name="Trocar personagem">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <ContentPresenter x:Name="Imagem"/>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Imagem" Property="Effect">
+                                                    <Setter.Value><DropShadowEffect Color="#FFAC72" ShadowDepth="0" BlurRadius="19" Opacity="0.95"/></Setter.Value>
+                                                </Setter>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <Image x:Name="Foto" Stretch="Uniform" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality">
                                 <Image.OpacityMask>
                                     <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
                                         <GradientStop Color="Black" Offset="0.81"/>
@@ -299,6 +314,15 @@
                                     </LinearGradientBrush>
                                 </Image.OpacityMask>
                             </Image>
+                            </Button>
+                            <Border x:Name="SeletorAvatar" Background="#F5103238" CornerRadius="14" VerticalAlignment="Bottom" Padding="8" Visibility="Collapsed">
+                                <StackPanel>
+                                    <TextBlock Text="Escolha um personagem" HorizontalAlignment="Center" Margin="0,2,0,8"/>
+                                    <ScrollViewer MaxHeight="132" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                        <WrapPanel x:Name="Miniaturas" HorizontalAlignment="Center"/>
+                                    </ScrollViewer>
+                                </StackPanel>
+                            </Border>
                             <TextBlock Grid.Row="1" x:Name="NomeAvatar" FontSize="15" FontWeight="SemiBold"
                                        HorizontalAlignment="Center" Margin="0,3,0,0"/>
                         </Grid>
@@ -309,7 +333,15 @@
                         <TextBlock Text="Cabelo" Foreground="#C4DADC" Margin="0,16,0,6"/>
                         <ComboBox x:Name="Corte" Height="39" AutomationProperties.Name="Cabelo"/>
                         <StackPanel x:Name="CoresCabelo" Orientation="Horizontal" Margin="0,7,0,0"/>
-                        <TextBlock Text="Cor do suéter" Foreground="#C4DADC" Margin="0,12,0,4"/>
+                        <StackPanel x:Name="Detalhes" Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,4">
+                                <CheckBox x:Name="Barba" Content="Barba" Foreground="White" Margin="0,0,22,0"/>
+                                <CheckBox x:Name="Bigode" Content="Bigode" Foreground="White" Margin="0"/>
+                            </StackPanel>
+                            <TextBlock Text="Roupa" Foreground="#C4DADC" Margin="0,4,0,5"/>
+                            <ComboBox x:Name="Roupa" Height="39" HorizontalAlignment="Stretch" AutomationProperties.Name="Roupa"/>
+                        </StackPanel>
+                        <TextBlock x:Name="RotuloCor" Text="Cor do suéter" Foreground="#C4DADC" Margin="0,12,0,4"/>
                         <StackPanel x:Name="CoresRoupa" Orientation="Horizontal"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,17,0,0">
                             <Button Content="Cancelar" Click="Cancelar" Background="Transparent" Margin="0,0,6,0"/>

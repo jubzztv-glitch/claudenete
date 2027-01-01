@@ -59,7 +59,7 @@ public partial class Personagem : Window
         InitializeComponent();
         Width = Math.Clamp(config.Largura, Menor, Maior);
         Height = Width * Proporcao;
-        palco.Aparencia = config.Aparencia;
+        palco.Configurar(config);
         Cara.Source = palco.Tela;
         palco.Desenhou += Cara.InvalidateVisual;
         palco.Bateu += () => Bateu?.Invoke();
@@ -299,7 +299,7 @@ public partial class Personagem : Window
         }
         central = new Central(config, Menu, () =>
         {
-            palco.Aparencia = config.Aparencia;
+            palco.Configurar(config);
             VisualAplicado?.Invoke();
         }, palco.Caminho);
         central.Closed += (_, _) => central = null;

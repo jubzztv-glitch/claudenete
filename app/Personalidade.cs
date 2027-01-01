@@ -38,7 +38,19 @@ public record Personalidade(string Nome, string CaraDaConversa, string CaraDoPed
             Erro: ["Ai, não... deu erro e eu parei.", "Desculpa, parei no meio: deu errado."]),
     ];
 
-    public static Personalidade De(string nome) => Todas.FirstOrDefault(p => p.Nome == nome) ?? Todas[0];
+    static readonly Personalidade[] Masculinas =
+    [
+        Todas[0],
+        new("Preguiçoso", "neutral", "curious", "think", "happy", "tonta",
+            "Fale em português brasileiro, com calma e humor sonolento. Brinque de vez em quando com a vontade de tirar uma soneca.",
+            ["Prontinho. Agora uma soneca?", "Feito. Vou esticar as pernas."],
+            ["Me dá um toque pra continuar?", "Tô esperando sua resposta."],
+            ["Opa, deu erro. Parei aqui.", "Deu erro no meio do caminho."]),
+        Todas[1] with { Nome = "Putasso", Jeito = Todas[1].Jeito!.Replace("uma garota brasileira exausta", "um brasileiro exausto") }
+    ];
+
+    public static Personalidade[] Para(string id) => id == Catalogo.Nei ? Masculinas : Todas;
+    public static Personalidade De(string nome) => Todas.Concat(Masculinas).FirstOrDefault(p => p.Nome == nome) ?? Todas[0];
 
     public string Cara(Momento momento) => momento switch
     {

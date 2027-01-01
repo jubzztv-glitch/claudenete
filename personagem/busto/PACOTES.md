@@ -1,6 +1,6 @@
 # Pacotes de animação
 
-Cada personagem pode usar uma pasta própria com `busto.zip` e, opcionalmente, `figurino.zip`. O palco recebe o caminho do busto e o provador usa esse mesmo caminho. O figurino é procurado ao lado do busto, só quando necessário. O app ainda inicia com a Claudenete ao lado do executável. Não há instalação remota nem seleção de outros personagens nesta etapa.
+Cada personagem pode usar uma pasta própria com `busto.zip` e, opcionalmente, `figurino.zip`. O palco recebe o caminho do busto e o provador usa esse mesmo caminho. O figurino é procurado ao lado do busto, só quando necessário. O app inicia com a Claudenete ao lado do executável. O Claudinei vem do `claudinei.zip`, na mesma pasta, e só aparece na Central quando o arquivo existe. Não há instalação remota.
 
 ## Gerar
 
@@ -10,6 +10,15 @@ Para a Claudenete, rode os dois comandos na raiz do projeto. Os dois scripts ace
 python personagem/busto/gerar.py
 python personagem/busto/guardarroupa.py
 ```
+
+Para o Claudinei, rode depois o gerador dele. Ele usa as mesmas cenas, mãos, objetos e sequências, com corpo, roupas e cortes próprios.
+
+```sh
+python personagem/busto/gerar_claudinei.py
+python personagem/busto/gerar_claudinei.py moletom/cafe
+```
+
+O segundo exemplo refaz só uma sequência de uma roupa e monta o pacote de novo. No `claudinei.zip` cada combinação é uma imagem completa, em `<corte>-<roupa>/<sequência>/liso_00`. Barba, bigode e sobrancelha não são combinações: ficam em `pelos/<cara>`, e o app os pinta sobre a cara com a cor do cabelo.
 
 O gerador usa um arquivo temporário em disco para manter blocos únicos durante a compilação. Reserve cerca de 2 GB livres além dos renders. O aplicativo abre os ZIPs diretamente, sem extração. Para uma nova espécie, o gerador dela pode chamar `blocos.compactar` com suas próprias sequências e imagens compatíveis com o leitor.
 

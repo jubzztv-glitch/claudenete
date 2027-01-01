@@ -28,6 +28,13 @@ public sealed class Palco : IDisposable
 
     public ImageSource Tela => busto.Tela;
     public string Caminho => busto.Caminho;
+    public void Configurar(Config config)
+    {
+        if (relogio.IsEnabled && busto.Personagem != config.Atual.Id) busto.IniciarTroca();
+        busto.Personagem = config.Atual.Id;
+        busto.Aparencia = config.Aparencia;
+    }
+
     public AparenciaAvatar Aparencia { set => busto.Aparencia = Figurino.Conferir(value); }
 
     /// <summary>O que está na tela: a sequência e a cara.</summary>

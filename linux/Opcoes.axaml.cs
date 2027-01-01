@@ -17,13 +17,24 @@ public partial class Opcoes : UserControl
         assentar.Tick += (_, _) => { assentar.Stop(); TrocouAviso?.Invoke(); };
     }
 
-    public void Ligar(Config config)
+    bool carregando;
+    public void Atualizar(Config config)
     {
+        assentar.Stop();
+        carregando = true;
+        Sons.Children.Clear();
         Listar(Sons, "som", config.Atual.Sons, config.Som, nome => { config.Som = nome; TrocouAviso?.Invoke(); });
         Volume.Value = config.Volume;
         Quanto.Text = $"{config.Volume}%";
+        carregando = false;
+    }
+
+    public void Ligar(Config config)
+    {
+        Atualizar(config);
         Volume.ValueChanged += (_, e) =>
         {
+            if (carregando) return;
             config.Volume = (int)Math.Round(e.NewValue);
             Quanto.Text = $"{config.Volume}%";
             assentar.Stop(); // o som só toca quando a barrinha para

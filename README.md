@@ -165,12 +165,13 @@ Para compilar, você precisa do .NET 10 SDK, do Blender 5.3 e do Python 3.11 ou 
 ```
 python personagem/busto/gerar.py
 python personagem/busto/guardarroupa.py
+python personagem/busto/gerar_claudinei.py
 dotnet build app -c Release
 ```
 
 Para o Linux, a última linha é `dotnet build linux -c Release`, e dá para compilar de qualquer sistema.
 
-O primeiro comando gera o busto (cerca de 89 MB). O segundo aproveita os mesmos modelos e gera os cortes opcionais (cerca de 108 MB). Sem esse pacote, o menu de corte fica desativado e as cores continuam disponíveis. Gere os dois pacotes novamente se alterar os modelos ou a animação.
+O primeiro comando gera o busto (cerca de 89 MB). O segundo aproveita os mesmos modelos e gera os cortes opcionais (cerca de 108 MB). Sem esse pacote, o menu de corte fica desativado e as cores continuam disponíveis. O terceiro gera o Claudinei (cerca de 172 MB); sem ele, só a Claudenete aparece na Central. Gere os três pacotes novamente se alterar os modelos ou a animação.
 
 Os novos pacotes compartilham blocos idênticos de 64 × 64 pixels sem alterar a resolução, transparência ou cadência. O leitor também aceita o formato antigo. Versões antigas do app precisam dos ZIPs antigos. Veja [como gerar e verificar os pacotes](personagem/busto/PACOTES.md).
 

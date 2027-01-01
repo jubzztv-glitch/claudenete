@@ -8,10 +8,12 @@ public sealed record Avatar(string Id, string Nome, string Pacote, string[] Sons
 
 public static class Catalogo
 {
+    public const string Nei = "claudinei";
     public const string Original = "claudenete";
     static readonly string[] Comuns = ["Gota", Aviso.Padrao, "Vidro", "Sopro", "Toque", "Robozinha"];
     public static readonly Avatar[] Todos = [
-        new(Original, "Claudenete", "busto.zip", [.. Comuns, Aviso.TocToc], Aviso.TocToc)
+        new(Original, "Claudenete", "busto.zip", [.. Comuns, Aviso.TocToc], Aviso.TocToc),
+        new(Nei, "Claudinei", "claudinei.zip", [.. Comuns, Aviso.TocToc], Aviso.TocToc)
     ];
 
     public static Avatar Obter(string id) => Todos.FirstOrDefault(a => a.Id == id) ?? Todos[0];
@@ -40,7 +42,8 @@ public sealed class Perfil
 
     public void Conferir(Avatar avatar)
     {
-        Aparencia = Figurino.Conferir(Aparencia);
+        Aparencia = Figurino.Conferir(Aparencia, avatar.Id);
+        Personalidade = Claudenete.Personalidade.Para(avatar.Id).FirstOrDefault(p => p.Nome == Personalidade)?.Nome ?? "Padrão";
         Definir(null, avatar.Conferir(new(Som, Volume)));
         var anteriores = Projetos;
         Projetos = new(Comparador);

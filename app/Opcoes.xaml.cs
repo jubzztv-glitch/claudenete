@@ -67,7 +67,18 @@ public partial class Opcoes : UserControl
 
     internal async void Mostrar(Busto busto)
     {
+        if (Nome.Text != config.Atual.Nome)
+        {
+            carregando = true;
+            Nome.Text = config.Atual.Nome;
+            pastas.Clear();
+            pastas.Add("Todos os projetos");
+            foreach (var pasta in config.Perfil.Projetos.Keys) pastas.Add(pasta);
+            Escopo.SelectedIndex = 0;
+            carregando = false;
+        }
         previa = busto;
+        previa.Personagem = config.Atual.Id;
         previa.Aparencia = config.Aparencia;
         Retrato.Source = previa.Tela;
         animar.Interval = previa.Passo;

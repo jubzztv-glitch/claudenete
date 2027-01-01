@@ -54,7 +54,12 @@ PELE = np.array([220, 238, 254])
 
 def cara(arquivo, escala, rosto):
     """Quanto cada ponto da cara muda a cor lisa da pele, no tamanho da sequência e com folga para andar."""
-    t = np.asarray(Image.open(arquivo).convert("RGB"))[..., ::-1].astype(np.int64)
+    return amostra(np.asarray(Image.open(arquivo).convert("RGB"))[..., ::-1], PELE, PELE, escala, rosto)
+
+
+def amostra(t, fundo, divisor, escala, rosto):
+    """A textura na grade do app. fundo: o que há fora dela; divisor: o valor que conta como inteiro."""
+    t = t.astype(np.int64)
     lado = len(t)
 
     def faixas(inicio, passos, passo, zero):
@@ -65,14 +70,14 @@ def cara(arquivo, escala, rosto):
     ls = faixas(y0 - FOLGA, (y1 - y0 + 2 * FOLGA) * FATIAS, 1 / FATIAS, Y0)
     cs = faixas(x0 - FOLGA, x1 - x0 + 2 * FOLGA, 1, X0)
     borda = max(0, -ls.min(), -cs.min(), ls.max() - lado, cs.max() - lado)
-    cheia = np.tile(PELE, (lado + 2 * borda, lado + 2 * borda, 1))
+    cheia = np.tile(fundo, (lado + 2 * borda, lado + 2 * borda, 1))
     cheia[borda:borda + lado, borda:borda + lado] = t
     soma = np.pad(cheia.cumsum(0).cumsum(1), ((1, 0), (1, 0), (0, 0)))
     (a, b), (c, d) = (ls + borda).T, (cs + borda).T
     total = soma[b][:, d] - soma[a][:, d] - soma[b][:, c] + soma[a][:, c]
     area = ((b - a)[:, None] * (d - c))[..., None]
     pontos = np.zeros((len(ls), len(cs), 4), "<i2")
-    pontos[..., :3] = total * UM // area // PELE
+    pontos[..., :t.shape[2]] = total * UM // area // divisor
     return pontos.tobytes()
 
 

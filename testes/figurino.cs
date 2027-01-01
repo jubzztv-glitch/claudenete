@@ -74,11 +74,39 @@ var linha = new Thread(() =>
     if (volume.Value != 50 || config.Perfil.Projetos.ContainsKey(pasta)) throw new Exception("Usar padrão");
     Clicar((Button)central.FindName("Avatar"));
     if (((Image)menu.FindName("Retrato")).Source != null) throw new Exception("Prévia ainda ligada");
+    void Trocar(int indice)
+    {
+        Clicar((Button)central.FindName("Trocar"));
+        var lista = (WrapPanel)central.FindName("Miniaturas");
+        if (lista.Children.Count != Catalogo.Todos.Length) throw new Exception("Catálogo");
+        Foto("seletor" + indice);
+        Clicar((Button)lista.Children[indice]);
+    }
+    Trocar(1);
+    Foto("claudinei");
+    corte.SelectedIndex = 1;
+    jeito.SelectedIndex = 2;
+    ((CheckBox)central.FindName("Barba")).IsChecked = true;
+    ((CheckBox)central.FindName("Bigode")).IsChecked = true;
+    ((ComboBox)central.FindName("Roupa")).SelectedIndex = 2;
+    Foto("barba");
+    if (config.Atual.Id != Catalogo.Original) throw new Exception("Troca antes de aplicar");
+    Clicar((Button)central.FindName("Confirmar"));
+    Clicar((Button)central.FindName("Ajustes"));
+    if (((TextBlock)menu.FindName("Nome")).Text != "Claudinei") throw new Exception("Preferências");
+    volume.Value = 33;
+    var salvo = Config.Converter(JsonSerializer.Serialize(config));
+    if (salvo.Aparencia != new AparenciaAvatar("careca","moletom","cacau","petroleo",true,true)
+        || salvo.Personalidade != "Putasso" || salvo.Volume != 33) throw new Exception("Perfil do Claudinei");
+    Clicar((Button)central.FindName("Avatar"));
+    Trocar(0);
+    Clicar((Button)central.FindName("Confirmar"));
+    if (config.Volume != 50 || config.Personalidade != "Fofinha") throw new Exception("Misturou personagens");
     central.Close();
     var segunda = new Central(config, menu, () => aplicou++) { LembrarTamanho = false };
     ((ComboBox)segunda.FindName("Corte")).SelectedIndex = 0;
     segunda.Close();
-    if (config.Aparencia.Cabelo != "coques" || aplicou != 1) throw new Exception("Cancelar");
+    if (config.Aparencia.Cabelo != "coques" || aplicou != 3) throw new Exception("Cancelar");
     using var busto = new Busto("personagem/pronto/busto.zip");
     int total = 0;
     foreach (var cabelo in Figurino.Cabelos.Keys)
@@ -96,7 +124,73 @@ var linha = new Thread(() =>
         busto.Desenhar(new Cena(nome, 32, "curious"), 2);
         if (!busto.TemFigurino) throw new Exception(nome);
     }
-    Console.WriteLine($"OK: {total} combinações, 9 sequências, aplicar, cancelar e reabrir.");
+    busto.Personagem = Catalogo.Nei;
+    if (busto.Personagem != Catalogo.Nei) throw new Exception("Gere o claudinei.zip antes do teste.");
+    byte[] Quadro(AparenciaAvatar visual, Cena cena, int? boca = null)
+    {
+        busto.Aparencia = visual;
+        busto.Desenhar(cena, boca);
+        var pontos = new byte[busto.Tela.PixelWidth * busto.Tela.PixelHeight * 4];
+        busto.Tela.CopyPixels(pontos, busto.Tela.PixelWidth * 4, 0);
+        return pontos;
+    }
+    // Barba, bigode e sobrancelha são pintados por cima da cara: cada um muda a foto, e todos pegam a cor do cabelo.
+    var parado = new Cena("parada", 0, "neutral");
+    var limpo = new AparenciaAvatar("careca", "camiseta", "cacau");
+    var fotos = new[] { limpo, limpo with { Barba = true }, limpo with { Bigode = true }, limpo with { Barba = true, Bigode = true }, limpo with { CorCabelo = "mel" } }
+        .Select(v => Convert.ToHexString(Quadro(v, parado))).ToList();
+    if (fotos.Distinct().Count() != fotos.Count) throw new Exception("Barba, bigode ou sobrancelha não mudou");
+    if (Quadro(limpo with { Barba = true }, parado, 3).SequenceEqual(Quadro(limpo, parado, 3))) throw new Exception("A barba sumiu ao falar");
+    busto.Personagem = Catalogo.Original;
+    var dela = Quadro(new(), parado);
+    busto.Personagem = Catalogo.Nei;
+    if (dela.SequenceEqual(Quadro(limpo, parado))) throw new Exception("Trocar de personagem não trocou a foto");
+    busto.Personagem = Catalogo.Original;
+    if (!dela.SequenceEqual(Quadro(new(), parado))) throw new Exception("A Claudenete voltou diferente");
+    busto.Personagem = Catalogo.Nei;
+    int combinacoesNei = 0;
+    foreach (var corteNei in Figurino.CortesNei.Keys)
+    foreach (var roupa in Figurino.RoupasNei.Keys)
+    foreach (var estilo in Personalidade.Para(Catalogo.Nei))
+    for (int pelos = 0; pelos < 4; pelos++)
+    {
+        var visual = new AparenciaAvatar(corteNei, roupa, "cacau", "vinho", (pelos & 1) != 0, (pelos & 2) != 0);
+        if (Figurino.Conferir(visual, Catalogo.Nei) != visual) throw new Exception("Visual inválido");
+        busto.Aparencia = visual;
+        busto.Desenhar(new Cena("parada", 0, estilo.CaraDoPedido));
+        combinacoesNei++;
+    }
+    foreach (var corteNei in Figurino.CortesNei.Keys)
+    foreach (var roupa in Figurino.RoupasNei.Keys)
+    foreach (var nome in new[] { "parada", "notebook", "soprar", "bocejar", "tonta", "celular", "esforco", "cafe", "toctoc" })
+    {
+        busto.Aparencia = new(corteNei, roupa, "cacau", "vinho", true, true);
+        busto.Desenhar(new Cena(nome, 20, "curious"), 2);
+    }
+    var folha = new DrawingVisual();
+    using (var tela = folha.RenderOpen())
+    {
+        tela.DrawRectangle(new SolidColorBrush(Color.FromRgb(32,74,80)), null, new Rect(0,0,1120,801));
+        int i = 0;
+        foreach (var cena in new Cena[] {
+            new("parada", 0, "neutral"), new("soprar", 24, "neutral"), new("celular", 44, "celular"), new("parada", 10, "cochilando"),
+            new("notebook", 18, "think"), new("cafe", 35, "think"), new("soprar", 24, "neutral"), new("bocejar", 20, "neutral"),
+            new("parada", 0, "happy"), new("tonta", 8, "tonta"), new("toctoc", 8, "neutral"), new("parada", 3, "cochilando") })
+        {
+            busto.Aparencia = new(Figurino.CortesNei.Keys.ElementAt(i%4), Figurino.RoupasNei.Keys.ElementAt(i%3),
+                Figurino.Fios[(i+1)%4].Id, Figurino.Tecidos[i/4].Id, i%3==1, i%3==2);
+            busto.Desenhar(cena);
+            tela.DrawImage(busto.Tela.Clone(), new Rect(i%4*280,i/4*267,280,267));
+            i++;
+        }
+    }
+    var amostras = new RenderTargetBitmap(1120,801,96,96,PixelFormats.Pbgra32);
+    amostras.Render(folha);
+    var galeria = new PngBitmapEncoder();
+    galeria.Frames.Add(BitmapFrame.Create(amostras));
+    using var destino = File.Create("personagem/pronto/gestos.png");
+    galeria.Save(destino);
+    Console.WriteLine($"OK: {total} combinações da Claudenete, {combinacoesNei} do Claudinei, 9 sequências, aplicar, cancelar e reabrir.");
 });
 linha.SetApartmentState(ApartmentState.STA);
 linha.Start();

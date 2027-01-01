@@ -2,8 +2,13 @@
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Central da Claudenete" WindowStartupLocation="CenterScreen"
-        Width="804" Height="536" CanResize="False"
+        Width="804" Height="620" CanResize="False"
         Background="#103238" Foreground="#F2FAFA"  FontSize="14">
+    <Window.Styles>
+        <Style Selector="Button#Trocar:pointerover Image">
+            <Setter Property="Effect"><DropShadowEffect BlurRadius="19" OffsetX="0" OffsetY="0" Color="#FFAC72"/></Setter>
+        </Style>
+    </Window.Styles>
     <Grid Background="#103238">
         <Grid.ColumnDefinitions><ColumnDefinition Width="166"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
         <Border Background="#0B292E" Padding="13,24">
@@ -30,9 +35,21 @@
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <Ellipse Width="252" Height="252" Fill="#245760" Stroke="#347079"/>
-                        <Image x:Name="Foto" Stretch="Uniform" VerticalAlignment="Bottom"/>
-                        <Border Grid.Row="1" Background="#10343B" CornerRadius="0,0,12,12" Padding="12,11">
-                            <TextBlock Text="Claudenete" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                        <Button x:Name="Trocar" Click="AlternarLista" Background="Transparent" Padding="0" Cursor="Hand"
+                                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                    ToolTip.Tip="Trocar personagem" AutomationProperties.Name="Trocar personagem">
+                                <Image x:Name="Foto" Stretch="Uniform" VerticalAlignment="Bottom"/>
+                            </Button>
+                            <Border x:Name="SeletorAvatar" Background="#F5103238" CornerRadius="14" VerticalAlignment="Bottom" Padding="8" IsVisible="False">
+                                <StackPanel>
+                                    <TextBlock Text="Escolha um personagem" HorizontalAlignment="Center" Margin="0,2,0,8"/>
+                                    <ScrollViewer MaxHeight="132" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                        <WrapPanel x:Name="Miniaturas" HorizontalAlignment="Center"/>
+                                    </ScrollViewer>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Row="1" Background="#10343B" CornerRadius="0,0,12,12" Padding="12,11">
+                            <TextBlock x:Name="NomeAvatar" Text="Claudenete" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                         </Border>
                     </Grid>
                 </Border>
@@ -42,7 +59,15 @@
                     <TextBlock Text="Cabelo" Foreground="#B9D3D6" Margin="0,18,0,6"/>
                     <ComboBox x:Name="Corte" Height="39" HorizontalAlignment="Stretch" AutomationProperties.Name="Cabelo"/>
                     <StackPanel x:Name="CoresCabelo" Orientation="Horizontal" Margin="0,10,0,0"/>
-                    <TextBlock Text="Cor do suéter" Foreground="#B9D3D6" Margin="0,16,0,6"/>
+                    <StackPanel x:Name="Detalhes" IsVisible="False">
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,4">
+                                <CheckBox x:Name="Barba" Content="Barba" Foreground="White" Margin="0,0,22,0"/>
+                                <CheckBox x:Name="Bigode" Content="Bigode" Foreground="White"/>
+                            </StackPanel>
+                            <TextBlock Text="Roupa" Foreground="#C4DADC" Margin="0,4,0,5"/>
+                            <ComboBox x:Name="Roupa" Height="39" HorizontalAlignment="Stretch" AutomationProperties.Name="Roupa"/>
+                        </StackPanel>
+                        <TextBlock x:Name="RotuloCor" Text="Cor do suéter" Foreground="#B9D3D6" Margin="0,16,0,6"/>
                     <StackPanel x:Name="CoresRoupa" Orientation="Horizontal" Margin="0,10,0,0"/>
                 </StackPanel>
                 <Grid Grid.Row="1" Grid.ColumnSpan="2" Margin="0,19,0,0">
