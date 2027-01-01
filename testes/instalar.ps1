@@ -15,9 +15,11 @@ switch ($Quem) {
 }
 $falhas = 0
 function Caso($nome, $certo) { if ($certo) { "ok    $nome" } else { "FALHA $nome"; $script:falhas++ } }
-# Como o irm | iex: o texto em UTF-8, sem passar por arquivo.
-$texto = [IO.File]::ReadAllText("$PSScriptRoot\..\instalar.ps1")
-$saida = Invoke-Expression $texto *>&1 | Out-String
+# Como o irm | iex, e noutro processo: redirecionada aqui dentro, a barra de progresso do curl viraria erro no PowerShell 5.1.
+$env:INSTALADOR = (Resolve-Path "$PSScriptRoot\..\instalar.ps1").Path
+$registro = Join-Path $env:RUNNER_TEMP 'saida.txt'
+cmd /c "powershell -NoProfile -Command ""[IO.File]::ReadAllText(`$env:INSTALADOR) | iex"" > ""$registro"" 2>&1"
+$saida = [IO.File]::ReadAllText($registro) -replace '[#\r]+[ #=O.\d%-]*', ''
 $saida
 $exe = "$env:LOCALAPPDATA\Programs\Claudenete\Claudenete.exe"
 if ($Quem -eq 'nenhum') {
