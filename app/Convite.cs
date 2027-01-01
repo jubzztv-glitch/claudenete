@@ -108,7 +108,11 @@ public partial class App
 #endif
             convite.Closed += (_, _) => { convite = null; personagem.ExibirAviso(false); };
             personagem.ExibirAviso(true);
+#if LINUX
+            Janelas.SemTomarFoco(convite, convite.Show);
+#else
             convite.Show();
+#endif
             if (r.Agenda!.Convite) filaSonora.Enfileirar(() => somAgenda.TocarDaily(config.Volume));
             else
             {

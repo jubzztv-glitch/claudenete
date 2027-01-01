@@ -16,7 +16,7 @@ public partial class App
         // Restaurar diretamente a janela minimizada pode tomar o teclado do terminal.
         personagem.Hide();
         personagem.WindowState = WindowState.Normal;
-        personagem.Show();
+        Janelas.SemTomarFoco(personagem, personagem.Show);
     }
 
     void DarRecado(Momento momento, string conversa)

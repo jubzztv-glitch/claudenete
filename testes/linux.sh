@@ -218,7 +218,7 @@ na_central() { clica $((CX + $1)) $((CY + $2)); }
 na_central 83 180 # Bugs cadastra a pasta da lista de projetos
 na_central 83 344 # Agentes
 na_central 726 104 # chave geral
-na_central 532 450; na_central 726 450 # Codex e Copilot
+na_central 532 450; na_central 711 450 # Codex e Copilot
 na_central 410 546 # criar bugs, mantendo a confirmação
 foto 18-permissoes
 na_central 686 346; foto 19-conectar-copilot
@@ -314,7 +314,8 @@ xdotool mousemove 5 5; sleep 2; foto 27-voltou
 escondida; caso "depois do recado, volta a ficar minimizada" $? "$(xprop -id "$ela" _NET_WM_STATE)"
 manda SessionEnd '' s6; kill $fundo; claudenete; sleep 1.5
 
-botao 5; sleep 1; [ -z "$(janela)" ] && viva; caso "fechar só esconde" $?
+medir; foto 28-antes-de-fechar; botao 5; sleep 1; foto 29-fechou
+[ -z "$(janela)" ] && viva; caso "fechar só esconde" $? "$JX,$JY ${JWIDTH}x$JHEIGHT, $(xprop -id "$(janela)" _NET_WM_STATE WM_STATE 2>&1 | tr '\n' ' '), mouse $(xdotool getmouselocation)"
 "$casa/Claudenete" --discreta; [ -z "$(janela)" ]; caso "aberta de novo sozinha, continua escondida" $?
 (cd / && claudenete); sleep 1.5; [ -n "$(janela)" ]; caso "o comando claudenete a traz de volta" $?
 saida=$(bash "$repo/instalar.sh" 2>&1); grep -q 'está aberta' <<<"$saida"; caso "não troca o app com ela aberta" $? "$saida"

@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 using Avalonia.Controls;
+using Avalonia.Threading;
 
 namespace Claudenete;
 
@@ -29,6 +30,29 @@ static partial class Janelas
     {
         const int comoBarra = 2;
         Pedir(janela, "_NET_ACTIVE_WINDOW", comoBarra);
+    }
+
+    /// <summary>Mostra uma janela nossa sem tirar o teclado do programa em que a pessoa está.</summary>
+    public static void SemTomarFoco(Window janela, Action mostrar)
+    {
+        if (Tela.Servidor == 0 || janela.TryGetPlatformHandle() is not { Handle: var id and not 0 }) { mostrar(); return; }
+        const int cardinal = 6, trocar = 0;
+        nint nunca = 0;
+        XChangeProperty(Tela.Servidor, id, XInternAtom(Tela.Servidor, "_NET_WM_USER_TIME", 0), cardinal, 32, trocar, ref nunca, 1);
+        XFlush(Tela.Servidor);
+        var antes = Longos(Raiz, "_NET_ACTIVE_WINDOW").FirstOrDefault();
+        mostrar();
+        if (antes == 0 || antes == id) return;
+        // Nem todo sistema atende ao pedido acima. Quem der o foco a ela mesmo assim o recebe de volta.
+        int vezes = 0;
+        var relogio = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+        relogio.Tick += (_, _) =>
+        {
+            bool tomou = Longos(Raiz, "_NET_ACTIVE_WINDOW").FirstOrDefault() == id;
+            if (tomou) Focar((nint)antes);
+            if (tomou || ++vezes >= 10) relogio.Stop();
+        };
+        relogio.Start();
     }
 
     /// <summary>Mantém uma janela nossa por cima das outras. O sistema esquece isso quando ela se esconde, e o Avalonia só pede uma vez.</summary>
@@ -103,6 +127,7 @@ static partial class Janelas
     [LibraryImport("libX11.so.6", StringMarshalling = StringMarshalling.Utf8)] private static partial nint XInternAtom(nint servidor, string nome, int soSeExistir);
     [LibraryImport("libX11.so.6")] private static partial int XGetWindowProperty(nint servidor, nint janela, nint qual, nint inicio, nint tamanho, int apagar,
         nint tipo, out nint veioTipo, out int formato, out nint quantos, out nint sobrou, out nint dados);
+    [LibraryImport("libX11.so.6")] private static partial int XChangeProperty(nint servidor, nint janela, nint qual, nint tipo, int formato, int modo, ref nint dados, int quantos);
     [LibraryImport("libX11.so.6")] private static partial int XSendEvent(nint servidor, nint janela, int espalhar, nint mascara, ref Recado recado);
     [LibraryImport("libX11.so.6")] private static partial int XFlush(nint servidor);
     [LibraryImport("libX11.so.6")] private static partial int XFree(nint dados);
