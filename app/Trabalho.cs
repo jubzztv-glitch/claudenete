@@ -417,16 +417,16 @@ public partial class Central
             var conhecidos = banco.Projetos();
             var lixo = (string?)estado.SelectedItem == "Lixeira antiga";
             var q = (busca.Text ?? "").Trim().TrimStart('#');
-            var encontrados = itens.Where(r => (projeto < 0 || r.Projeto == projeto) && r.Bug == bugs && r.Excluido == lixo
+            var filtrados = itens.Where(r => r.Bug == bugs && r.Excluido == lixo
                 && (lixo || estado.SelectedIndex == 0 || (bugs ? r.Estado == (string?)estado.SelectedItem : r.Fixada))
                 && (prioridade == null || prioridade.SelectedIndex == 0 || r.Prioridade == (string?)prioridade.SelectedItem)
                 && (origem.SelectedIndex == 0 || r.Origem == (string?)origem.SelectedItem)
                 && (q == "" || r.Id.ToString() == q || r.Markdown.Contains(q, StringComparison.OrdinalIgnoreCase)))
                 .OrderByDescending(r => r.Fixada).ThenBy(r => ordem.SelectedIndex == 2 ? Array.IndexOf(niveis, r.Prioridade) : 0)
                 .ThenByDescending(r => ordem.SelectedIndex == 1 ? r.Criado : r.Alterado).ToList();
-            string unidade = bugs ? (encontrados.Count == 1 ? "bug" : "bugs") : (encontrados.Count == 1 ? "anotação" : "anotações");
-            quantidade.Text = $"{encontrados.Count} {unidade}";
-            if (encontrados.Count == 0) lista.Children.Add(Rotulo(lixo ? "Lixeira vazia" : "Nenhum resultado. Crie um registro ou ajuste os filtros."));
+            var encontrados = filtrados.Where(r => projeto < 0 || r.Projeto == projeto).ToList();
+            quantidade.Text = $"{encontrados.Count} " + (bugs ? (encontrados.Count == 1 ? "bug" : "bugs") : encontrados.Count == 1 ? "anotação" : "anotações");
+            if (encontrados.Count == 0) SemResultado(lista, lixo, filtrados.Count);
             foreach (var r in encontrados)
             {
                 var bloco = new StackPanel();

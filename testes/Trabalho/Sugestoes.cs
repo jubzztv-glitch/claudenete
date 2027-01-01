@@ -180,6 +180,41 @@ static partial class Revisao
         Clicar(central.Avatar);
         central.Detalhes.Visibility = Visibility.Visible;
         Foto("barba");
+        // 8. Registro em outro projeto: a lista vazia diz onde ele está.
+        Clicar(central.Bugs);
+        Escolher(loja);
+        Caso("a lista vazia avisa que há bug em outro projeto", Textos(Pagina()).Contains("Nenhum resultado em Loja nova, mas há 1 em outro projeto."));
+        Foto("outro-projeto");
+        Achar<TextBox>(Pagina()).First().Text = "quebrado";
+        Clicar(Achado("Ver todos os projetos"));
+        Caso("Ver todos mostra o bug e mantém a busca", Textos(Pagina()).Contains("Link quebrado") && Achar<TextBox>(Pagina()).First().Text == "quebrado");
+        Escolher(loja);
+        Achar<TextBox>(Pagina()).First().Text = "não existe";
+        Caso("sem nada em projeto nenhum, a mensagem é a de sempre", Textos(Pagina()).Contains("Crie um registro ou ajuste os filtros.")
+            && !Achar<Button>(Pagina()).Any(x => Equals(x.Content, "Ver todos os projetos")));
+
+        // 9. Excluir o rito direto no cartão.
+        var rito = b.Salvar(new(false, 0, "Retrospectiva", "")
+        { Agenda = b.Agendar(new Plano(hoje, Frequencia.Diaria), Categoria.Personalizado, TimeSpan.FromHours(9), DateTime.Now) });
+        Clicar(central.Lembretes);
+        Clicar(central.Daily);
+        central.Rolagem.ScrollToEnd();
+        Foto("excluir-rito");
+        var excluir = Achar<Button>(Pagina()).Where(x => Equals(x.Content, "Excluir")).ToList();
+        Caso("só o rito da pessoa tem Excluir, e todos têm Editar", excluir.Count == 1
+            && Achar<Button>(Pagina()).Count(x => Equals(x.Content, "Editar")) == 4);
+        void Responder(bool sim) => central.Dispatcher.BeginInvoke(() =>
+        {
+            var janela = Application.Current.Windows.OfType<ConfirmarExclusao>().Single();
+            if (sim) Clicar(janela.Excluir); else janela.Close();
+        }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        Responder(false);
+        Clicar(excluir[0]);
+        Caso("desistir mantém o rito", b.Itens(true).Any(r => r.Id == rito.Id));
+        Responder(true);
+        Clicar(Achado("Excluir"));
+        Caso("confirmar exclui o rito e atualiza a lista", !b.Itens(true).Any(r => r.Id == rito.Id) && !Textos(Pagina()).Contains("Retrospectiva"));
+
         central.Close();
     }
 

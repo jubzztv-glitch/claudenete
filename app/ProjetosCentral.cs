@@ -69,6 +69,25 @@ public partial class Central
         return escolha;
     }
 
+    /// <summary>Um agente grava no projeto da pasta dele. Com outro projeto escolhido aqui, a lista vazia parecia registro perdido.</summary>
+    void SemResultado(StackPanel lista, bool lixo, int outros)
+    {
+        if (outros == 0)
+        {
+            lista.Children.Add(Rotulo(lixo ? "Lixeira vazia" : "Nenhum resultado. Crie um registro ou ajuste os filtros."));
+            return;
+        }
+        var nome = projeto == 0 ? PastaTrabalho.SemVinculo : banco.Projetos().Find(p => p.Id == projeto)?.Nome;
+        lista.Children.Add(Rotulo($"Nenhum resultado em {nome}, mas há {outros} em {(outros == 1 ? "outro projeto" : "outros projetos")}."));
+        if (lixo) return;
+        Botao(Linha(lista), "Ver todos os projetos", () =>
+        {
+            var busca = pagina.Children.OfType<TextBox>().First().Text;
+            Selecionar(-1);
+            pagina.Children.OfType<TextBox>().First().Text = busca;
+        });
+    }
+
     void EditorApelido(StackPanel painel, PastaTrabalho alvo, Action<string> avisar, Action<bool> terminar)
     {
         painel.Children.Clear();

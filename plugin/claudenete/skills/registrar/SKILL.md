@@ -5,6 +5,8 @@ description: Cria e edita bugs, anotações, lembretes, ritos personalizados e a
 
 Trabalhe na raiz do projeto atual. Não registre conversas, dados pessoais, credenciais nem segredos. Não altere o banco ou as permissões diretamente. Não invente um projeto nem procure outra pasta em caso de bloqueio.
 
+O registro entra no projeto da pasta em que o comando roda. Não pergunte o projeto quando ele estiver claro. Pergunte antes de registrar só se a pessoa citar outro projeto ou se o assunto for de uma pasta diferente da atual. Ao informar o resultado, diga sempre em qual projeto o registro ficou, porque a Central pode estar aberta em outro.
+
 Use a CLI em PowerShell 7 com argumentos separados e texto literal seguro. Escolha uma chave única por operação e reutilize a mesma chave e o mesmo conteúdo nas tentativas repetidas. A Claudenete verifica a pasta e as permissões e pode aguardar confirmação.
 
 - Para criação, use `--registrar Claude <tipo> <chave> <título> <texto>`.

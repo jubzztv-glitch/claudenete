@@ -485,7 +485,7 @@ static class Testes
         Foto("novo-rito");
         Botao("Salvar");
         Exigir(b.Itens(true).Single(x => x.Agenda!.Categoria == Categoria.Personalizado).Agenda!.Frequencia == Frequencia.Diaria);
-        AcaoRito(0, "Configurar");
+        AcaoRito(0, "Editar");
         Foto("configurar-daily");
         Botao("Cancelar");
         Clicar(central.Ajustes);
@@ -494,7 +494,7 @@ static class Testes
         Exigir(central.TituloPagina.Text == "Dados e armazenamento");
         Clicar(central.Daily);
         var dataDaDaily = Cartao(0).Children.OfType<WrapPanel>().First().Children.OfType<Button>().ElementAt(1).Content;
-        AcaoRito(3, "Configurar");
+        AcaoRito(3, "Editar");
         ((ComboBox)Pagina().Children.OfType<WrapPanel>().First().Children.OfType<ComboBox>().First()).SelectedIndex = 4;
         var periodicidade = Pagina().Children.OfType<WrapPanel>().ElementAt(1);
         periodicidade.Children.OfType<ComboBox>().First().SelectedIndex = 4;

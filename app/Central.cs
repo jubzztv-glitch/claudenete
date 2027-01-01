@@ -309,6 +309,9 @@ public partial class Central : Window
         ((Opcoes)Preferencias.Content!).Atualizar(config);
 #endif
         confirmar();
+#if !LINUX
+        NomeAtivo.Text = config.Atual.Nome;
+#endif
         Status.Text = "Visual aplicado";
     }
 }

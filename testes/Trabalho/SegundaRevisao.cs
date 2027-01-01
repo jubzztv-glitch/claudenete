@@ -145,7 +145,7 @@ static partial class Revisao
         var adiado = b.Resolver(b.Atual(reuniao.Id)!, DateTime.Now, 30);
         Clicar(central.Daily);
         var cartao = Achar<Border>(Pagina()).Last(c => Achar<TextBlock>(c).Any(t => t.Text == "Semanal") && Achar<Button>(c).Any());
-        Clicar(Achar<Button>(cartao).First(x => Equals(x.Content, "Configurar")));
+        Clicar(Achar<Button>(cartao).First(x => Equals(x.Content, "Editar")));
         Achar<TextBox>(Pagina()).ElementAt(1).Text = "Sala 2";
         Clicar(Achado("Salvar"));
         var depois = b.Atual(reuniao.Id)!;
@@ -162,6 +162,14 @@ static partial class Revisao
         var digitada = b.Itens().Single(i => i.Titulo == "Digitada");
         Caso("digitar com pausas não empilha revisões", digitada.Texto == "um dois" && digitada.Revisao == 3 && b.Historico(digitada.Id).Count <= 3
             && b.Historico(digitada.Id)[0].Acao == Caderno.Automatica);
+
+        // Aplicar outro personagem troca o nome do painel na hora, sem esperar mudar de aba.
+        regras.Escolher("estrela");
+        Clicar(central.Bugs);
+        string antes = central.NomeAtivo.Text;
+        Clicar(central.Avatar);
+        Clicar(central.Confirmar);
+        Caso("aplicar o personagem atualiza o nome do painel", antes == "Estrela" && central.NomeAtivo.Text == "Claudenete");
         central.Close();
     }
 }

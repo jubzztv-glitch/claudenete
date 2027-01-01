@@ -65,7 +65,10 @@ public partial class Central
                 var nome = NomeRito(rito);
                 var cabecalho = new DockPanel();
                 card.Children.Add(cabecalho);
-                var editar = Botao(cabecalho, plano.Oculto ? "Mostrar" : "Configurar", () =>
+                // Os três ritos padrão voltariam sozinhos depois de excluídos: para eles existe o Ocultar.
+                if (a.Categoria == Categoria.Personalizado)
+                    DockPanel.SetDock(Botao(cabecalho, "Excluir", () => ExcluirRito(rito)), Dock.Right);
+                var editar = Botao(cabecalho, plano.Oculto ? "Mostrar" : "Editar", () =>
                 {
                     if (!plano.Oculto) { ConfigurarRito(rito); return; }
                     banco.Salvar(rito with { Agenda = a with { Plano = plano with { Oculto = false, Avisar = false } } });
@@ -172,12 +175,14 @@ public partial class Central
             ListarAgenda();
         }, true);
         Botao(linha, "Cancelar", ListarAgenda);
-        if (!fixo && r.Id != 0) Botao(linha, "Excluir rito", () =>
-        {
-            if (new ConfirmarExclusao(r) { Owner = this }.ShowDialog() != true) return;
-            banco.Excluir(r);
-            ListarAgenda();
-        });
+        if (!fixo && r.Id != 0) Botao(linha, "Excluir rito", () => ExcluirRito(r));
+    }
+
+    void ExcluirRito(Registro r)
+    {
+        if (new ConfirmarExclusao(r) { Owner = this }.ShowDialog() != true) return;
+        banco.Excluir(r);
+        ListarAgenda();
     }
 
     void AbrirEncontro(Registro rito, DateTime dia, Registro? existente = null)
