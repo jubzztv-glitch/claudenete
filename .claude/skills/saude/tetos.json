@@ -1,7 +1,7 @@
 {
   "linhas": {
     "app/Caderno.cs": 505,
-    "app/Trabalho.cs": 886
+    "app/Trabalho.cs": 862
   },
   "relogio": {},
   "vazios": {
@@ -149,7 +149,8 @@
       "Atividades",
       "Finalizada",
       "Projeto",
-      "Referencia"
+      "Referencia",
+      "Removidas"
     ],
     "Modelo": [
       "Aviso",

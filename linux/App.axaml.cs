@@ -74,7 +74,7 @@ public partial class App : Application
 
         vida.Exit += (_, _) => { Personalidade.Recolher(); escuta?.Dispose(); };
         foreach (var sinal in new[] { PosixSignal.SIGTERM, PosixSignal.SIGINT, PosixSignal.SIGHUP })
-            sinais.Add(PosixSignalRegistration.Create(sinal, s => { s.Cancel = true; Dispatcher.UIThread.Post(Sair); }));
+            sinais.Add(PosixSignalRegistration.Create(sinal, s => { s.Cancel = true; Dispatcher.UIThread.Post(Encerrar); }));
 
         Mostrar();
         try
@@ -175,7 +175,20 @@ public partial class App : Application
         aviso.Tocar();
     }
 
+    DateTime recusouSair;
     void Sair()
+    {
+        // O rascunho de um bug só existe na tela. Insistir em Sair, logo depois do aviso, descarta.
+        if (DateTime.UtcNow - recusouSair > TimeSpan.FromSeconds(30) && !personagem.FecharCentral())
+        {
+            recusouSair = DateTime.UtcNow;
+            return;
+        }
+        Encerrar();
+    }
+
+    /// <summary>Sem perguntar nada: também é o caminho de quando o sistema manda fechar.</summary>
+    void Encerrar()
     {
         personagem.PodeFechar = true;
         (ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();

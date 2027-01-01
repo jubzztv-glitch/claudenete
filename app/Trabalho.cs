@@ -26,6 +26,7 @@ public partial class Central
     readonly TextBlock avisoDados = Rotulo("", 13, true);
     readonly DispatcherTimer atraso = new() { Interval = TimeSpan.FromMilliseconds(750) };
     Func<bool>? concluir;
+    bool automatico; // quem está gravando é o relógio, não a pessoa
     static readonly string[] estados = ["Aberto", "Em andamento", "Resolvido", "Descartado"];
     static readonly string[] niveis = ["Crítica", "Alta", "Média", "Baixa"];
     static readonly SolidColorBrush Claro = new(Color.FromRgb(242, 250, 250));
@@ -45,8 +46,16 @@ public partial class Central
             painel.Children.Add(avisoDados);
             painel.Children.Add(pagina);
             Trabalho.Content = painel;
-            atraso.Tick += (_, _) => { atraso.Stop(); Tentar(() => concluir?.Invoke()); };
-            Closing += (_, e) => { if (!ConcluirEdicao()) e.Cancel = true; };
+            atraso.Tick += (_, _) => { atraso.Stop(); automatico = true; Tentar(() => concluir?.Invoke()); automatico = false; };
+            Closing += (_, e) =>
+            {
+                bool pronta = ConcluirEdicao();
+#if LINUX
+                // Segurar a janela aqui impediria o computador de desligar.
+                if (e.CloseReason is WindowCloseReason.OSShutdown or WindowCloseReason.ApplicationShutdown) return;
+#endif
+                if (!pronta) e.Cancel = true;
+            };
             var sincronizar = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
             long versao = -1;
             sincronizar.Tick += (_, _) =>
@@ -470,6 +479,7 @@ public partial class Central
                     Botao(comandos,"Cancelar",Terminar);
                     if (!bugs) Botao(comandos, "Criar bug", () =>
                     {
+                        if (banco.Projetos().Count == 0) throw new ArgumentException("Cadastre primeiro um projeto.");
                         var origemNota = Mudou() ? banco.Salvar(r with { Titulo = titulo.Text ?? "", Texto = descricao.Text ?? "", Tags = tags.Text ?? "" }, "Edição rápida") : r;
                         CriarBug(origemNota);
                     });
@@ -726,7 +736,7 @@ public partial class Central
             if (!string.IsNullOrWhiteSpace(comentario?.Text))
                 novo = novo with { Comentarios = [.. r.Comentarios, $"{DateTime.Now:g} · Manual\n{comentario.Text}"] };
             var acao = r.Id == 0 ? "Criação manual" : r.Estado != novo.Estado ? $"{r.Estado} → {novo.Estado}" :
-                novo.Comentarios.Length != r.Comentarios.Length ? "Comentário" : "Edição manual";
+                novo.Comentarios.Length != r.Comentarios.Length ? "Comentário" : automatico ? Caderno.Automatica : "Edição manual";
             r = banco.Salvar(novo, acao, vinculo);
             AtualizarLaterais(null);
             vinculo = 0;
@@ -803,39 +813,6 @@ public partial class Central
                 texto.StartsWith("- ") ? "•  " + texto[2..] : texto, nivel > 0 ? Math.Max(15, 23 - nivel * 2) : 14, nivel > 0);
             if (bloco) { linha.FontFamily = new FontFamily("Consolas"); linha.Background = Fundo; }
             pagina.Children.Add(linha);
-        }
-    }
-    void Historico(Registro r)
-    {
-        Limpar();
-        Botao(Linha(pagina), "‹ Voltar", () => Editar(r));
-        pagina.Children.Add(Rotulo("Registros relacionados", 18, true));
-        var ids = banco.Relacionados(r.Id);
-        var opcoes = banco.Itens().Where(i => !i.Excluido && i.Bug != r.Bug).ToArray();
-        foreach (var item in opcoes.Where(i => ids.Contains(i.Id)))
-            Botao(Linha(pagina), $"#{item.Id}  {item.Titulo}", () => Editar(item));
-#if !LINUX
-        foreach (var lembrete in ids.Select(banco.Atual).OfType<Registro>().Where(i => i.Agenda?.Categoria == Categoria.Lembrete))
-            Botao(Linha(pagina), "Lembrete · " + lembrete.Titulo, () =>
-            {
-                Abrir(false, Lembretes, lembrete.Projeto);
-                EditarLembrete(lembrete);
-            });
-#endif
-        var outros = opcoes.Where(i => !ids.Contains(i.Id)).ToArray();
-        if (outros.Length > 0)
-        {
-            var c = Caixa(pagina, outros.Select(i => $"#{i.Id}   {i.Titulo}").ToArray());
-            Botao(Linha(pagina), "Vincular", () => { banco.Vincular(r.Id, outros[c.SelectedIndex].Id); Historico(r); });
-        }
-        pagina.Children.Add(Rotulo("Histórico de alterações", 18, true));
-        foreach (var v in banco.Historico(r.Id))
-        {
-            var item = v.Item;
-            pagina.Children.Add(Rotulo($"{item.Alterado.ToLocalTime():g}  ·  {v.Acao}  ·  Revisão {item.Revisao}", 14, true));
-            pagina.Children.Add(Rotulo(item.Markdown.Trim()));
-            if (item.Revisao != r.Revisao) Botao(Linha(pagina), "Recuperar esta revisão", () =>
-                Editar(banco.Salvar(item with { Revisao = r.Revisao, Excluido = false }, "Recuperação da revisão " + item.Revisao)));
         }
     }
     void Dados()

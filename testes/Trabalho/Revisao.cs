@@ -6,7 +6,7 @@ using System.Windows.Threading;
 using Claudenete;
 
 /// <summary>Regressões achadas na revisão de 01/01/2027. Cada caso diz o que a pessoa via.</summary>
-static class Revisao
+static partial class Revisao
 {
     static int falhas;
     static void Caso(string nome, bool ok)

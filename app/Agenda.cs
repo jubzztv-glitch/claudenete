@@ -20,7 +20,12 @@ public partial class Central
         if (r.Agenda!.Convite)
         {
             AbrirDailyHoje(-1);
-            if (PlanoAtual(r).Modelo != Modelo.Aviso) AbrirEncontro(r, DataAtual(PlanoAtual(r)));
+            var plano = PlanoAtual(r);
+            if (plano.Modelo == Modelo.Aviso) return;
+            // A Daily prepara o dia de hoje. Os outros são da data do aviso, mesmo que ele apareça atrasado.
+            var dia = plano.Modelo == Modelo.Daily ? DataAtual(plano) : r.Agenda.Quando.Date;
+            datasRitos[Caderno.ChaveRito(r)] = dia;
+            AbrirEncontro(r, dia);
         }
         else Abrir(false, Lembretes, r.Projeto);
     }

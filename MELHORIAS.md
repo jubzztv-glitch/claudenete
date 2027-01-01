@@ -30,6 +30,10 @@ O app usa a pasta da conversa, mesmo quando outra pasta está selecionada na Cen
 - [x] Dez correções com teste em `testes/Trabalho/Revisao.cs`: mensagens que sumiam, conta de ritos por projeto, autoria das edições, apelido na lateral, título da página, calendário e dias de trabalho.
 - [x] Sair pela bandeja com um bug pela metade abre a Central com o aviso. Repetir em até 30 segundos descarta o rascunho.
 - [x] A skill `saude` traz as regras do código e a trava de tamanho e de dados gravados. As skills de Blender ficam em `.claude/skills`.
+- [x] Segunda rodada: nove correções, com teste em `testes/Trabalho/SegundaRevisao.cs` para as sete do código do Windows. O som de fim e de erro volta a tocar em silêncio, o aviso atrasado abre a data dele, mudar o texto de um rito preserva o adiamento e uma gravação que falha não prende mais a página.
+- [x] As gravações automáticas seguidas viram uma revisão a cada 10 minutos. Atividades novas entram sozinhas no rascunho da Daily e do Fechamento, e as removidas não voltam. Abrir só para olhar não cria rascunho.
+- [ ] Conferir no Linux: desligar o computador e usar Sair com um bug pela metade na Central. Só foi compilado.
+- [ ] Antes de lançar, mudar a versão e rodar `plugin/empacotar.py`. O `pacote.json` ainda aponta para a beta antiga, que ignora `--registrar`, e a skill entenderia isso como sucesso.
 
 ### Próximas sessões
 

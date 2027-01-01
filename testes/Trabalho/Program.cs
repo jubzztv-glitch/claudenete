@@ -154,6 +154,7 @@ static class Testes
             Agenda(raiz, b, id);
             Janela(raiz, b);
             Revisao.Rodar();
+            Revisao.RodarSegunda();
         }
         finally { Directory.Delete(raiz, true); }
     }

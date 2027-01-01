@@ -190,7 +190,7 @@ public partial class App : Application
     void Avisar(Momento momento, string conversa)
     {
         var som = config.Perfil.AvisoPara(humor.PastaDoAviso);
-        filaSonora.Enfileirar(() => Chamar(som));
+        filaSonora.Enfileirar(() => Chamar(som), momento != Momento.Esperando); // o Humor só avisa em silêncio o fim e o erro
         balao.Dizer(jeito.Frase(momento), personagem, conversa);
     }
 

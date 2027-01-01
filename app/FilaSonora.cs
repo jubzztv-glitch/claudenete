@@ -6,9 +6,10 @@ namespace Claudenete;
 internal sealed class FilaSonora
 {
     readonly DispatcherTimer intervalo = new() { Interval = TimeSpan.FromSeconds(1.6) };
-    readonly Queue<Action> sons = new();
+    readonly Queue<(Action Tocar, bool Sempre)> sons = new();
     readonly Func<bool> silencio;
-    Action? pendente;
+    (Action Tocar, bool Sempre)? pendente;
+    bool sempreAtual;
 
     internal FilaSonora(Func<bool> silencio)
     {
@@ -18,13 +19,14 @@ internal sealed class FilaSonora
 
     public bool Ocupada => intervalo.IsEnabled;
 
-    public void Enfileirar(Action tocar)
+    /// <param name="sempre">Toca mesmo em silêncio. É o caso do aviso de fim ou de erro.</param>
+    public void Enfileirar(Action tocar, bool sempre = false)
     {
-        sons.Enqueue(tocar);
+        sons.Enqueue((tocar, sempre));
         if (!Ocupada) Proximo();
     }
 
-    public void AguardarBatida(Action som) => pendente = som;
+    public void AguardarBatida(Action som) => pendente = (som, sempreAtual);
 
     public void Batida()
     {
@@ -34,13 +36,17 @@ internal sealed class FilaSonora
     internal void Proximo()
     {
         intervalo.Stop();
-        if (silencio()) { Parar(); return; }
+        bool quieto = silencio();
         // Se a animação for interrompida, o temporizador ainda entrega o toque.
-        var tocar = pendente;
+        var proximo = pendente;
         pendente = null;
-        if (tocar == null && !sons.TryDequeue(out tocar)) return;
+        if (quieto && proximo?.Sempre == false) proximo = null;
+        while (proximo == null && sons.TryDequeue(out var som))
+            if (!quieto || som.Sempre) proximo = som;
+        if (proximo is not { } escolhido) return;
+        sempreAtual = escolhido.Sempre;
         intervalo.Start();
-        tocar();
+        escolhido.Tocar();
     }
 
     public void Parar()

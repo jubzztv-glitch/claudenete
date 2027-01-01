@@ -88,7 +88,7 @@ internal record Registro(bool Bug, long Projeto, string Titulo, string Texto)
     public bool Excluido { get; init; }
     public DateTime Criado { get; init; } = DateTime.UtcNow;
     public DateTime Alterado { get; init; }
-    public string Markdown => Ata != null ? $"# {Titulo} · {Ata.Data:dd/MM/yyyy}\n\n{Ata.Conteudo()}" : $"# {Titulo}\n\n{Texto}\n\n" +
+    [System.Text.Json.Serialization.JsonIgnore] public string Markdown => Ata != null ? $"# {Titulo} · {Ata.Data:dd/MM/yyyy}\n\n{Ata.Conteudo()}" : $"# {Titulo}\n\n{Texto}\n\n" +
         (Agenda?.Categoria == Categoria.Resumo ? $"## Próximos passos\n{Passos}\n\n## Impedimentos\n{Esperado}\n\n" : "") +
         (Bug ? $"**{Estado} · {Prioridade}**\n\n## Passos\n{Passos}\n\n## Esperado\n{Esperado}\n\n## Solução\n{Solucao}\n\n" : "") +
         $"{Tags}\n\n{string.Join("\n\n", Comentarios)}";
@@ -416,7 +416,7 @@ internal sealed partial class Caderno : IDisposable
         if (Executar("update itens set revisao=revisao+1 where id=$0 and revisao=$1", item.Id, item.Revisao) != 1)
             throw new InvalidOperationException("Outra edição foi salva. Copie suas alterações antes de recarregar.");
         item = item with { Revisao = item.Revisao + 1, Alterado = DateTime.UtcNow };
-        Executar("insert into historico values($0,$1,$2,$3)", item.Id, item.Revisao, JsonSerializer.Serialize(item), acao);
+        Anotar(item, acao);
         if (item.Ata is { } ata)
         {
             if (Numero("select count(*) from encontros where rito=$0 and dia=$1 and item<>$2", ata.Rito, ata.Data.Date.Ticks, item.Id) != 0)

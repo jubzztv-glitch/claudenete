@@ -68,6 +68,9 @@ internal record Ata(long Rito, string Nome, DateTime Data, string[] Perguntas, s
 {
     public string? Projeto { get; init; }
     public DateTime? Referencia { get; init; }
+    /// <summary>As que a pessoa tirou da lista, para não voltarem sozinhas.</summary>
+    public long[]? Removidas { get; init; }
+    public bool Conhece(long id) => Atividades.Any(a => a.Id == id) || Removidas?.Contains(id) == true;
     public Ata Filtrar(long projeto) => projeto < 0 ? this : this with
     {
         Atividades = Atividades.Where(a => a.Projeto == projeto).ToArray()
@@ -140,13 +143,13 @@ internal sealed partial class Caderno
             r.Agenda.Quando.Date == dia.Date && LerAta(r).Rito == rito).MaxBy(r => r.Alterado);
     }
 
-    public Registro SalvarAta(Registro? anterior, Ata ata, long projeto = 0)
+    public Registro SalvarAta(Registro? anterior, Ata ata, long projeto = 0, bool automatica = false)
     {
         var r = anterior ?? new Registro(false, projeto, ata.Nome, "")
         {
             Agenda = new(ata.Data.Date, Frequencia.Unica, ata.Data.Day) { Categoria = Categoria.Resumo }
         };
-        return Salvar(r with { Ata = ata, Texto = "", Passos = "", Esperado = "" }, "Registro do rito");
+        return Salvar(r with { Ata = ata, Texto = "", Passos = "", Esperado = "" }, automatica ? Automatica : "Registro do rito");
     }
 
     public Captura[] Capturar(DateTime dia, long projeto)

@@ -111,9 +111,12 @@ public partial class Central
                 if (plano.Modelo is Modelo.Daily or Modelo.Fechamento)
                 {
                     var anterior = plano.Modelo == Modelo.Daily ? DiaAnterior(dia, plano) : dia;
-                    int n = encontro != null ? Caderno.LerAta(encontro).Filtrar(projeto).Atividades.Length :
-                        itens.Count(i => i.Agenda!.Categoria == Categoria.Atividade && i.Agenda.Quando.Date == anterior
-                            && (projeto < 0 || i.Projeto == projeto) && (rito.Projeto == 0 || i.Projeto == rito.Projeto));
+                    var ata = encontro == null ? null : Caderno.LerAta(encontro);
+                    var referencia = ata?.Referencia ?? anterior;
+                    int n = ata?.Filtrar(projeto).Atividades.Length ?? 0;
+                    if (ata?.Finalizada != true)
+                        n += itens.Count(i => i.Agenda!.Categoria == Categoria.Atividade && i.Agenda.Quando.Date == referencia
+                            && (projeto < 0 || i.Projeto == projeto) && (rito.Projeto == 0 || i.Projeto == rito.Projeto) && ata?.Conhece(i.Id) != true);
                     situacao += n == 1 ? "   ·   1 atividade" : $"   ·   {n} atividades";
                 }
                 card.Children.Add(Rotulo((dia < agora ? "Data passada   ·   " : dia > agora ? "Data futura   ·   " : "") + situacao, 13));
@@ -163,7 +166,10 @@ public partial class Central
                 ? perguntas.Text.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) : [];
             if (modelo == Modelo.Personalizado && campos.Length == 0) throw new ArgumentException("Inclua pelo menos uma pergunta.");
             regra = regra with { Modelo = modelo, Perguntas = campos, Avisar = avisar.IsChecked == true && ocultar.IsChecked != true, Oculto = ocultar.IsChecked == true };
-            var agenda = banco.Agendar(regra, r.Agenda?.Categoria ?? Categoria.Personalizado, hora, DateTime.Now);
+            // Mudar só o nome ou as perguntas não mexe no aviso: ele pode estar adiado ou já encerrado.
+            bool mesmoAviso = r.Agenda != null && (avisar.IsChecked, ocultar.IsChecked, repeticao()) == (inicial.Item6, inicial.Item7, inicial.Item8);
+            var agenda = mesmoAviso ? r.Agenda! with { Plano = regra }
+                : banco.Agendar(regra, r.Agenda?.Categoria ?? Categoria.Personalizado, hora, DateTime.Now);
             long id = (pasta?.SelectedItem as PastaTrabalho)?.Id ?? 0;
             var salvo = banco.Salvar(r with { Titulo = titulo.Text.Trim(), Projeto = id, Texto = descricao.Text, Agenda = agenda });
             if (projeto >= 0 && id > 0) projeto = id;
@@ -198,15 +204,20 @@ public partial class Central
             atividades ? banco.Capturar(referencia, rito.Projeto > 0 ? rito.Projeto : -1) : [], false)
             { Referencia = referencia, Projeto = banco.Projetos().Find(p => p.Id == rito.Projeto)?.Nome }
             : Caderno.LerAta(salvo);
+        Captura[] Novas() => atividades && !ata.Finalizada
+            ? banco.Capturar(referencia, rito.Projeto > 0 ? rito.Projeto : -1).Where(x => !ata.Conhece(x.Id)).ToArray() : [];
+        ata = ata with { Atividades = [.. ata.Atividades, .. Novas()] };
         var topo = Linha(pagina);
         var status = Rotulo("", 13, true);
         var campos = new List<TextBox>();
+        Button? descartar = null;
         bool mudou = false;
         void Salvar(bool finalizar = false)
         {
             if (!mudou && !finalizar) return;
             var nova = ata with { Respostas = campos.Select(t => t.Text).ToArray(), Finalizada = finalizar };
-            salvo = banco.SalvarAta(salvo, nova, rito.Projeto);
+            try { salvo = banco.SalvarAta(salvo, nova, rito.Projeto, automatico && !finalizar); }
+            catch { Visivel(descartar!, true); throw; } // sem esta saída, a página prenderia a pessoa
             ata = nova;
             mudou = false;
             status.Text = finalizar ? "Concluído" : "Rascunho salvo";
@@ -222,6 +233,8 @@ public partial class Central
         Botao(topo, "‹ Voltar", () => { Salvar(); ListarAgenda(); });
         Botao(topo, "Copiar", () => { Salvar(); Copiar(ata.Filtrar(projeto).Conteudo()); });
         if (!ata.Finalizada) Botao(topo, "Concluir", () => { Salvar(true); ListarAgenda(); }, true);
+        descartar = Botao(topo, "Descartar alterações", ListarAgenda);
+        Visivel(descartar, false);
         topo.Children.Add(status);
         pagina.Children.Add(Rotulo(ata.Nome + "   ·   " + DataAmigavel(dia), 19, true));
         if (dia < DateTime.Today) pagina.Children.Add(Rotulo("Você está consultando uma data passada.", 13, true));
@@ -244,7 +257,7 @@ public partial class Central
                     Botao(acoes, "Editar cópia", () => EditarAtividade(item));
                     Botao(acoes, "Remover da lista", () =>
                     {
-                        ata = ata with { Atividades = ata.Atividades.Where(a => a != item).ToArray() };
+                        ata = ata with { Atividades = ata.Atividades.Where(a => a != item).ToArray(), Removidas = [.. ata.Removidas ?? [], item.Id] };
                         Mudou(); Mostrar();
                     });
                 }
@@ -252,13 +265,29 @@ public partial class Central
         }
         filtros.SelectionChanged += (_, _) => { projeto = ((PastaTrabalho)filtros.SelectedItem).Id; Mostrar(); };
         Mostrar();
+        // Enquanto a pessoa estava em outra janela, um agente pode ter registrado mais.
+        var destaPagina = concluir;
+        void AoVoltar(object? sender, EventArgs e)
+        {
+            if (concluir != destaPagina) { Activated -= AoVoltar; return; }
+            Sincronizar(() =>
+            {
+                var novas = Novas();
+                if (novas.Length == 0) return;
+                ata = ata with { Atividades = [.. ata.Atividades, .. novas] };
+                Mostrar();
+            });
+        }
+        if (atividades && !ata.Finalizada) Activated += AoVoltar;
         var comandos = Linha(pagina);
         if (atividades)
         {
             Botao(comandos, "+ Atividade", () => EditarAtividade(null));
+            // As novas entram sozinhas ao abrir. O botão também traz de volta as removidas.
             Botao(comandos, "Incluir novas atividades", () =>
             {
-                var novas = banco.Capturar(referencia, rito.Projeto > 0 ? rito.Projeto : -1).Where(x => !ata.Atividades.Any(y => y.Id == x.Id)).ToArray();
+                ata = ata with { Removidas = null };
+                var novas = Novas();
                 if (novas.Length == 0) return;
                 ata = ata with { Atividades = [.. ata.Atividades, .. novas] };
                 Mudou(); Mostrar();
@@ -306,7 +335,6 @@ public partial class Central
                 AbrirEncontro(rito, dia, salvo);
             });
         }
-        else if (salvo == null && ata.Atividades.Length > 0) Mudou();
     }
 
     DateTime DiaAnterior(DateTime dia, Plano plano)
