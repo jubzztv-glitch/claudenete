@@ -1,0 +1,23 @@
+[
+  {
+    "id": "kyra",
+    "arquivo": "kyra.bicho",
+    "url": "https://github.com/jubzztv-glitch/claudenete/releases/download/personagens-1/kyra.bicho",
+    "bytes": 58939817,
+    "sha256": "ff0056a44cad84312c3f02eea345beabfecff46d4ab1c9c65ba05256698c0849"
+  },
+  {
+    "id": "lua",
+    "arquivo": "lua.bicho",
+    "url": "https://github.com/jubzztv-glitch/claudenete/releases/download/personagens-1/lua.bicho",
+    "bytes": 49614796,
+    "sha256": "f1eb52c6709a59bbbc492cf56140159024859eca2ae6b6d1d47746b30cc8ea59"
+  },
+  {
+    "id": "estrela",
+    "arquivo": "estrela.bicho",
+    "url": "https://github.com/jubzztv-glitch/claudenete/releases/download/personagens-1/estrela.bicho",
+    "bytes": 137871524,
+    "sha256": "3d8b679c378d19d1e1a2a2e37056101f0587b594140d082557c8222868de686e"
+  }
+]

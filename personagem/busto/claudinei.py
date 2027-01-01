@@ -17,6 +17,7 @@ import cafe
 import casca
 import celular
 import cortes_nei as cortes
+import gestos_nei as gestos
 import montar_busto as b
 import roupas_nei as roupas
 import sueter
@@ -24,7 +25,7 @@ import toctoc
 from casca import suave
 from montar_busto import MEIO, P
 
-POSES = ("notebook", "celular", "cafe", "toctoc")
+POSES = ("notebook", "celular", "cafe", "toctoc", "cocar", "bracos", "sono")
 
 
 def corpo():
@@ -228,6 +229,75 @@ def faz_capuz(mat, apoio):
     return [capuz]
 
 
+def faz_braco_inteiro(lado, mat, pele, curta):
+    """O resto do braço, que na foto parada fica abaixo da beira: continua a manga de cima até o pulso."""
+    k_, cm, y1 = "de"[lado < 0], 97, gestos.PULSO[2]
+    gr = np.linspace(-90, 270, cm)
+    s, c = [np.sign(k) * np.abs(k) ** (2 / sueter.N_MANGA) for k in (np.sin(np.radians(gr)), np.cos(np.radians(gr)))]
+    dentro, fora, f, t = sueter.manga(1060)
+    fim = y1 + 8 if curta else y1 - 26
+    ys = np.linspace(1046, fim, 90)
+    folga = 26 if curta else 0
+    v = []
+    for y in ys:
+        k = (y - 1060) / (y1 - 1060)
+        meio = np.interp(y, [930, 1060, y1], [346, (dentro + fora) / 2, gestos.PULSO[0]])
+        larg = suave([1040, 1060, 1130, y1 - 60, y1 + 10], [(fora - dentro) / 2 - folga, (fora - dentro) / 2 - folga, 66 if curta else 86, 42 if curta else 64, 33 if curta else 58], y)
+        gross = suave([1040, 1060, 1130, y1 - 60, y1 + 10], [(t - f) / 2 - folga, (t - f) / 2 - folga, 64 if curta else 84, 38 if curta else 62, 31 if curta else 56], y)
+        prof = np.interp(k, [0, 1], [(f + t) / 2, gestos.PULSO[1]])
+        v += [P(MEIO + lado * (meio + larg * p), prof - gross * q, y) for p, q in zip(s, c)]
+    if curta:
+        b.objeto("sueter_antebraco_" + k_, v, b.grade(len(ys), cm), [pele], contorno=3.4)
+        return
+    b.veste("sueter_antebraco_" + k_, v, len(ys), cm, False, lambda ls, k: sueter.tex_manga(gr[k], 2106 - ys[ls]), mat, 3.4)
+    x, p = MEIO + lado * gestos.PULSO[0], gestos.PULSO[1]
+    b.faz_punho(k_, np.array([[x, p, y1 - 34, 54, 52], [x, p, y1 - 24, 58, 55], [x, p, y1 + 8, 54, 50], [x, p, y1 + 30, 46, 43]]), mat, (0, -1, 0), (29, 28, 27))
+
+
+def faz_capuz_erguido(mat):
+    """O capuz na cabeça, com a beira grossa em volta do rosto."""
+    ys = np.r_[26 + 60 * np.linspace(0, 1, 22) ** 1.7, np.linspace(92, 640, 90)]
+    meia = suave([26, 30, 42, 66, 110, 180, 300, 420, 520, 640], [6, 52, 100, 142, 176, 199, 207, 202, 178, 150], ys)
+    fundo = suave([26, 30, 42, 66, 110, 180, 300, 420, 520, 640], [566, 620, 668, 712, 752, 782, 792, 780, 740, 690], ys)
+    frente = suave([26, 42, 60, 110, 180, 300, 420, 520, 640], [520, 430, 384, 350, 352, 372, 388, 392, 400], ys)
+    largo = suave([26, 80, 200, 420, 640], [545, 545, 552, 556, 548], ys)
+    # A abertura: meia largura em cada altura. Em cima fecha em arco.
+    abre = suave([62, 66, 84, 120, 200, 320, 440, 560, 640], [0, 30, 82, 122, 146, 153, 146, 112, 70], np.maximum(ys, 62))
+    col, n, v = 120, 2.15, []
+    beira = {1: [], -1: []}
+    for y, w, t, f, c, a in zip(ys, meia, fundo, frente, largo, abre):
+        ini = math.asin(min(0.97, (a / w) ** (n / 2))) if a > 0 else 0.0
+        g = np.linspace(ini, 2 * math.pi - ini, col)
+        s, k = np.sin(g), np.cos(g)
+        dx = w * np.sign(s) * np.abs(s) ** (2 / n)
+        prof = np.where(k > 0, c - (c - f) * np.abs(k) ** (2 / n), c + (t - c) * np.abs(k) ** (2 / n))
+        v += [P(MEIO + x, p, y) for x, p in zip(dx, prof)]
+        if a > 0:
+            beira[1].append((MEIO + dx[0], prof[0], y))
+            beira[-1].append((MEIO + dx[-1], prof[-1], y))
+
+    def pano(o):
+        uv, (px, py) = o.data.uv_layers.new(name="sueter"), liso(1)
+        for laco in uv.data:
+            laco.uv = (px[0] / sueter.LARG, 1 - py[0] / sueter.ALT)
+    o = b.objeto("sueter_capuz", v, b.grade(len(ys), col) + [tuple(range(col))], [mat], contorno=3.4)
+    pano(o)
+    aro = b.linha(beira[-1][::-1][::4] + beira[1][::4], 160)
+    v, f = b.tubo([P(x, p - 4, y) for x, p, y in aro], 0.13, 0.17, (0, 1, 0.01), 16)
+    pano(b.objeto("sueter_capuz_beira", v, f, [mat], contorno=3.2))
+
+
+def faz_zes(tinta):
+    papel = b.chapado("papel", (250, 250, 250))
+    for i, (g, _) in enumerate(gestos.Z):
+        e = g * 0.21
+        z = [(-g / 2, -g / 2), (g / 2, -g / 2), (g / 2, -g / 2 + e), (-g * .10, g / 2 - e), (g / 2, g / 2 - e), (g / 2, g / 2), (-g / 2, g / 2), (-g / 2, g / 2 - e), (g * .10, -g / 2 + e), (-g / 2, -g / 2 + e)]
+        z = [(x, y * 1.1) for x, y in z]
+        b.objeto(f"z_{i}", [P(x, -60, y) for x, y in z], [tuple(range(10))[::-1]], [papel])
+        v, f = b.tubo([P(x, -58, y) for x, y in z], 0.045, 0.045, (0, 1, 0.01), 8, True)
+        b.objeto(f"z_{i}_linha", v, f, [tinta])
+
+
 def nu(caminho, punho, pulso):
     """Os caminhos da manga, na grossura de um braço, até entrar no pulso da mão."""
     c = np.vstack([caminho[:-1], punho[1:]]).astype(float)
@@ -303,9 +373,18 @@ def main():
         else:
             b.faz_manga_erguida(-1, mat, toctoc.ANTEBRACO, toctoc.BARRA)
         b.faz_batida(tinta)
+    if pose in gestos.MAOS:
+        for lado, (punho, dedos) in gestos.MAOS[pose].items():
+            faz_braco_inteiro(lado, mat, pele_luz, curta)
+            b.faz_mao("ed"[lado < 0], pele_luz, tinta, None, celular.campo_da_mao(punho, dedos), [])
+    if pose == "sono":
+        faz_zes(tinta)
+        if roupa == "moletom":
+            faz_capuz_erguido(mat)
+            bpy.context.scene["capuz"] = True
     cortes.faz(b.material_cabelo(os.path.join(saida, "cabelo.png")), apoio)
     for o in bpy.data.objects:
-        if o.name.startswith(("linha", "pescoco", "notebook", "unha", "celular_", "caneca", "batida", "sueter_botao", "sueter_ilhos", "orelha")):
+        if o.name.startswith(("linha", "pescoco", "notebook", "unha", "celular_", "caneca", "batida", "sueter_botao", "sueter_ilhos", "orelha", "z_")):
             o.visible_shadow = False
     if pose == "cafe":
         bpy.data.objects["mao_d"].visible_shadow = False

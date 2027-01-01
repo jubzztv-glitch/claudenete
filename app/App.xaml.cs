@@ -10,7 +10,7 @@ public partial class App : Application
     const string Nome = "Claudenete.RostoDoClaude";
 
     readonly Humor humor = new();
-    readonly Config config = Config.Ler();
+    Config config = null!;
     readonly Aviso aviso = new();
     readonly Balao balao = new();
     Mutex? unica;
@@ -36,6 +36,7 @@ public partial class App : Application
             Shutdown(PedidoLocal.Executar(e.Args));
             return;
         }
+        config = Config.Ler();
         if (e.Args.Contains("--provador"))
         {
             var menu = new Opcoes();

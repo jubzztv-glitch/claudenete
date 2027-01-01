@@ -49,7 +49,7 @@ public partial class Personagem : Window
     public Personagem(Config config)
     {
         this.config = config;
-        palco = new(System.IO.Path.Combine(AppContext.BaseDirectory, config.Atual.Pacote));
+        palco = new();
         InitializeComponent();
         Loaded += (_, _) => Fila.Owner = this;
         LocationChanged += (_, _) => Fila.Posicionar();

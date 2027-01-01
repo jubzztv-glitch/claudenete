@@ -30,15 +30,24 @@ public sealed class Palco : IDisposable
     public string Caminho => busto.Caminho;
     public void Configurar(Config config)
     {
-        if (relogio.IsEnabled && busto.Personagem != config.Atual.Id) busto.IniciarTroca();
+        string antes = busto.Personagem;
         busto.Personagem = config.Atual.Id;
+        if (busto.Personagem != config.Atual.Id)
+        {
+            if (antes != Catalogo.Original) return;
+            config.UsarOriginal();
+            config.Perfil.Conferir(config.Atual);
+        }
+        if (relogio.IsEnabled && busto.Personagem != antes) busto.IniciarTroca();
+        atuacao.Personagem = config.Atual;
         busto.Aparencia = config.Aparencia;
     }
 
-    public AparenciaAvatar Aparencia { set => busto.Aparencia = Figurino.Conferir(value); }
+    public AparenciaAvatar Aparencia { set => busto.Aparencia = Figurino.Conferir(value, busto.Personagem); }
 
     /// <summary>O que está na tela: a sequência e a cara.</summary>
-    public string Agora { get; private set; } = "";
+    string? sequencia, cara;
+    public string Agora => sequencia == null ? "" : $"{sequencia} {cara}";
 
     /// <summary>De onde vem o volume da voz dela. Sem isto, ela não fala.</summary>
     public Func<float>? Voz { get; set; }
@@ -78,7 +87,7 @@ public sealed class Palco : IDisposable
         var inicio = Stopwatch.GetTimestamp();
         var boca = fala.Passar(Voz?.Invoke() ?? 0);
         var cena = atuacao.Passar(DateTime.UtcNow, boca is not null);
-        Agora = $"{cena.Sequencia} {busto.Desenhar(cena, boca)}";
+        (sequencia, cara) = (cena.Sequencia, busto.Desenhar(cena, boca));
         Desenhou?.Invoke();
         if (atuacao.Bateu) Bateu?.Invoke();
         Quadros++;

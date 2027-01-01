@@ -72,6 +72,8 @@ def cara(c):
 FECHADO = olho(caras.FECHADO)
 CARAS = {n: cara(c) for n, c in caras.CARAS.items()}
 EXTRAS = {n: cara(c) for n, c in caras.EXTRAS.items()}
+# De braços cruzados ou coçando a cabeça, ele olha para os lados.
+EXTRAS |= {n: cara(dict(caras.NEUTRAL, olho=dict(caras.OLHO, desvio=d))) for n, d in (("lado_e", 7), ("lado_d", -7))}
 
 
 def nariz(t):

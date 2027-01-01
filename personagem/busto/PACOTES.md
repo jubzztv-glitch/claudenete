@@ -1,6 +1,6 @@
 # Pacotes de animação
 
-Cada personagem pode usar uma pasta própria com `busto.zip` e, opcionalmente, `figurino.zip`. O palco recebe o caminho do busto e o provador usa esse mesmo caminho. O figurino é procurado ao lado do busto, só quando necessário. O app inicia com a Claudenete ao lado do executável. O Claudinei vem do `claudinei.zip`, na mesma pasta, e só aparece na Central quando o arquivo existe. Não há instalação remota.
+Cada personagem pode usar uma pasta própria com `busto.zip` e, opcionalmente, `figurino.zip`. O palco recebe o caminho do busto e o provador usa esse mesmo caminho. O figurino é procurado ao lado do busto, só quando necessário. O app inicia com a Claudenete ao lado do executável. O Claudinei vem do `claudinei.zip`, na mesma pasta, e só aparece na Central quando o arquivo existe. Os bichos usam outro formato e são baixados quando alguém os escolhe (veja o fim desta página).
 
 ## Gerar
 
@@ -19,6 +19,8 @@ python personagem/busto/gerar_claudinei.py moletom/cafe
 ```
 
 O segundo exemplo refaz só uma sequência de uma roupa e monta o pacote de novo. No `claudinei.zip` cada combinação é uma imagem completa, em `<corte>-<roupa>/<sequência>/liso_00`. Barba, bigode e sobrancelha não são combinações: ficam em `pelos/<cara>`, e o app os pinta sobre a cara com a cor do cabelo.
+
+Ele não tem `soprar`. Os gestos só dele estão em `gestos_nei.py`: `cocar`, `bracos`, `adormecer` (12 quadros, que o app toca ao contrário para acordar) e `dormindo`. Nas sequências em que a cabeça inclina, o `sequencia.json` traz `gira`, em radianos por quadro, e `eixo`, o ponto em volta do qual ela gira; o app inclina a cara junto. O `rosto` delas pode ser maior que o da parada: precisa conter a cara inclinada inteira.
 
 O gerador usa um arquivo temporário em disco para manter blocos únicos durante a compilação. Reserve cerca de 2 GB livres além dos renders. O aplicativo abre os ZIPs diretamente, sem extração. Para uma nova espécie, o gerador dela pode chamar `blocos.compactar` com suas próprias sequências e imagens compatíveis com o leitor.
 
@@ -66,3 +68,18 @@ Medição local no Windows, em Release, com a janela de 700 pixels, expressão `
 | GPU, média de cada rodada | 1,07% e 0,70% | 2,01% e 0,68% |
 
 Para a GPU, foram somados os contadores de utilização dos motores do processo no Windows, com 16 amostras por rodada. A variação entre execuções foi maior que a diferença das médias. Essa medição curta não permite atribuir a diferença ao formato. O desenho continua usando o mesmo bitmap e a reconstrução dos blocos ocorre na CPU.
+
+## Bichos
+
+A Kyra, a Lua e a Estrela saem de `personagem/bichos/`. As cachorras dividem as mesmas cenas, e a gata tem as dela.
+
+```sh
+python personagem/bichos/gerar.py
+python personagem/bichos/gerar.py lua/cafe
+python personagem/bichos/gerar.py estrela:persa
+```
+
+O primeiro comando faz os três; os outros refazem só uma cena ou um corpo e montam o arquivo de novo. Cada bicho vira um `<id>.bicho` em `personagem/pronto`, e o retrato da lista vai para `app/miniaturas`. O formato está descrito em `personagem/bichos/pacote.py`, e quem lê é `app/PacoteDeBicho.cs`.
+
+- Cada quadro tem duas imagens: `fixo`, com o que não muda de cor, e `pelo`, com o peso de quatro tons. O app soma as duas com a cor escolhida, então uma cor nova é só uma linha na lista do bicho, sem renderizar nada.
+- Para publicar, rode `python plugin/personagens.py --gravar`, que anota o tamanho e o SHA-256 de cada arquivo em `app/personagens.json`, e envie os três para a Release `personagens-1`. Mudou a arte, use uma Release nova: quem tem o app antigo continua baixando o arquivo que ele conhece.

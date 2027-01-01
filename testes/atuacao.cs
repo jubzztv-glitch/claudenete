@@ -224,6 +224,65 @@ ela.Bater();
 var (rodando, zonzo) = Ouvir(ela, 2);
 Certo("chacoalhada, só o som", zonzo.SequenceEqual([0]) && rodando.All(c => c.Sequencia == "tonta"));
 
+var nei = Catalogo.Obter(Catalogo.Nei);
+var ele = new Atuacao { Personagem = nei };
+ele.Pedir("neutral", true);
+var tedio = Rodar(ele, 24);
+Certo("coça, cruza os braços e pega o celular", tedio.Skip(96).Take(144).Select((c, k) =>
+    c.Sequencia == (k < 48 ? "cocar" : k < 96 ? "bracos" : "celular") && c.Quadro == k % 48).All(sim => sim));
+ele = new Atuacao { Personagem = nei };
+ele.Pedir("neutral", true);
+Rodar(ele, 9);
+ele.Personagem = Catalogo.Todos[0];
+Certo("troca no meio da coçada", ele.Passar(inicio) is { Sequencia: "parada", Quadro: 12 });
+
+Atuacao Dormir(int quadros)
+{
+    var a = new Atuacao { Personagem = nei };
+    a.Pedir("cochilando", false);
+    Rodar(a, quadros / 12d);
+    return a;
+}
+ele = Dormir(0);
+var noite = Rodar(ele, 15);
+Certo("boceja, deita e dorme sem pular quadro", noite.Select((c, k) =>
+    c.Quadro == k % 48 && (k < 48 ? c.Sequencia == "bocejar" :
+        c.Cara == "cochilando" && c.Sequencia == (k < 60 ? "adormecer" : "dormindo"))).All(sim => sim));
+foreach (int n in new[] { 0, 4, 7, 11, 32, 93 })
+{
+    ele = Dormir(49 + n);
+    ele.Pedir("think", false);
+    var volta = Rodar(ele, 1);
+    int ultimo = Math.Min(n, 11), duracao = ultimo / 2 + 1;
+    Certo($"levanta a partir de {n} e trabalha", volta.Take(duracao).Select((c, k) =>
+        c == new Cena("adormecer", ultimo - 2*k, "cochilando")).All(sim => sim)
+        && volta[duracao] == new Cena("notebook", (49 + n + duracao) % 48, "think"));
+}
+ele = Dormir(72);
+ele.Bater();
+var (toques, somSono) = Ouvir(ele, 9);
+Certo("levanta, bate uma vez e volta a dormir", toques.Take(6).Select(c => c.Quadro).SequenceEqual([11,9,7,5,3,1])
+    && toques.Skip(6).Take(48).Select((c,k) => c.Sequencia == "toctoc" && c.Quadro == k).All(sim => sim)
+    && somSono.SequenceEqual([6 + Atuacao.Batida]) && toques[54] == new Cena("adormecer",0,"cochilando"));
+ele = Dormir(72);
+ele.Pedir("happy", false);
+Rodar(ele, 0.25);
+ele.Pedir("cochilando", false);
+var recaida = Rodar(ele, 3);
+Certo("termina de levantar e deita sem bocejar", recaida.Take(3).Select(c => c.Quadro).SequenceEqual([5,3,1])
+    && recaida[3] == new Cena("parada",30,"cochilando") && recaida[21] == new Cena("adormecer",0,"cochilando"));
+ele = Dormir(72);
+ele.Pedir("tonta", false);
+Certo("chacoalho dormindo corta na hora", ele.Passar(inicio) == new Cena("tonta",24,"tonta"));
+ele = Dormir(72);
+ele.Bater();
+ele.Pedir("tonta", false);
+var (tonto, aviso) = Ouvir(ele, 1);
+Certo("chacoalho corta o sono sem perder o som", tonto[0] == new Cena("tonta",24,"tonta") && aviso.SequenceEqual([0]));
+ele = Dormir(72);
+ele.Personagem = Catalogo.Todos[0];
+Certo("trocar dormindo mantém o cochilo sentado", ele.Passar(inicio) == new Cena("parada",24,"cochilando"));
+
 using (var pacote = new Pacote("personagem/pronto/busto.zip"))
 {
     var faltam = trabalho.Concat(turnos.SelectMany(t => t.Cenas)).Concat(batidas).Append(new("parada", 0, Atuacao.Radiante)).SelectMany(c => new[] { $"caras/{c.Cara}", $"{c.Sequencia}/liso_{c.Quadro:00}" }).Distinct().Where(n => !pacote.Contem(n)).ToList();

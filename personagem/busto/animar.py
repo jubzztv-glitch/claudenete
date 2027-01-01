@@ -31,12 +31,13 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cafe
 import celular
+import gestos_nei as gestos
 import montar_busto as busto
 import toctoc
 
 LARGURA, ALTURA = 704, 671            # a proporção do app (1024 x 976), no maior tamanho da janela
 POR_SEGUNDO = 12
-QUADROS = dict(parada=48, digitar=48, soprar=48, bocejar=48, tonta=24, celular=96, esforco=96, cafe=96, toctoc=48)
+QUADROS = dict(parada=48, digitar=48, soprar=48, bocejar=48, tonta=24, celular=96, esforco=96, cafe=96, toctoc=48, **gestos.QUADROS)
 BALANCO = 9                           # quanto a ponta do cabelo anda para cada lado, em pixels do desenho
 ROSTO = (377, 218, 661, 500)          # pedaço que o rosto ocupa, em pixels do desenho, com folga para o movimento
 
@@ -338,8 +339,53 @@ def bate(p, k, peca, fase):
     return np.stack([(q[:, 0] - busto.MEIO) / 100, (q[:, 1] - busto.FUNDO0) / 100, (busto.QUEIXO - q[:, 2]) / 100], 1) + ar
 
 
+def em_pixels(p):
+    return np.stack([p[:, 0] * 100 + busto.MEIO, p[:, 1] * 100 + busto.FUNDO0, busto.QUEIXO - p[:, 2] * 100], 1)
+
+
+def em_metros(q):
+    return np.stack([(q[:, 0] - busto.MEIO) / 100, (q[:, 1] - busto.FUNDO0) / 100, (busto.QUEIXO - q[:, 2]) / 100], 1)
+
+
+def gesto(nome, k, p, peca, mapa):
+    """Os do Claudinei (gestos_nei.py): os braços dobram, e a cabeça inclina inteira, com o pescoço acompanhando."""
+    fase = k / 48
+    if peca.startswith("z_"):
+        return em_metros(gestos.zes(k, em_pixels(p), int(peca[2]))) if nome == "dormindo" else p * 0 - 50
+    forca = 1 + 0.5 * gestos.quanto(nome, k) * (nome in ("adormecer", "dormindo"))
+    ar = respira(p, fase, forca=forca)
+    lado = 1 if peca.startswith(("mao_e", "unha_e")) or peca.startswith("sueter_") and peca.endswith("_d") else -1
+    if peca.startswith(("mao_", "unha_", "sueter_manga", "sueter_antebraco", "sueter_punho", "sueter_avesso")) and lado in gestos.POSES.get(nome, ()):
+        ombro = np.array([[3.0 * lado, 0.6, (busto.QUEIXO - 640) / 100]])
+        return em_metros(gestos.mexe_braco(nome, k, em_pixels(p), peca, lado)) + respira(ombro, fase, forca=forca)
+    novo = p
+    if peca.startswith("cabelo_"):
+        dorme, capuz = nome in ("adormecer", "dormindo"), "capuz" in bpy.context.scene
+        q = em_pixels(p)
+        atras = gestos.assenta_cabelo(q, gestos.quanto(nome, k), capuz) / 100 if dorme else 0
+        novo = (em_metros(gestos.aperta_cabelo(q, gestos.capuz_em(nome, k))) if dorme and capuz else p + balanca(p, fase, mapa)) + atras
+    if peca.startswith("sueter_capuz"):
+        g = gestos.capuz_em(nome, k)
+        base = np.array([0, 0.9, (busto.QUEIXO - 640) / 100])
+        novo = base + (novo - base) * [0.55 + 0.45 * g, 0.4 + 0.6 * g, 0.12 + 0.88 * g]
+    elif peca.startswith("sueter_gola") and "capuz" in bpy.context.scene and nome in ("adormecer", "dormindo"):
+        # Com o capuz na cabeça, sobra menos pano no ombro.
+        novo = p * np.stack([1 - 0.34 * gestos.capuz_em(nome, k) * macio((np.abs(p[:, 0]) * 100 - 110) / 130), *np.ones((2, len(p)))], 1)
+    _, cabeca = altura(p)
+    if peca.startswith("sueter_") and not peca.startswith("sueter_capuz"):      # a roupa cede perto do pescoço; os ombros ficam
+        cabeca = cabeca * (1 - macio((np.abs(p[:, 0]) * 100 - 150) / 130))
+    graus, direita, baixo = gestos.gira_cabeca(nome, k)
+    a, x, z = np.radians(graus) * cabeca, novo[:, 0] - (gestos.EIXO[0] - busto.MEIO) / 100, novo[:, 2] - (busto.QUEIXO - gestos.EIXO[1]) / 100
+    d = np.zeros_like(p)
+    d[:, 0] = x * np.cos(a) + z * np.sin(a) - x + direita / 100 * cabeca
+    d[:, 2] = z * np.cos(a) - x * np.sin(a) - z - baixo / 100 * cabeca
+    return novo + d + ar
+
+
 def move(nome, k, p, peca, mapa):
     """Onde cada ponto de uma peça está no quadro k."""
+    if nome in gestos.QUADROS:
+        return gesto(nome, k, p, peca, mapa)
     if nome == "celular" and peca.startswith(("mao_", "unha_", "celular_", "sueter_punho", "sueter_avesso", "sueter_antebraco")):
         return mexe_celular(p, k, peca)
     fase, cabelo = k / (24 if nome == "tonta" else 48), peca.startswith("cabelo_")
@@ -380,8 +426,9 @@ def caras_da(nome):
 
 
 def cabeca_em(nome, k):
-    """Quanto a cabeça andou, para o app levar a cara junto: para a direita e para cima, em pixels do desenho."""
-    p = np.array([[0.0, 0.0, 2.0]])
+    """Quanto a cabeça andou, para o app levar a cara junto: para a direita e para cima, em pixels do desenho.
+    Onde ela também inclina, o giro vai à parte, e este é o passo do ponto em volta do qual ela gira."""
+    p = np.array([[0.0, 0.0, (busto.QUEIXO - gestos.EIXO[1]) / 100 if nome in gestos.QUADROS else 2.0]])
     d = move(nome, k, p, "cabeca", None)[0] - p[0]
     return d[0] * 100, d[2] * 100
 
@@ -422,8 +469,9 @@ def main():
     mapa = mapa_do_sueter()
 
     escala = LARGURA / 1024
-    x0, y0, x1, y1 = (math.floor(ROSTO[0] * escala), math.floor(ROSTO[1] * escala),
-                      math.ceil(ROSTO[2] * escala), math.ceil(ROSTO[3] * escala))
+    rosto = gestos.ROSTO.get(nome, ROSTO)
+    x0, y0, x1, y1 = (math.floor(rosto[0] * escala), math.floor(rosto[1] * escala),
+                      math.ceil(rosto[2] * escala), math.ceil(rosto[3] * escala))
 
     def foto(arquivo, recorte):
         r.use_border = r.use_crop_to_border = True
@@ -446,11 +494,13 @@ def main():
 
     if parte == 0:
         anda, sobe = np.array([cabeca_em(nome, k) for k in range(quadros)]).T * escala
-        caras = caras_da(nome)
+        caras, giro = caras_da(nome) or gestos.caras(nome), {}
+        if nome in gestos.QUADROS:
+            giro = dict(gira=[round(math.radians(gestos.gira_cabeca(nome, k)[0]), 5) for k in range(quadros)], eixo=[round(v * escala, 3) for v in gestos.EIXO])
         assert caras is None or len(caras) == quadros
         with open(os.path.join(saida, "sequencia.json"), "w") as f:
             json.dump(dict(largura=LARGURA, altura=ALTURA, por_segundo=POR_SEGUNDO, rosto=[x0, y0, x1, y1],
-                           sobe=[round(v, 3) for v in sobe.tolist()], anda=[round(v, 3) for v in anda.tolist()], caras=caras), f)
+                           sobe=[round(v, 3) for v in sobe.tolist()], anda=[round(v, 3) for v in anda.tolist()], caras=caras, **giro), f)
 
 
 if __name__ == "__main__":

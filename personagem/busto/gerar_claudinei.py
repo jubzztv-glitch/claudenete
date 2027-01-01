@@ -15,18 +15,29 @@ import numpy as np
 from PIL import Image
 
 import caras_nei
-from blocos import compactar
+from blocos import compactar, poupa
 from concurrent.futures import ThreadPoolExecutor
-from gerar import AQUI, BLENDER, BUSTO, POSES, PRONTO, SEQUENCIAS, amostra, cara, juntos, quadro, roda
+import gestos_nei
+from gerar import AQUI, BLENDER, BUSTO, PRONTO, SEQUENCIAS, amostra, cara, juntos, quadro, roda
 
 PASTA = PRONTO / "claudinei"
 ROUPAS, CORTES = ("camiseta", "social", "moletom"), ("normal", "careca", "comprido", "baguncado")      # iguais em app/Figurino.cs
 PARTES = 2
+# Ele não sopra a franja, e tem os gestos dele.
+SEQUENCIAS = {n: t for n, t in SEQUENCIAS.items() if n != "soprar"} | {n: n for n in gestos_nei.QUADROS}
+BUSTO = BUSTO | dict(cocar="_cocar", bracos="_bracos", adormecer="_sono", dormindo="_sono")
 
 
 def pelos(arquivo, escala, rosto):
     """Os quatro canais na mesma grade da cara: barba, bigode, sobrancelha e escuro."""
     return amostra(np.asarray(Image.open(arquivo)), np.zeros(4, np.int64), 255, escala, rosto)
+
+
+def leve(arquivo):
+    """O quadro com as beiras arredondadas: são doze roupas e cortes, e o pacote cai um terço."""
+    a = quadro(arquivo)
+    largo, alto = Image.open(arquivo).size
+    return poupa(np.frombuffer(a, np.uint8).reshape(alto, largo, 4)).tobytes()
 
 
 def empacotar():
@@ -37,7 +48,7 @@ def empacotar():
             if json.loads((PASTA / roupa / n / "sequencia.json").read_text()) != fichas[n]:
                 raise ValueError(f"Sequência incompatível: {roupa}/{n}")
     nomes = [f"{a.stem}" for a in sorted((PASTA / "caras").glob("*.png")) if not a.stem.endswith("_pelos")]
-    tarefas = [(f"{corte}-{roupa}/{n}/{q}_{k:02}", quadro, (PASTA / roupa / n / corte / f"{q}_{k:02}.png",))
+    tarefas = [(f"{corte}-{roupa}/{n}/{q}_{k:02}", leve, (PASTA / roupa / n / corte / f"{q}_{k:02}.png",))
                for n, g in fichas.items() for k in range(len(g["sobe"])) for roupa in ROUPAS for corte in CORTES for q in ("liso", "tapado")]
     medida = (f["largura"] / 1024, f["rosto"])
     tarefas += [t for n in nomes for t in ((f"caras/{n}", cara, (PASTA / "caras" / f"{n}.png", *medida)), (f"pelos/{n}", pelos, (PASTA / "caras" / f"{n}_pelos.png", *medida)))]
@@ -66,7 +77,7 @@ def main(so):
     base = (BLENDER, "-b", "--factory-startup")
     faz = [(r, n) for r in ROUPAS for n in SEQUENCIAS if not so or f"{r}/{n}" in so]
     cenas = sorted({(r, BUSTO.get(n, "").strip("_")) for r, n in faz})
-    juntos([(*base, "-P", AQUI / "claudinei.py", "--", obra, r, *([p] if p in POSES else [])) for r, p in cenas], 4)
+    juntos([(*base, "-P", AQUI / "claudinei.py", "--", obra, r, *([p] if p else [])) for r, p in cenas], 4)
     print("cenas prontas", flush=True)
 
     def sequencia(t):

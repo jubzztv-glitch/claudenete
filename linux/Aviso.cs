@@ -23,7 +23,8 @@ public class Aviso
     public string Escolher(string nome, int volume)
     {
         if (!Nomes.Contains(nome)) nome = Padrao;
-        using var arquivo = AssetLoader.Open(new Uri($"avares://Claudenete/sons/{nome.ToLowerInvariant()}.wav"));
+        var recurso = new Uri($"avares://Claudenete/sons/{nome.ToLowerInvariant()}.wav");
+        using var arquivo = AssetLoader.Open(recurso);
         using var memoria = new MemoryStream();
         arquivo.CopyTo(memoria);
         var wav = memoria.ToArray();

@@ -8,6 +8,40 @@
         <Style Selector="Button#Trocar:pointerover Image">
             <Setter Property="Effect"><DropShadowEffect BlurRadius="19" OffsetX="0" OffsetY="0" Color="#FFAC72"/></Setter>
         </Style>
+        <Style Selector="CheckBox:not(.opcao)">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,9,0,0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="FocusAdorner" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <ControlTemplate TargetType="CheckBox">
+                    <DockPanel Background="Transparent">
+                        <Border DockPanel.Dock="Right" x:Name="Trilho" Background="#365C62" CornerRadius="11"
+                                Width="38" Height="22" Padding="3" Margin="8,0,0,0" VerticalAlignment="Center">
+                            <Ellipse x:Name="Chave" Width="16" Height="16" HorizontalAlignment="Left" Fill="White"/>
+                        </Border>
+                        <TextBlock Text="{TemplateBinding Content}" TextWrapping="Wrap" Foreground="#E6F3F3" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="CheckBox:checked /template/ Border#Trilho">
+            <Setter Property="Background" Value="#FF884B"/>
+        </Style>
+        <Style Selector="CheckBox:checked /template/ Ellipse#Chave">
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="Fill" Value="#103238"/>
+        </Style>
+        <Style Selector="CheckBox:pointerover /template/ Border#Trilho">
+            <Setter Property="Opacity" Value="0.8"/>
+        </Style>
+        <Style Selector="CheckBox:focus-visible /template/ Border#Trilho">
+            <Setter Property="BoxShadow" Value="inset 0 0 0 2 #E6F3F3"/>
+        </Style>
+        <Style Selector="CheckBox:not(.opcao):disabled">
+            <Setter Property="Opacity" Value="0.5"/>
+        </Style>
     </Window.Styles>
     <Grid Background="#103238">
         <Grid.ColumnDefinitions><ColumnDefinition Width="166"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -42,8 +76,13 @@
                             </Button>
                             <Border x:Name="SeletorAvatar" Background="#F5103238" CornerRadius="14" VerticalAlignment="Bottom" Padding="8" IsVisible="False">
                                 <StackPanel>
-                                    <TextBlock Text="Escolha um personagem" HorizontalAlignment="Center" Margin="0,2,0,8"/>
-                                    <ScrollViewer MaxHeight="132" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                    <StackPanel x:Name="Andamento">
+                                        <TextBlock x:Name="Porcentagem" HorizontalAlignment="Center"/>
+                                        <ProgressBar x:Name="Barra" Maximum="100" Height="8" Margin="4,8"/>
+                                        <Button x:Name="Interromper" Content="Cancelar" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="Instrucao" Text="Escolha um personagem" HorizontalAlignment="Center" Margin="0,2,0,8"/>
+                                    <ScrollViewer x:Name="ListaAvatares" MaxHeight="240" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                                         <WrapPanel x:Name="Miniaturas" HorizontalAlignment="Center"/>
                                     </ScrollViewer>
                                 </StackPanel>
@@ -54,15 +93,16 @@
                     </Grid>
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="26,0,0,0">
-                    <TextBlock Text="Personalidade" Foreground="#B9D3D6" Margin="0,0,0,6"/>
+                    <TextBlock x:Name="RotuloJeito" Text="Personalidade" Foreground="#B9D3D6" Margin="0,0,0,6"/>
                     <ComboBox x:Name="Jeito" Height="39" HorizontalAlignment="Stretch" AutomationProperties.Name="Personalidade"/>
-                    <TextBlock Text="Cabelo" Foreground="#B9D3D6" Margin="0,18,0,6"/>
+                    <TextBlock x:Name="RotuloCorte" Text="Cabelo" Foreground="#B9D3D6" Margin="0,18,0,6"/>
                     <ComboBox x:Name="Corte" Height="39" HorizontalAlignment="Stretch" AutomationProperties.Name="Cabelo"/>
-                    <StackPanel x:Name="CoresCabelo" Orientation="Horizontal" Margin="0,10,0,0"/>
+                    <TextBlock x:Name="RotuloPelo" Text="Cor" Margin="0,12,0,0"/>
+                        <WrapPanel x:Name="CoresCabelo" Orientation="Horizontal" Margin="0,10,0,0"/>
                     <StackPanel x:Name="Detalhes" IsVisible="False">
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,4">
                                 <CheckBox x:Name="Barba" Content="Barba" Foreground="White" Margin="0,0,22,0"/>
-                                <CheckBox x:Name="Bigode" Content="Bigode" Foreground="White"/>
+                                <CheckBox x:Name="Bigode" Content="Bigode" Foreground="White" Margin="0"/>
                             </StackPanel>
                             <TextBlock Text="Roupa" Foreground="#C4DADC" Margin="0,4,0,5"/>
                             <ComboBox x:Name="Roupa" Height="39" HorizontalAlignment="Stretch" AutomationProperties.Name="Roupa"/>

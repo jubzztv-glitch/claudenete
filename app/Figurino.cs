@@ -33,6 +33,7 @@ public static class Figurino
 
     public static AparenciaAvatar Conferir(AparenciaAvatar? v, string id = Catalogo.Original)
     {
+        if (Catalogo.Obter(id).Bicho) return new(v?.Cabelo ?? "", CorCabelo: v?.CorCabelo ?? "");
         if (id == Catalogo.Nei)
         {
             if (v == null || v.Roupa == "trico") return new("normal", "camiseta", "cacau");
@@ -56,13 +57,20 @@ public static class Figurino
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException) { return null; }
     }
 
+    static Cor Buscar(Cor[] cores, string id)
+    {
+        foreach (var cor in cores)
+            if (cor.Id == id) return cor;
+        throw new InvalidOperationException(id);
+    }
+
     // O material cobre e o tricô petróleo têm paletas distintas no render original.
     // Preserva a luz local, o traço escuro e o alfa pré-multiplicado.
     // No Claudinei o brilho do cabelo puxa para a luz, e os riscos amarelos do toc-toc não são cabelo.
     public static void Pintar(Span<byte> pixels, AparenciaAvatar v, bool caneca, bool nei = false)
     {
-        var fio = Fios.First(c => c.Id == v.CorCabelo);
-        var tecido = Tecidos.First(c => c.Id == v.CorRoupa);
+        var fio = Buscar(Fios, v.CorCabelo);
+        var tecido = Buscar(Tecidos, v.CorRoupa);
         bool pintarFio = fio != Fios[0], pintarTecido = tecido != Tecidos[0];
         for (int i = 0; i < pixels.Length; i += 4)
         {
@@ -104,7 +112,7 @@ public static class Figurino
     public static void Pentear(Span<short> cara, ReadOnlySpan<short> pelos, AparenciaAvatar v)
     {
         const int um = 4096;
-        var fio = Fios.First(c => c.Id == v.CorCabelo);
+        var fio = Buscar(Fios, v.CorCabelo);
         // A cara é guardada como fração da cor da pele: azul, verde e vermelho.
         ReadOnlySpan<int> cheio = [fio.B * um / 220, fio.G * um / 238, fio.R * um / 254];
         for (int i = 0; i < cara.Length; i += 4)

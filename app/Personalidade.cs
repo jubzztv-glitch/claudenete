@@ -49,7 +49,8 @@ public record Personalidade(string Nome, string CaraDaConversa, string CaraDoPed
         Todas[1] with { Nome = "Putasso", Jeito = Todas[1].Jeito!.Replace("uma garota brasileira exausta", "um brasileiro exausto") }
     ];
 
-    public static Personalidade[] Para(string id) => id == Catalogo.Nei ? Masculinas : Todas;
+    static readonly Personalidade[] Bichos = [Todas[0]];
+    public static Personalidade[] Para(string id) => Catalogo.Obter(id).Bicho ? Bichos : id == Catalogo.Nei ? Masculinas : Todas;
     public static Personalidade De(string nome) => Todas.Concat(Masculinas).FirstOrDefault(p => p.Nome == nome) ?? Todas[0];
 
     public string Cara(Momento momento) => momento switch

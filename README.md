@@ -24,6 +24,7 @@ A Claudenete resolve isso com uma pessoa em vez de uma notificação. Uma olhada
 - **Jogar em paz:** com um jogo em tela cheia, ela se silencia sozinha e só avisa quando o Claude termina ou para por causa de um erro. Dá para silenciar na mão também.
 - **Abrir seus projetos:** ela lista as pastas em que você já usou o Claude Code. Clique numa e escolha onde abrir: VS Code, IntelliJ, terminal ou app do Claude. Só aparecem os que você tem. Para começar numa pasta nova, use **Outra pasta...**.
 - **Escolher o jeito dela:** padrão, fofinha ou putassa (boca suja, para adultos). As duas últimas também mudam como o Claude fala no chat.
+- **Trocar de companhia:** além dela, há o Claudinei e três bichos: a Kyra e a Lua, cachorras, e a Estrela, gata. Cada bicho tem as próprias cores, cenas e som, e só é baixado quando você o escolhe.
 - **Fazer companhia:** ela pisca, toma café, mexe no celular, boceja, cochila e fica tonta se você a chacoalhar. No Windows, a boca também acompanha a fala do Claude na chamada de voz.
 
 ![O balãozinho com três conversas em andamento, a lista de conversas, a lista de projetos e a escolha do programa para abrir um deles](conversas.png)
@@ -114,7 +115,7 @@ Rode a mesma linha da instalação. Se ela estiver aberta e houver versão nova,
 | Começar numa pasta nova | Na mesma lista, clique em **Outra pasta...**, escolha a pasta e o programa |
 | Mudar de lugar | Arraste |
 | Mudar de tamanho | Roda do mouse, ou puxe a moldura azul |
-| Trocar personalidade, corte e cores do cabelo e do suéter | Engrenagem → Personagem → Aplicar |
+| Trocar de personagem, personalidade, cabelo, roupa, pelagem e cores | Engrenagem → Personagem → Aplicar. Clique no nome para ver os outros |
 | Ajustar som, volume, inicialização e silêncio em jogo | Engrenagem → Preferências |
 | Silenciar, esconder ou sair | Ícone na bandeja do sistema, botão direito |
 | Deixá-la tonta | Segure e chacoalhe |
@@ -126,9 +127,9 @@ Fechar a janela só a esconde na bandeja. No Linux, a bandeja é a barra do sist
 ## Privacidade
 
 - O plugin conta ao app o que acontece no Claude Code, incluindo o texto dos seus pedidos. Isso vai só para `127.0.0.1`, ou seja, **não sai do seu computador**.
-- O app não acessa a internet, não pede conta e não guarda suas conversas. Ele grava apenas as suas preferências e os caminhos das pastas da lista de projetos, em `%APPDATA%\Claudenete` (no Linux, `~/.config/Claudenete`), e, se você deixar ligado, o registro para abrir com o sistema.
+- O app só acessa a internet quando você escolhe um bicho que ainda não baixou: ele busca o arquivo nas Releases deste repositório, no GitHub, e confere se chegou inteiro. Não manda nada seu. Ele não pede conta e não guarda suas conversas. Ele grava apenas as suas preferências e os caminhos das pastas da lista de projetos, em `%APPDATA%\Claudenete` (no Linux, `~/.config/Claudenete`), e, se você deixar ligado, o registro para abrir com o sistema.
 - A lista de projetos vem do histórico que o próprio Claude Code guarda no seu computador (`~/.claude/projects`). Dali ela lê de qual pasta é cada conversa, e lembra as pastas para elas não sumirem quando o Claude Code apaga conversas antigas. Enquanto o Claude trabalha, ela também lê o fim da conversa em andamento, só para saber se você o interrompeu; o texto não é guardado. O título e a janela de cada uma vêm do registro de sessões abertas, na mesma pasta do Claude Code.
-- A internet só é usada para baixar o plugin e o app, daqui do GitHub.
+- Fora isso, a internet só é usada para baixar o plugin e o app, também daqui do GitHub.
 - Para saber se há um jogo em tela cheia, ele olha só o tamanho da janela da frente e o nome do programa. Não toca no jogo.
 - No Windows, durante a chamada de voz, ele lê o volume do som do Claude para mexer a boca. Não grava áudio.
 - As personalidades fofinha e putassa acrescentam uma instrução curta a cada mensagem, o que gasta um pouco do seu limite. A padrão não gasta nada.
@@ -139,13 +140,13 @@ No Windows:
 
 1. Em **Engrenagem → Preferências**, desligue **Windows** e **Claude** em **Abrir junto com**. Depois, saia dela pelo ícone da bandeja.
 2. No terminal, dentro do Claude Code: `/plugin uninstall claudenete@claudenete`. No VS Code, use a tela do `/plugins`.
-3. Apague as pastas `%LOCALAPPDATA%\Programs\Claudenete` e `%APPDATA%\Claudenete`, e os atalhos do menu Iniciar e da área de trabalho.
+3. Apague as pastas `%LOCALAPPDATA%\Programs\Claudenete`, `%LOCALAPPDATA%\Claudenete-personagens` (se existir) e `%APPDATA%\Claudenete`, e os atalhos do menu Iniciar e da área de trabalho.
 
 No Linux, saia dela pelo ícone na barra do sistema e rode no terminal:
 
 ```bash
 claude plugin uninstall claudenete-linux@claudenete
-rm -rf ~/.local/share/Claudenete ~/.config/Claudenete
+rm -rf ~/.local/share/Claudenete ~/.local/share/Claudenete-personagens ~/.config/Claudenete
 rm -f ~/.local/bin/claudenete ~/.config/autostart/claudenete.desktop ~/.local/share/applications/claudenete.desktop ~/.local/share/icons/hicolor/256x256/apps/claudenete.png
 ```
 
@@ -156,11 +157,12 @@ rm -f ~/.local/bin/claudenete ~/.config/autostart/claudenete.desktop ~/.local/sh
 | `app/` | O app do Windows, em C# com WPF |
 | `linux/` | O app do Linux, em C# com Avalonia. Usa parte do código de `app/` |
 | `plugin/` | Os plugins, um para cada sistema: hooks, comando de abrir e instalador |
-| `personagem/busto/` | A personagem em 3D, feita inteira por script no Blender |
-| `sons/` | Os sons, também feitos por script |
+| `personagem/busto/` | A Claudenete e o Claudinei em 3D, feitos inteiros por script no Blender |
+| `personagem/bichos/` | A Kyra, a Lua e a Estrela, também por script |
+| `sons/` | Os sons, feitos por script. Os latidos partem de uma gravação CC0 e o miado foi gerado no ElevenLabs |
 | `testes/` | Os testes. Os `.cs` rodam com `dotnet run testes/<nome>.cs`; o `linux.sh` instala e usa a versão do Linux |
 
-Para compilar, você precisa do .NET 10 SDK, do Blender 5.3 e do Python 3.11 ou mais novo com `numpy` e `pillow`:
+Para compilar, você precisa do .NET 10 SDK, do Blender 5.3 e do Python 3.11 ou mais novo com `numpy` e `pillow` (e `brotli`, para os bichos):
 
 ```
 python personagem/busto/gerar.py
@@ -173,6 +175,8 @@ Para o Linux, a última linha é `dotnet build linux -c Release`, e dá para com
 
 O primeiro comando gera o busto (cerca de 89 MB). O segundo aproveita os mesmos modelos e gera os cortes opcionais (cerca de 108 MB). Sem esse pacote, o menu de corte fica desativado e as cores continuam disponíveis. O terceiro gera o Claudinei (cerca de 172 MB); sem ele, só a Claudenete aparece na Central. Gere os três pacotes novamente se alterar os modelos ou a animação.
 
+Os bichos ficam fora do app e não são necessários para compilar. Para gerar os três, rode `python personagem/bichos/gerar.py`; para usá-los sem baixar, aponte a variável `CLAUDENETE_PERSONAGENS` para a pasta `personagem/pronto`.
+
 Os novos pacotes compartilham blocos idênticos de 64 × 64 pixels sem alterar a resolução, transparência ou cadência. O leitor também aceita o formato antigo. Versões antigas do app precisam dos ZIPs antigos. Veja [como gerar e verificar os pacotes](personagem/busto/PACOTES.md).
 
 No Windows, `dotnet run --project app -- --provador` abre somente a central para experimentar as combinações sem salvar preferências ou iniciar integrações. Para verificar as combinações e a interface, use `dotnet run testes/figurino.cs`.
@@ -182,6 +186,9 @@ O primeiro comando gera as animações e leva alguns minutos. Se o Blender não 
 ## Licença
 
 - **Código:** [MIT](LICENSE). Pode usar, mudar e distribuir.
-- **Personagem:** [direitos reservados](PERSONAGEM.md). Pode usar a Claudenete no app, mas não vender nem reaproveitar a imagem dela em outra coisa.
+- **Personagens:** [direitos reservados](PERSONAGEM.md). Pode usá-los no app, mas não vender nem reaproveitar a imagem deles em outra coisa.
+- **Latidos:** recorte de [Dog barking mono](https://opengameart.org/content/dog-barking-mono), de Brandon Morris (CC0), feito por [renansantos88](https://github.com/renansantos88).
+
+A Kyra é a cachorra do [renansantos88](https://github.com/renansantos88), e a versão 3D parte do desenho dele.
 
 Projeto de fã, independente. Não é feito, apoiado nem revisado pela Anthropic. Claude é marca da Anthropic.

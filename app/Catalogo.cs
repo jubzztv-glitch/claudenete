@@ -1,7 +1,10 @@
 namespace Claudenete;
 
-public sealed record Avatar(string Id, string Nome, string Pacote, string[] Sons, string? SomDaBatida)
+public sealed record Avatar(string Id, string Nome, string Pacote, string[] Sons, string? SomDaBatida, bool Bicho = false)
 {
+    public string[] Tedio { get; init; } = ["soprar", "soprar", "celular"];
+    public bool Deita { get; init; }
+
     public SomDoAviso Conferir(SomDoAviso som) =>
         new(Sons.Contains(som.Som) ? som.Som : Aviso.Padrao, Math.Clamp(som.Volume, 0, 100));
 }
@@ -14,6 +17,10 @@ public static class Catalogo
     public static readonly Avatar[] Todos = [
         new(Original, "Claudenete", "busto.zip", [.. Comuns, Aviso.TocToc], Aviso.TocToc),
         new(Nei, "Claudinei", "claudinei.zip", [.. Comuns, Aviso.TocToc], Aviso.TocToc)
+            { Tedio = ["cocar", "bracos", "celular"], Deita = true },
+        new("kyra", "Kyra", "kyra.bicho", [.. Comuns, "Latido"], "Latido", true),
+        new("lua", "Lua", "lua.bicho", [.. Comuns, "Latidinho"], "Latidinho", true),
+        new("estrela", "Estrela", "estrela.bicho", [.. Comuns, "Miado"], "Miado", true)
     ];
 
     public static Avatar Obter(string id) => Todos.FirstOrDefault(a => a.Id == id) ?? Todos[0];

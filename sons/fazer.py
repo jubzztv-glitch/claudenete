@@ -31,6 +31,14 @@ def batida(forca):
     x=t(.3); estalo=np.random.default_rng(5).normal(size=len(x))*np.exp(-x*420)*.10
     corpo=sum(g*env(x,.003,k)*np.sin(2*np.pi*f*x) for f,g,k in ((262,.7,22),(415,.8,26),(690,.45,34),(1480,.12,40)))
     return forca*np.tanh(1.6*(corpo+estalo))      # achata o pico, para soar forte sem estourar
+def latidinho():
+    # Cachorro pequeno: os latidos do latido.wav (recorte do Renan (renansantos88) de "Dog barking mono", de Brandon Morris, CC0),
+    # mais agudos e mais curtos. O segundo sobe um pouco mais.
+    with wave.open(str(aqui/"latido.wav")) as w: s=np.frombuffer(w.readframes(w.getnframes()),"<i2")/32767
+    def um(ini,fim,vel):
+        p=s[int(ini*R):int(fim*R)]; x=np.interp(np.arange(0,len(p)-1,vel),np.arange(len(p)),p)
+        return x*np.minimum(1,np.arange(len(x),0,-1)/(.03*R))
+    return junta(.55,(0,um(0,.25,1.62)*.85),(3/12,um(.25,.60,1.75)))
 marimba=((3.93,.18),(9.2,.03))
 OPCOES=[
  ("Lembrete","pulso duplo suave do relógio",junta(.83,(0,sino(720,.5,11,.006,((2.23,.12),))),(.145,sino(720,.68,8,.009,((2.23,.08),))*.63))),
@@ -44,6 +52,9 @@ OPCOES=[
  ("Robozinha","três notinhas eletrônicas rápidas",junta(.9,(0,fm(523.3,.3,16)),(.07,fm(659.3,.3,16)),(.14,fm(784,.6,9)))),
  # O intervalo é o das batidas dela: 3 quadros, em personagem/busto/toctoc.py.
  ("Toc-toc","duas batidinhas no vidro da tela",junta(.7,(0,batida(.85)),(3/12,batida(1)))),
+ # O latidinho segue as patadas da Lua, nos mesmos tempos. O "latido.wav", da Kyra, é gravação, e o "miado.wav",
+ # da Estrela, foi gerado no ElevenLabs: nenhum dos dois se faz aqui.
+ ("Latidinho","dois latidos de cachorro pequeno",latidinho()),
 ]
 def volume(s):
     F=np.fft.rfft(s); f=np.fft.rfftfreq(len(s),1/R)+1e-9; q=f*f

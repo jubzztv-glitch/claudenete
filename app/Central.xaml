@@ -317,8 +317,13 @@
                             </Button>
                             <Border x:Name="SeletorAvatar" Background="#F5103238" CornerRadius="14" VerticalAlignment="Bottom" Padding="8" Visibility="Collapsed">
                                 <StackPanel>
-                                    <TextBlock Text="Escolha um personagem" HorizontalAlignment="Center" Margin="0,2,0,8"/>
-                                    <ScrollViewer MaxHeight="132" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                    <StackPanel x:Name="Andamento">
+                                        <TextBlock x:Name="Porcentagem" HorizontalAlignment="Center"/>
+                                        <ProgressBar x:Name="Barra" Maximum="100" Height="8" Margin="4,8"/>
+                                        <Button x:Name="Interromper" Content="Cancelar" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="Instrucao" Text="Escolha um personagem" HorizontalAlignment="Center" Margin="0,2,0,8"/>
+                                    <ScrollViewer x:Name="ListaAvatares" MaxHeight="240" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                                         <WrapPanel x:Name="Miniaturas" HorizontalAlignment="Center"/>
                                     </ScrollViewer>
                                 </StackPanel>
@@ -328,11 +333,12 @@
                         </Grid>
                     </Border>
                     <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                        <TextBlock Text="Personalidade" Foreground="#C4DADC" Margin="0,0,0,6"/>
+                        <TextBlock x:Name="RotuloJeito" Text="Personalidade" Foreground="#C4DADC" Margin="0,0,0,6"/>
                         <ComboBox x:Name="Jeito" Height="39" AutomationProperties.Name="Personalidade"/>
-                        <TextBlock Text="Cabelo" Foreground="#C4DADC" Margin="0,16,0,6"/>
+                        <TextBlock x:Name="RotuloCorte" Text="Cabelo" Foreground="#C4DADC" Margin="0,16,0,6"/>
                         <ComboBox x:Name="Corte" Height="39" AutomationProperties.Name="Cabelo"/>
-                        <StackPanel x:Name="CoresCabelo" Orientation="Horizontal" Margin="0,7,0,0"/>
+                        <TextBlock x:Name="RotuloPelo" Text="Cor" Margin="0,12,0,0"/>
+                        <WrapPanel x:Name="CoresCabelo" Orientation="Horizontal" Margin="0,7,0,0"/>
                         <StackPanel x:Name="Detalhes" Visibility="Collapsed">
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,4">
                                 <CheckBox x:Name="Barba" Content="Barba" Foreground="White" Margin="0,0,22,0"/>

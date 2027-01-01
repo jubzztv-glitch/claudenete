@@ -14,8 +14,23 @@ public class Atuacao
     /// <summary>Sorriso aberto e olhos de ^^: já fechados, então não pisca.</summary>
     public const string Radiante = "radiante";
     const string Cafe = "cafe", Celular = "celular", Bocejo = "bocejar", Dormindo = "cochilando", Esforco = "esforco", TocToc = "toctoc";
-    /// <summary>O que o tédio traz, em ordem. No celular ela fica até alguma coisa acontecer.</summary>
-    static readonly string[] Tedio = ["soprar", "soprar", Celular];
+    const string Deitando = "adormecer", Deitado = "dormindo";
+    bool levantando;
+    Avatar personagem = Catalogo.Todos[0];
+    public Avatar Personagem
+    {
+        get => personagem;
+        set
+        {
+            if (personagem == value) return;
+            if (parada is Deitando or Deitado && !value.Deita ||
+                parada != null && personagem.Tedio.Contains(parada) && !value.Tedio.Contains(parada))
+                (parada, levantando) = (null, false);
+            personagem = value;
+            feitas = 0;
+        }
+    }
+
     /// <summary>As paradas só entram no quadro 0, a cada 4 segundos: com 8, a primeira vem uns 10 segundos depois.</summary>
     static readonly TimeSpan Paciencia = TimeSpan.FromSeconds(8);
 
@@ -58,9 +73,14 @@ public class Atuacao
         if (parada == Cafe && naParada < Bebeu) ateOCafe = 8 * PorSegundo; // ficou sem o gole: tenta de novo logo
         if (parada is Esforco or Cafe) parada = null;
         if (this.ociosa != ociosa) (desde, feitas) = (null, 0);
-        if (this.cara != cara) sono = cara == Dormindo;
+        if (this.cara != cara) sono = cara == Dormindo && parada is not (Deitando or Deitado);
         (this.cara, this.ociosa, folga) = (cara, ociosa, 0);
         vaiBater = false; // mudou de assunto antes de bater: fica só o som
+        if (parada is Deitando or Deitado)
+        {
+            if (cara != Dormindo) Largar();
+            return;
+        }
         if (ociosa || parada is null) return;
         if (cara == Dormindo) termina = true;
         else Largar();
@@ -69,6 +89,17 @@ public class Atuacao
     /// <summary>Corta a parada. Com o celular na mão, guarda antes, a não ser que esteja sendo chacoalhada.</summary>
     void Largar()
     {
+        if (parada is Deitando or Deitado)
+        {
+            if (cara == "tonta") (parada, levantando) = (null, false);
+            else if (!levantando)
+            {
+                // Avancar já desconta dois no primeiro quadro da volta.
+                naParada = (parada == Deitado ? 11 : naParada) + 2;
+                (parada, levantando) = (Deitando, true);
+            }
+            return;
+        }
         if (parada != Celular || cara == "tonta" || naParada is < Pegou or >= Guardou) (parada, comPressa) = (null, false);
         else
         {
@@ -77,7 +108,7 @@ public class Atuacao
         }
     }
 
-    /// <summary>Ela bate na tela por dentro, já: só espera guardar o celular.</summary>
+    /// <summary>Ela bate na tela por dentro, já: só espera guardar o celular ou levantar.</summary>
     public void Bater()
     {
         (vaiBater, devendo) = (cara != "tonta", true);
@@ -97,6 +128,9 @@ public class Atuacao
         Bateu = devendo && !vaiBater && (parada != TocToc || naParada == Batida);
         if (Bateu) devendo = false;
         if (parada is null && sono && quadro == 0) (parada, naParada, sono) = (Bocejo, 0, false);
+        if (parada is null && personagem.Deita && cara == Dormindo && quadro == 0)
+            (parada, naParada) = (Deitando, 0);
+        if (parada is Deitando or Deitado) return new(parada, naParada, Dormindo);
         if (parada is null && ociosa) Entediar(agora); // elas começam e terminam iguais ao quadro 0 da parada normal
         var trabalhando = cara is "think" or Concentrada;
         if (trabalhando) ateOCafe--;
@@ -144,6 +178,18 @@ public class Atuacao
 
     void Avancar()
     {
+        if (levantando)
+        {
+            naParada -= 2;
+            if (naParada < 0) (parada, levantando) = (null, false);
+            return;
+        }
+        if (parada is Deitando or Deitado)
+        {
+            naParada = quadro;
+            if (quadro == 12) parada = Deitado;
+            return;
+        }
         naParada++;
         if (naParada == Leu && parada == Esforco) termina = --voltas <= 0 || ateOCafe < FimDoCelular - Leu + Volta;
         if (naParada == Leu && !termina) naParada = Lendo;
@@ -157,6 +203,6 @@ public class Atuacao
     {
         desde ??= agora;
         if (quadro != 0 || agora - desde < Paciencia) return;
-        (parada, naParada, termina) = (Tedio[feitas++ % Tedio.Length], 0, false);
+        (parada, naParada, termina) = (personagem.Tedio[feitas++ % personagem.Tedio.Length], 0, false);
     }
 }

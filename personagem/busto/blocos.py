@@ -17,6 +17,21 @@ import numpy as np
 
 INDICE = "blocos.json"
 LADO = 64
+PASSO, LISO = 8, 6
+
+
+def poupa(a):
+    """Arredonda de oito em oito só as beiras suavizadas, onde ninguém percebe: o arquivo cai quase pela metade."""
+    v, muda = a.astype(np.int16), np.zeros(a.shape[:2], np.int16)
+    for eixo in (0, 1):
+        d = np.abs(np.diff(v, axis=eixo)).max(-1)
+        for lado in ((0, 1), (1, 0)):
+            folga = [(0, 0), (0, 0)]
+            folga[eixo] = lado
+            muda = np.maximum(muda, np.pad(d, folga))
+    r = np.clip((v + PASSO // 2) // PASSO * PASSO, 0, 255)
+    r = np.where(v >= 255 - PASSO // 2, 255, r)
+    return np.where((muda > LISO)[..., None], r, v).astype(np.uint8)
 
 
 class Blocos:
