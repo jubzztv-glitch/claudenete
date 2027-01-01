@@ -68,6 +68,8 @@ sleep 4; grep -q aviso.wav "$HOME/falsos/paplay.txt" && head -c 4 "$conf/aviso.w
 
 janela() { xdotool search --onlyvisible --name '^Claudenete$' | head -n1; }
 medir() { eval "$(xdotool getwindowgeometry --shell "$(janela)" | sed 's/^/J/')"; }
+# Pela lista do sistema: o xdotool também acha a moldura, que tem o mesmo nome, e se perde com acento no título.
+chamada() { local id; for id in $(xprop -root _NET_CLIENT_LIST | grep -oE '0x[0-9a-f]+'); do xprop -id "$id" _NET_WM_NAME 2>/dev/null | grep -q "$1" && { echo "$id"; return; }; done; }
 # O xdotool soma a barra de título duas vezes. O xwininfo diz onde o conteúdo começa.
 onde() { xwininfo -id "$1" | awk -v p="$2" '/Absolute upper-left X/{print p "X=" $NF} /Absolute upper-left Y/{print p "Y=" $NF} /^ *Width:/{print p "WIDTH=" $NF} /^ *Height:/{print p "HEIGHT=" $NF}'; }
 clica() { xdotool mousemove "$1" "$2"; sleep 0.4; xdotool click 1; sleep 0.8; }
@@ -103,7 +105,7 @@ for i in $(seq 10); do xdotool mousemove_relative 29 0; sleep .04; done
 xdotool mouseup 1; sleep 1
 botao 3; sleep 0.5; foto 6-opcoes
 topo=$((JY + JHEIGHT - 56 - 8))
-central=$(xdotool search --onlyvisible --name '^Central da Claudenete$' | head -n1)
+central=$(chamada 'Central da Claudenete')
 eval "$(onde "$central" C)"
 clica $((CX + CWIDTH - 120)) $((CY + 211))
 xdotool key Home Down Down Return; sleep 0.5; foto 7-escolheu
@@ -205,7 +207,7 @@ chmod +x "$HOME/.local/bin/gnome-terminal"
 mkdir -p "$CODEX_HOME" "$COPILOT_HOME"
 echo '{"hooks":{"outra":[{"hooks":[{"type":"command","command":"echo meu"}]}]}}' > "$CODEX_HOME/hooks.json"
 botao 3
-central=$(xdotool search --onlyvisible --name '^Central da Claudenete$' | head -n1)
+central=$(chamada 'Central da Claudenete')
 eval "$(onde "$central" C)"
 na_central() { clica $((CX + $1)) $((CY + $2)); }
 na_central 48 166 # Bugs cadastra a pasta da lista de projetos
@@ -251,7 +253,7 @@ pedir_registro() {
     cliente=$!
     sleep 2; medir; foto "sino-$agente"
     clica $((JX + JWIDTH * 16 / 100)) $((JY + JHEIGHT * 13 / 100))
-    fila=$(xdotool search --onlyvisible --name '^Claudenete · Aprovações$' | head -n1)
+    fila=$(chamada 'Claudenete.*Aprova'); foto "fila-$agente"
     if [ -n "$fila" ]; then
         eval "$(onde "$fila" F)"
         foto "pedido-$agente"

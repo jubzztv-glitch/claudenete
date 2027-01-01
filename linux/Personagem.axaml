@@ -36,14 +36,14 @@
         <!-- Nas medidas do desenho dela (1024x976), para ficar ao lado da cabeça em qualquer tamanho. -->
         <Viewbox>
             <Canvas Width="1024" Height="976">
-                <Button x:Name="Sino" Canvas.Left="54" Canvas.Top="30" Width="222" Height="218"
+                <Button x:Name="Sino" Canvas.Left="54" Canvas.Top="30" Width="222" Height="238"
                         IsVisible="False" Cursor="Hand" Focusable="False" Click="VerAprovacoes">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
                             <Border Background="Transparent"><ContentPresenter Content="{TemplateBinding Content}"/></Border>
                         </ControlTemplate>
                     </Button.Template>
-                    <Canvas Width="222" Height="218">
+                    <Canvas Width="222" Height="238">
                         <Canvas x:Name="Pendulo" RenderTransformOrigin="108,30">
                             <Ellipse Width="38" Height="40" Canvas.Left="89" Canvas.Top="14" Fill="#FFAE27" Stroke="#52301B" StrokeThickness="8"/>
                             <Ellipse Width="146" Height="37" Canvas.Left="35" Canvas.Top="138" Fill="#8D390F" Stroke="#52301B" StrokeThickness="6"/>
