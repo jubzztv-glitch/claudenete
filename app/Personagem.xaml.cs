@@ -278,6 +278,16 @@ public partial class Personagem : Window
 
     public event Action? VisualAplicado;
 
+    /// <summary>Falso se há uma edição por salvar: a Central vem para a frente com o aviso.</summary>
+    internal bool FecharCentral()
+    {
+        central?.Close();
+        if (central == null) return true;
+        if (central.WindowState == WindowState.Minimized) SystemCommands.RestoreWindow(central);
+        central.Activate();
+        return false;
+    }
+
     internal void AbrirAgenda(Registro item)
     {
         AlternarOpcoes(this, new RoutedEventArgs());

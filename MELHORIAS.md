@@ -24,6 +24,13 @@ O app usa a pasta da conversa, mesmo quando outra pasta está selecionada na Cen
 - [x] Execute `dotnet run --project testes/Trabalho` no Windows. Usa dados temporários, janelas WPF e um canal de teste.
 - [ ] Validar em sessão real do Claude Code e testar os clientes Codex e Copilot. A interface Linux continua sem as novas abas e sem CLI de registro.
 
+### Revisão de 01/01/2027
+
+- [x] Este repositório passou a ser a origem do app. Para lançar, rode `plugin/empacotar.py` e depois `plugin/lancar.py`.
+- [x] Dez correções com teste em `testes/Trabalho/Revisao.cs`: mensagens que sumiam, conta de ritos por projeto, autoria das edições, apelido na lateral, título da página, calendário e dias de trabalho.
+- [x] Sair pela bandeja com um bug pela metade abre a Central com o aviso. Repetir em até 30 segundos descarta o rascunho.
+- [x] A skill `saude` traz as regras do código e a trava de tamanho e de dados gravados. As skills de Blender ficam em `.claude/skills`.
+
 ### Próximas sessões
 
 - [x] No Windows, a pasta de projetos e a Central aberta pela engrenagem priorizam a direita do avatar. Quando falta espaço, tentam a esquerda. Se nenhum lado comporta a janela, usam o lado mais livre dentro da área útil.

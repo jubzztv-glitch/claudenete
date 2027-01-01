@@ -85,9 +85,11 @@ public partial class Central
                     Atalhos.Children.Add(linha);
                 }
             }
-            var agenda = banco.Itens(true).Where(r => projeto < 0 || r.Projeto == projeto);
+            var compromissos = banco.Itens(true);
+            var agenda = compromissos.Where(r => projeto < 0 || r.Projeto == projeto);
             var proximos = agenda.Where(r => r.Agenda is { Categoria: Categoria.Lembrete, Concluido: false }).OrderBy(r => r.Agenda!.Vencimento).Take(3);
-            int hoje = Ritos(agenda.ToList()).Count(r =>
+            // Os ritos sem projeto valem para todos, como na página de Ritos.
+            int hoje = Ritos(compromissos.Where(r => projeto < 0 || r.Projeto == 0 || r.Projeto == projeto).ToList()).Count(r =>
             {
                 var plano = PlanoAtual(r);
                 return !plano.Oculto && plano.Ocorre(DateTime.Today, banco.DiasTrabalho);
@@ -112,15 +114,14 @@ public partial class Central
             if (fixadas.Count > 0) Secao(Atalhos, "Anotações fixadas");
             foreach (var n in fixadas) Atalho(n.Titulo, () => Abrir(false, Notas, n.Projeto, n.Id));
 
-            Atividade.Children.Add(Rotulo(projeto == 0 ? $"Você tem {itens.Count} anotações globais." :
+            Atividade.Children.Add(Rotulo(projeto == 0 ? $"Você tem {itens.Count} {(itens.Count == 1 ? "anotação" : "anotações")} sem projeto." :
                 abertos switch { 0 => "Nenhum bug em aberto por aqui.", 1 => "Temos um bug em aberto.",
                     _ => $"Temos {abertos} bugs em aberto." }));
             Secao(Atividade, "Atividade recente");
             if (itens.Count == 0) Atividade.Children.Add(Rotulo("Ainda não há registros."));
             foreach (var item in itens.Take(5))
             {
-                var quem = item.Origem == "Manual" || item.Revisao > 1 ? "Você" : item.Origem;
-                Atividade.Children.Add(Rotulo($"{quem} · {item.Alterado.ToLocalTime():dd/MM HH:mm}", 12, true));
+                Atividade.Children.Add(Rotulo($"{banco.UltimoAutor(item)} · {item.Alterado.ToLocalTime():dd/MM HH:mm}", 12, true));
                 Atividade.Children.Add(Rotulo($"#{item.Id}  {item.Titulo}"));
             }
         }

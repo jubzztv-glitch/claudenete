@@ -52,7 +52,7 @@ public partial class Central
             sincronizar.Tick += (_, _) =>
             {
                 if (banco == null || atualizarLista == null || concluir != null) return;
-                Tentar(() =>
+                Sincronizar(() =>
                 {
                     long nova = banco.VersaoDados;
                     if (nova != versao || atualizarNoHorario?.Invoke() == true) atualizarLista();
@@ -69,7 +69,7 @@ public partial class Central
                 banco?.Dispose();
 #endif
             };
-            Activated += (_, _) => { if (atualizarLista != null && concluir == null) Tentar(atualizarLista); };
+            Activated += (_, _) => { if (atualizarLista != null && concluir == null) Sincronizar(atualizarLista); };
         }
         Tentar(() =>
         {
@@ -121,6 +121,23 @@ public partial class Central
     {
         try { avisoDados.Text = ""; acao(); return true; }
         catch (Exception ex) { Avisar("Não foi possível concluir. " + ex.Message); return false; }
+    }
+    string? falhaDaSincronia;
+    /// <summary>A atualização que ninguém pediu: não apaga a mensagem da última ação nem rola a página a cada nova falha.</summary>
+    void Sincronizar(Action acao)
+    {
+        try
+        {
+            acao();
+            if (falhaDaSincronia != null && avisoDados.Text == falhaDaSincronia) avisoDados.Text = "";
+            falhaDaSincronia = null;
+        }
+        catch (Exception ex)
+        {
+            var mensagem = "Não foi possível atualizar. " + ex.Message;
+            if (falhaDaSincronia != mensagem) Avisar(mensagem);
+            falhaDaSincronia = mensagem;
+        }
     }
     bool ConcluirEdicao()
     {
@@ -498,7 +515,12 @@ public partial class Central
                 foreach (var controle in pagina.Children.OfType<Panel>()) controle.IsEnabled = true;
                 busca.IsEnabled = true;
             }
-            concluir = () => { Avisar("Salve ou cancele o apelido antes de sair."); return false; };
+            concluir = () =>
+            {
+                if (apelido.Text == alvo.Nome) return true;
+                Avisar("Salve ou cancele o apelido antes de sair.");
+                return false;
+            };
             Botao(comandos,"Salvar apelido",() =>
             {
                 string nome = string.IsNullOrWhiteSpace(apelido.Text) ? alvo.Original : apelido.Text.Trim();
@@ -510,6 +532,7 @@ public partial class Central
                 escolha.SelectedIndex = pastas.FindIndex(p => p.Id == projeto);
                 Terminar();
                 Mostrar();
+                AtualizarLaterais(itens);
             },true);
             Botao(comandos,"Cancelar",Terminar);
             apelido.Focus();

@@ -335,6 +335,12 @@ internal sealed partial class Caderno : IDisposable
     public Registro? Atual(long id) => Ler("select dados from itens join historico using(id,revisao) where id=$0", r => JsonSerializer.Deserialize<Registro>(r.GetString(0))!, id).SingleOrDefault();
     public List<Versao> Historico(long id) => Ler("select dados,acao from historico where id=$0 order by revisao desc",
         r => new Versao(JsonSerializer.Deserialize<Registro>(r.GetString(0))!, r.GetString(1)), id);
+    /// <summary>Quem fez a última mudança. O Origem do registro diz só quem criou.</summary>
+    public string UltimoAutor(Registro r)
+    {
+        var acao = Ler("select acao from historico where id=$0 and revisao=$1", x => x.GetString(0), r.Id, r.Revisao).SingleOrDefault() ?? "";
+        return Agentes.FirstOrDefault(a => acao.EndsWith(" por " + a)) ?? "Você";
+    }
     public long[] Relacionados(long id) => Ler("select b from vinculos where a=$0 union select a from vinculos where b=$0", r => r.GetInt64(0), id).ToArray();
     public void Vincular(long a, long b)
     {

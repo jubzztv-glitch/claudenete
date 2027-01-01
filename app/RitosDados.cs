@@ -98,7 +98,9 @@ internal sealed partial class Caderno
             foreach (var r in Itens(true).Where(r => r.Agenda!.Plano?.Dias == -1 && !r.Agenda.Concluido && r.Agenda.Adiado == null && r.Agenda.Vencimento > agora))
             {
                 var a = r.Agenda!;
-                var novo = Agendar(a.Plano!, a.Categoria, a.Quando.TimeOfDay, agora);
+                // Com a semana nova, um rito perto do fim pode ficar sem nenhuma data: ele se encerra, em vez de impedir a troca.
+                var novo = a.Plano!.Avisar && Proxima(a.Plano, a.Quando.TimeOfDay, agora) == null
+                    ? a with { Concluido = true } : Agendar(a.Plano, a.Categoria, a.Quando.TimeOfDay, agora);
                 Gravar(r with { Agenda = novo }, "Dias de trabalho");
             }
             tx.Commit();
@@ -106,12 +108,14 @@ internal sealed partial class Caderno
         finally { transacao = null; }
     }
 
+    DateTime? Proxima(Plano plano, TimeSpan hora, DateTime agora) =>
+        plano.Buscar(agora.Date.Add(hora).AddMinutes(1) <= agora ? agora.Date.AddDays(1) : agora.Date, 1, DiasTrabalho, true);
+
     public Compromisso Agendar(Plano plano, Categoria categoria, TimeSpan hora, DateTime agora)
     {
         if (plano.Intervalo is < 1 or > 365 || plano.Fim < plano.Inicio.Date)
             throw new ArgumentException("Confira o intervalo e a data de término.");
-        var inicio = agora.Date.Add(hora).AddMinutes(1) <= agora ? agora.Date.AddDays(1) : agora.Date;
-        var dia = plano.Buscar(inicio, 1, DiasTrabalho, true);
+        var dia = Proxima(plano, hora, agora);
         if (plano.Unidade == Frequencia.Unica) dia = plano.Inicio.Date;
         if (dia == null && plano.Avisar) throw new ArgumentException("Nenhuma ocorrência futura neste período.");
         return new((dia ?? plano.Inicio.Date) + hora, plano.Unidade, plano.Inicio.Day) { Plano = plano, Categoria = categoria };

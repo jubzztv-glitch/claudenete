@@ -210,8 +210,15 @@ public partial class App : Application
         aviso.Tocar();
     }
 
+    DateTime recusouSair;
     void Sair()
     {
+        // O rascunho de um bug só existe na tela. Insistir em Sair, logo depois do aviso, descarta.
+        if (DateTime.UtcNow - recusouSair > TimeSpan.FromSeconds(30) && !personagem.FecharCentral())
+        {
+            recusouSair = DateTime.UtcNow;
+            return;
+        }
         personagem.PodeFechar = true;
         Shutdown();
     }

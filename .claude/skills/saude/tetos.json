@@ -1,0 +1,162 @@
+{
+  "linhas": {
+    "app/Caderno.cs": 505,
+    "app/Trabalho.cs": 886
+  },
+  "relogio": {},
+  "vazios": {
+    "app/Caderno.cs": 2,
+    "app/CanalAprovacoes.cs": 1,
+    "app/Config.cs": 1,
+    "app/Escuta.cs": 1,
+    "app/Interrupcao.cs": 1,
+    "app/Personalidade.cs": 2,
+    "app/Projetos.cs": 2,
+    "app/Sessao.cs": 2,
+    "app/Voz.cs": 1,
+    "linux/Aviso.cs": 2,
+    "linux/Destino.cs": 1,
+    "linux/Programa.cs": 1
+  },
+  "cores": {
+    "app/Calendario.cs": 2,
+    "app/Central.cs": 4,
+    "app/PedidoLocal.cs": 1,
+    "app/Trabalho.cs": 7
+  },
+  "gravados": {
+    "Config": [
+      "X",
+      "Y",
+      "Largura",
+      "LarguraCentral",
+      "AlturaCentral",
+      "Versao",
+      "Agentes",
+      "AvatarAtivo",
+      "Perfis",
+      "Silencioso",
+      "SilenciarEmJogo",
+      "AbrirComWindows",
+      "AbrirComClaude",
+      "AbrirEm",
+      "Pastas"
+    ],
+    "PreferenciasAgentes": [
+      "Ativa",
+      "Claude",
+      "Codex",
+      "Copilot",
+      "EditarDeOutros",
+      "Bugs",
+      "Anotacoes",
+      "Lembretes",
+      "Daily"
+    ],
+    "PermissaoAgentes": [
+      "Criar",
+      "Editar",
+      "Confirmar"
+    ],
+    "SomDoAviso": [
+      "Som",
+      "Volume"
+    ],
+    "Perfil": [
+      "Personalidade",
+      "Aparencia",
+      "Som",
+      "Volume",
+      "Projetos"
+    ],
+    "AparenciaAvatar": [
+      "Cabelo",
+      "Roupa",
+      "CorCabelo",
+      "CorRoupa"
+    ],
+    "Compromisso": [
+      "Quando",
+      "Frequencia",
+      "Dia",
+      "Adiado",
+      "Concluido",
+      "Plano",
+      "Categoria",
+      "Dispensado"
+    ],
+    "Registro": [
+      "Bug",
+      "Projeto",
+      "Titulo",
+      "Texto",
+      "Ata",
+      "Agenda",
+      "Id",
+      "Revisao",
+      "Origem",
+      "Estado",
+      "Prioridade",
+      "Passos",
+      "Esperado",
+      "Solucao",
+      "Tags",
+      "Comentarios",
+      "Fixada",
+      "Excluido",
+      "Criado",
+      "Alterado"
+    ],
+    "Categoria": [
+      "Lembrete",
+      "Atividade",
+      "Resumo",
+      "Convite",
+      "Fechamento",
+      "Almoco",
+      "Personalizado"
+    ],
+    "Frequencia": [
+      "Unica",
+      "Diaria",
+      "Semanal",
+      "Mensal"
+    ],
+    "Plano": [
+      "Inicio",
+      "Unidade",
+      "Intervalo",
+      "Dias",
+      "Fim",
+      "Avisar",
+      "Oculto",
+      "Modelo",
+      "Perguntas"
+    ],
+    "Captura": [
+      "Id",
+      "Projeto",
+      "Pasta",
+      "Titulo",
+      "Texto"
+    ],
+    "Ata": [
+      "Rito",
+      "Nome",
+      "Data",
+      "Perguntas",
+      "Respostas",
+      "Atividades",
+      "Finalizada",
+      "Projeto",
+      "Referencia"
+    ],
+    "Modelo": [
+      "Aviso",
+      "Daily",
+      "Fechamento",
+      "Reuniao",
+      "Personalizado"
+    ]
+  }
+}

@@ -30,6 +30,7 @@ public partial class Central
     void ListarAgenda()
     {
         Limpar();
+        TituloPagina.Text = (string)(dailyAtiva ? Daily : Lembretes).Content; // Dados e armazenamento troca o título
         if (dailyAtiva) { ListarDaily(); return; }
         var pastas = PastasAgenda(true);
         var escolha = Seletor(pagina, pastas, projeto);

@@ -153,6 +153,7 @@ static class Testes
             Console.WriteLine("OK: projetos, permissões, concorrência, revisões, backup e restauração.");
             Agenda(raiz, b, id);
             Janela(raiz, b);
+            Revisao.Rodar();
         }
         finally { Directory.Delete(raiz, true); }
     }
@@ -368,7 +369,7 @@ static class Testes
         sons.Proximo();
         Exigir(tocados == "LTS" && !sons.Ocupada);
         Console.WriteLine("OK: fila sonora, batida sincronizada e silêncio.");
-        var appWpf = new App { SomenteRecursos = true };
+        var appWpf = new App { SomenteRecursos = true, ShutdownMode = ShutdownMode.OnExplicitShutdown };
         appWpf.InitializeComponent();
         ValidarRitos(raiz);
         var config = new Config();

@@ -106,7 +106,7 @@ public partial class Central
                 if (!selecionado) b.Background = Brushes.Transparent;
                 if (dia == DateTime.Today && !selecionado) b.Foreground = Destaque;
                 bool salvo = registros?.Contains(dia) == true;
-                b.IsEnabled = salvo || ocorre == null || ocorre(dia);
+                b.IsEnabled = Permitido(dia);
                 if (!b.IsEnabled) b.Foreground = Brushes.SlateGray;
                 if (salvo)
                 {
@@ -117,7 +117,12 @@ public partial class Central
                 AutomationProperties.SetName(b, DataAmigavel(dia));
             }
         }
-        Botao(Linha(corpo), "Hoje", () => Selecionar(DateTime.Today));
-        popup.Opened += (_, _) => Mostrar(new DateTime(data.Year, data.Month, 1));
+        bool Permitido(DateTime dia) => ocorre == null || ocorre(dia) || registros?.Contains(dia) == true;
+        var hoje = Botao(Linha(corpo), "Hoje", () => Selecionar(DateTime.Today));
+        popup.Opened += (_, _) =>
+        {
+            hoje.IsEnabled = Permitido(DateTime.Today);
+            Mostrar(new DateTime(data.Year, data.Month, 1));
+        };
     }
 }
