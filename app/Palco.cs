@@ -28,6 +28,7 @@ public sealed class Palco : IDisposable
 
     public ImageSource Tela => busto.Tela;
     public string Caminho => busto.Caminho;
+    internal Personagens Pacotes { set => busto.Pacotes = value; }
     public void Configurar(Config config)
     {
         string antes = busto.Personagem;

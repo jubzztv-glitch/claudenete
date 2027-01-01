@@ -77,7 +77,7 @@
             </Setter>
         </Style>
         <DataTemplate x:Key="ProjetoComPasta">
-            <TextBlock TextTrimming="CharacterEllipsis" ToolTip="{Binding Caminho}"><Run FontWeight="Bold" Text="{Binding Destaque, Mode=OneWay}"/><Run Text="{Binding Local, Mode=OneWay}"/></TextBlock>
+            <TextBlock TextTrimming="CharacterEllipsis" ToolTip="{Binding Caminho}"><Run FontWeight="Bold" Text="{Binding Destaque, Mode=OneWay}"/><Run Foreground="#FF9A64" Text="{Binding Contagem, Mode=OneWay}"/><Run Text="{Binding Local, Mode=OneWay}"/></TextBlock>
         </DataTemplate>
         <Style TargetType="ComboBox">
             <Setter Property="Template">

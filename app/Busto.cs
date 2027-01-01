@@ -16,7 +16,7 @@ namespace Claudenete;
 /// <summary>Desenha o busto 3D, a partir do busto.zip feito por personagem/busto/gerar.py. Os quadros vêm sem olhos
 /// nem boca: a cara é encaixada na hora, por baixo da franja e dos óculos, então serve qualquer uma.
 /// Cada quadro é lido do disco na hora (uns 4 ms), então nada fica guardado na memória.
-/// O Claudinei vem do claudinei.zip, ao lado, feito por gerar_claudinei.py com as mesmas medidas.</summary>
+/// O Claudenei vem do claudinei.zip, ao lado, feito por gerar_claudinei.py com as mesmas medidas.</summary>
 public sealed class Busto : IDisposable
 {
     record Ficha(int largura, int altura, double por_segundo, int[] rosto, double[] sobe, double[] anda, string?[]? caras,

@@ -1,4 +1,4 @@
-"""Monta o busto 3D do Claudinei com as ferramentas do busto da Claudenete (montar_busto.py).
+"""Monta o busto 3D do Claudenei com as ferramentas do busto da Claudenete (montar_busto.py).
 
 O que é dele: o rosto de mandíbula larga, o pescoço, os ombros, as roupas e os cortes. Câmera, luz, traço, mãos, celular,
 notebook e caneca são os mesmos, com os mesmos nomes de peça: por isso o animar.py serve aos dois sem saber quem é quem.

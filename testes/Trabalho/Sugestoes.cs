@@ -183,7 +183,7 @@ static partial class Revisao
         // 8. Registro em outro projeto: a lista vazia diz onde ele está.
         Clicar(central.Bugs);
         Escolher(loja);
-        Caso("a lista vazia avisa que há bug em outro projeto", Textos(Pagina()).Contains("Nenhum resultado em Loja nova, mas há 1 em outro projeto."));
+        Caso("a lista vazia avisa que há bug em outro projeto", Textos(Pagina()).Contains("Nenhum resultado em Loja nova, mas há 1 em Blog."));
         Foto("outro-projeto");
         Achar<TextBox>(Pagina()).First().Text = "quebrado";
         Clicar(Achado("Ver todos os projetos"));
@@ -192,6 +192,41 @@ static partial class Revisao
         Achar<TextBox>(Pagina()).First().Text = "não existe";
         Caso("sem nada em projeto nenhum, a mensagem é a de sempre", Textos(Pagina()).Contains("Crie um registro ou ajuste os filtros.")
             && !Achar<Button>(Pagina()).Any(x => Equals(x.Content, "Ver todos os projetos")));
+
+        // O número de cada projeto no seletor, nas quatro abas, e um agente registrando com a tela aberta.
+        string Conta(long id) => Opcoes().Single(p => p.Id == id).Contagem;
+        Achar<TextBox>(Pagina()).First().Text = "";
+        Caso("o seletor diz quantos bugs cada projeto tem", Conta(blog) == "  ·  1 bug" && Conta(loja) == "" && Conta(-1) == "  ·  1 bug");
+        var chegou = b.Salvar(new(true, blog, "Chegou agora", ""));
+        Esperar(2.5);
+        Caso("registro novo muda o número sem trocar de projeto", Conta(blog) == "  ·  2 bugs" && ((PastaTrabalho)Filtro().SelectedItem).Id == loja
+            && Textos(Pagina()).Contains("mas há 2 em Blog."));
+        Filtro().IsDropDownOpen = true;
+        Esperar(.3);
+        var aberta = (FrameworkElement)((System.Windows.Controls.Primitives.Popup)Filtro().Template.FindName("PART_Popup", Filtro())).Child;
+        var foto = new RenderTargetBitmap((int)aberta.ActualWidth, (int)aberta.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+        foto.Render(aberta);
+        var imagem = new PngBitmapEncoder();
+        imagem.Frames.Add(BitmapFrame.Create(foto));
+        using (var saida = File.Create(Path.Combine(AppContext.BaseDirectory, "sugestao-seletor.png"))) imagem.Save(saida);
+        Filtro().IsDropDownOpen = false;
+        b.Excluir(chegou);
+        b.Salvar(new(false, blog, "Nota do blog", ""));
+        Clicar(central.Notas);
+        Caso("as anotações contam só anotações", Conta(blog) == "  ·  1 anotação");
+        var pendentes = b.Itens(true).Where(r => r.Agenda!.Categoria == Categoria.Lembrete && !r.Agenda.Concluido).ToList();
+        Clicar(central.Lembretes);
+        Caso("os lembretes contam os pendentes", pendentes.Count(r => r.Projeto == blog) == 1 && Conta(blog) == "  ·  1 lembrete"
+            && Conta(-1) == $"  ·  {pendentes.Count} lembretes");
+        Escolher(loja);
+        bool indica = pendentes.Any(r => r.Projeto == loja) || Textos(Pagina()).Contains("Nenhum resultado em Loja nova, mas há");
+        if (!pendentes.Any(r => r.Projeto == loja)) Clicar(Achado("Ver todos os projetos"));
+        Caso("lembretes vazios também indicam onde há", indica && Textos(Pagina()).Contains("Renovar domínio"));
+        var doBlog = b.Salvar(new(false, blog, "Pauta", "")
+        { Agenda = b.Agendar(new Plano(hoje, Frequencia.Diaria), Categoria.Personalizado, TimeSpan.FromHours(9), DateTime.Now) });
+        Clicar(central.Daily);
+        Caso("os ritos contam os próprios do projeto", Conta(blog) == "  ·  1 rito próprio" && Conta(loja) == "");
+        b.Excluir(doBlog);
 
         // 9. Excluir o rito direto no cartão.
         var rito = b.Salvar(new(false, 0, "Retrospectiva", "")

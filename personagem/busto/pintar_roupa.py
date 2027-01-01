@@ -1,4 +1,4 @@
-"""Pinta as roupas do Claudinei, no mesmo desenrolado do pintar_sueter.py: costuras e dobras em vez de tricô.
+"""Pinta as roupas do Claudenei, no mesmo desenrolado do pintar_sueter.py: costuras e dobras em vez de tricô.
 
 Vermelho: linhas. Azul: sombras das dobras. Uso: python pintar_roupa.py saida.png <camiseta|social|moletom>
 """

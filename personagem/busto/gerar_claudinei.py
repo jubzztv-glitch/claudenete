@@ -1,4 +1,4 @@
-"""Faz tudo o que o app toca do Claudinei: as caras, as cenas e as sequências, com cada roupa e cada corte (uns dez minutos).
+"""Faz tudo o que o app toca do Claudenei: as caras, as cenas e as sequências, com cada roupa e cada corte (uns dez minutos).
 
 Uso: python gerar_claudinei.py [roupa/sequência ...]     (dizendo quais, só refaz elas, e as caras; o resto vem da última vez)
 Com "caras", refaz só as caras.

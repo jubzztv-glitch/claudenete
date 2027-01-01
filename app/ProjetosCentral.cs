@@ -8,6 +8,17 @@ using System.Windows.Controls;
 
 namespace Claudenete;
 
+internal record PastaTrabalho(long Id, string Nome, string Caminho, bool Favorita)
+{
+    public const string SemVinculo = "Sem vínculo com projeto";
+    public string Destaque => (Favorita ? "★ " : "") + Nome;
+    /// <summary>Quantos registros da página aberta o projeto tem. Só para mostrar no seletor: não vai para o banco.</summary>
+    public string Contagem { get; init; } = "";
+    public string Local => Caminho == "" ? "" : "  ·  " + Caminho;
+    public string Original => new DirectoryInfo(Caminho).Name;
+    public override string ToString() => Destaque + Contagem + Local;
+}
+
 internal sealed partial class Caderno
 {
     /// <summary>Excluir não serviria: a pasta voltaria sozinha na próxima abertura, e os registros ficariam sem dono.</summary>
@@ -25,8 +36,10 @@ public partial class Central
         if (id > 0 && !pastas.Any(p => p.Id == id) && banco.Projetos().Find(p => p.Id == id) is { } oculto) pastas.Add(oculto);
     }
 
-    /// <summary>Quem chama define <c>atualizarLista</c>, usada depois de mudar o apelido.</summary>
-    ComboBox CabecalhoProjeto(List<PastaTrabalho> pastas, bool bug, Action<long> escolher)
+    /// <summary>Quem chama define <c>atualizarLista</c>, usada depois de mudar o apelido, e chama <c>contar</c> a cada atualização
+    /// com os registros que já leu. <c>conta</c> diz quais deles entram no número de cada projeto.</summary>
+    (ComboBox escolha, Action<List<Registro>> contar) CabecalhoProjeto(List<PastaTrabalho> pastas, bool bug, Action<long> escolher,
+        (string um, string varios) unidade, Func<Registro, bool> conta)
     {
         var cabecalho = new DockPanel();
         var painel = new StackPanel();
@@ -42,7 +55,21 @@ public partial class Central
         {
             if (!renomeando && escolha.SelectedItem is PastaTrabalho selecionada) Tentar(() => escolher(selecionada.Id));
         };
-        if (projeto <= 0) return escolha;
+        void Contar(List<Registro> itens)
+        {
+            var totais = itens.Where(conta).GroupBy(r => r.Projeto).ToDictionary(g => g.Key, g => g.Count());
+            var contadas = pastas.Select(p => p with { Contagem = Quantos(p.Id < 0 ? totais.Values.Sum() : totais.GetValueOrDefault(p.Id)) }).ToArray();
+            if (contadas.SequenceEqual(escolha.ItemsSource!.Cast<PastaTrabalho>())) return;
+            // Trocar os itens avisa de uma seleção nova, e ninguém escolheu nada.
+            bool antes = renomeando;
+            renomeando = true;
+            int indice = escolha.SelectedIndex;
+            escolha.ItemsSource = contadas;
+            escolha.SelectedIndex = indice;
+            renomeando = antes;
+        }
+        string Quantos(int n) => n == 0 ? "" : $"  ·  {n} {(n == 1 ? unidade.um : unidade.varios)}";
+        if (projeto <= 0) return (escolha, Contar);
         void Travar(bool sim)
         {
             renomeando = sim;
@@ -66,27 +93,31 @@ public partial class Central
                 if (salvou) atualizarLista?.Invoke();
             });
         }, "Editar apelido do projeto");
-        return escolha;
+        return (escolha, Contar);
     }
 
     /// <summary>Um agente grava no projeto da pasta dele. Com outro projeto escolhido aqui, a lista vazia parecia registro perdido.</summary>
-    void SemResultado(StackPanel lista, bool lixo, int outros)
+    void SemResultado(StackPanel lista, string vazio, List<Registro> outros, Action? verTodos)
     {
-        if (outros == 0)
+        if (outros.Count == 0)
         {
-            lista.Children.Add(Rotulo(lixo ? "Lixeira vazia" : "Nenhum resultado. Crie um registro ou ajuste os filtros."));
+            lista.Children.Add(Rotulo(vazio));
             return;
         }
-        var nome = projeto == 0 ? PastaTrabalho.SemVinculo : banco.Projetos().Find(p => p.Id == projeto)?.Nome;
-        lista.Children.Add(Rotulo($"Nenhum resultado em {nome}, mas há {outros} em {(outros == 1 ? "outro projeto" : "outros projetos")}."));
-        if (lixo) return;
-        Botao(Linha(lista), "Ver todos os projetos", () =>
+        var projetos = banco.Projetos();
+        string Nome(long id) => id == 0 ? PastaTrabalho.SemVinculo : projetos.Find(p => p.Id == id)?.Nome ?? "outro projeto";
+        var donos = outros.Select(r => r.Projeto).Distinct().ToList();
+        lista.Children.Add(Rotulo($"Nenhum resultado em {Nome(projeto)}, mas há {outros.Count} em {(donos.Count == 1 ? Nome(donos[0]) : "outros projetos")}."));
+        if (verTodos != null) Botao(Linha(lista), "Ver todos os projetos", verTodos);
+    }
+
+    void SemResultado(StackPanel lista, bool lixo, List<Registro> outros) =>
+        SemResultado(lista, lixo ? "Lixeira vazia" : "Nenhum resultado. Crie um registro ou ajuste os filtros.", outros, lixo ? null : () =>
         {
             var busca = pagina.Children.OfType<TextBox>().First().Text;
             Selecionar(-1);
             pagina.Children.OfType<TextBox>().First().Text = busca;
         });
-    }
 
     void EditorApelido(StackPanel painel, PastaTrabalho alvo, Action<string> avisar, Action<bool> terminar)
     {

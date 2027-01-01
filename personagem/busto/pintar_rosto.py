@@ -3,7 +3,7 @@
 As medidas estão em pixels do desenho aprovado (docs/referencias/garota/4_laranja_petroleo.png).
 Uso: python pintar_rosto.py saida.png [cara] [meio|fechado]
 As caras estão em caras.py; sem nada, sai a neutral. meio e fechado são os dois tempos da piscada.
-Com CARAS=caras_nei no ambiente, sai o rosto do Claudinei, e ao lado dele saida_pelos.png com a barba, o bigode e a sobrancelha.
+Com CARAS=caras_nei no ambiente, sai o rosto do Claudenei, e ao lado dele saida_pelos.png com a barba, o bigode e a sobrancelha.
 """
 import importlib
 import os

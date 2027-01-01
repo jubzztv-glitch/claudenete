@@ -1,4 +1,4 @@
-"""As caras do Claudinei: as da Claudenete com olhos mais estreitos e sem cílios, sobrancelha grossa e boca mais larga.
+"""As caras do Claudenei: as da Claudenete com olhos mais estreitos e sem cílios, sobrancelha grossa e boca mais larga.
 
 Também diz onde crescem a barba e o bigode, que saem numa imagem à parte para o app pintar com a cor do cabelo.
 """

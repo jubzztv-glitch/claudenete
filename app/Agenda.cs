@@ -38,7 +38,9 @@ public partial class Central
         TituloPagina.Text = (string)(dailyAtiva ? Daily : Lembretes).Content; // Dados e armazenamento troca o título
         if (dailyAtiva) { ListarDaily(); return; }
         var pastas = PastasAgenda(true);
-        CabecalhoProjeto(pastas, false, id => { projeto = id; ListarAgenda(); });
+        void Escolher(long id) { projeto = id; ListarAgenda(); }
+        var (_, contar) = CabecalhoProjeto(pastas, false, Escolher, ("lembrete", "lembretes"),
+            r => r.Agenda!.Categoria == Categoria.Lembrete && !r.Agenda.Concluido);
         var topo = Linha(pagina);
         Botao(topo, "+ Novo lembrete", () => EditarLembrete(null), true);
         var origem = Caixa(topo, ["Todas as origens", "Manual", .. Caderno.Agentes], 0, 170);
@@ -52,10 +54,11 @@ public partial class Central
             proximo = DateTime.MaxValue;
             lista.Children.Clear();
             var conhecidos = banco.Projetos();
-            var registros = banco.Itens(true).Where(r => r.Agenda!.Categoria == Categoria.Lembrete && (projeto < 0 || projeto == r.Projeto)
+            var itens = banco.Itens(true);
+            var filtrados = itens.Where(r => r.Agenda!.Categoria == Categoria.Lembrete
                 && (origem.SelectedIndex == 0 || r.Origem == (string)origem.SelectedItem)
-                && (mostrar.IsChecked == true || !r.Agenda!.Concluido)).OrderBy(r => r.Agenda!.Vencimento);
-            foreach (var r in registros)
+                && (mostrar.IsChecked == true || !r.Agenda!.Concluido)).OrderBy(r => r.Agenda!.Vencimento).ToList();
+            foreach (var r in filtrados.Where(r => projeto < 0 || projeto == r.Projeto))
             {
                 var a = r.Agenda!;
                 if (!a.Concluido && a.Vencimento > DateTime.Now && a.Vencimento < proximo)
@@ -81,7 +84,8 @@ public partial class Central
                     AtualizarAgenda();
                 });
             }
-            if (lista.Children.Count == 0) lista.Children.Add(Rotulo("Nenhum lembrete para estes filtros."));
+            if (lista.Children.Count == 0) SemResultado(lista, "Nenhum lembrete para estes filtros.", filtrados, () => Escolher(-1));
+            contar(itens);
             AtualizarLaterais(null);
         }
         origem.SelectionChanged += (_, _) => Tentar(AtualizarAgenda);

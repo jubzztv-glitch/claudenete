@@ -39,7 +39,9 @@ public partial class Central
 
     void ListarDaily()
     {
-        CabecalhoProjeto(PastasAgenda(true), false, id => { projeto = id; ListarAgenda(); });
+        // Rito sem projeto vale para todos e aparece em qualquer escolha: o número é só dos que são daquele projeto.
+        var (_, contar) = CabecalhoProjeto(PastasAgenda(true), false, id => { projeto = id; ListarAgenda(); }, ("rito próprio", "ritos próprios"),
+            r => r.Projeto > 0 && r.Agenda!.Categoria == Categoria.Personalizado && !PlanoAtual(r).Oculto);
         var topo = Linha(pagina);
         Botao(topo, "+ Novo rito", () => ConfigurarRito(null), true);
         Botao(topo, "Histórico", () => HistoricoRitos());
@@ -122,6 +124,7 @@ public partial class Central
                 Botao(acoes, "Abrir " + nome, () => AbrirEncontro(rito, dia), true);
                 Botao(acoes, "Histórico", () => HistoricoRitos(chave));
             }
+            contar(itens);
             AtualizarLaterais(null);
         }
         ocultos.Click += (_, _) => Tentar(Atualizar);

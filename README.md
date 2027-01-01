@@ -24,7 +24,7 @@ A Claudenete resolve isso com uma pessoa em vez de uma notificação. Uma olhada
 - **Jogar em paz:** com um jogo em tela cheia, ela se silencia sozinha e só avisa quando o Claude termina ou para por causa de um erro. Dá para silenciar na mão também.
 - **Abrir seus projetos:** ela lista as pastas em que você já usou o Claude Code. Clique numa e escolha onde abrir: VS Code, IntelliJ, terminal ou app do Claude. Só aparecem os que você tem. Para começar numa pasta nova, use **Outra pasta...**.
 - **Escolher o jeito dela:** padrão, fofinha ou putassa (boca suja, para adultos). As duas últimas também mudam como o Claude fala no chat.
-- **Trocar de companhia:** além dela, há o Claudinei e três bichos: a Kyra e a Lua, cachorras, e a Estrela, gata. Cada bicho tem as próprias cores, cenas e som, e só é baixado quando você o escolhe.
+- **Trocar de companhia:** além dela, há o Claudenei e três bichos: a Kyra e a Lua, cachorras, e a Estrela, gata. Cada bicho tem as próprias cores, cenas e som, e só é baixado quando você o escolhe.
 - **Fazer companhia:** ela pisca, toma café, mexe no celular, boceja, cochila e fica tonta se você a chacoalhar. No Windows, a boca também acompanha a fala do Claude na chamada de voz.
 
 ![O balãozinho com três conversas em andamento, a lista de conversas, a lista de projetos e a escolha do programa para abrir um deles](conversas.png)
@@ -157,7 +157,7 @@ rm -f ~/.local/bin/claudenete ~/.config/autostart/claudenete.desktop ~/.local/sh
 | `app/` | O app do Windows, em C# com WPF |
 | `linux/` | O app do Linux, em C# com Avalonia. Usa parte do código de `app/` |
 | `plugin/` | Os plugins, um para cada sistema: hooks, comando de abrir e instalador |
-| `personagem/busto/` | A Claudenete e o Claudinei em 3D, feitos inteiros por script no Blender |
+| `personagem/busto/` | A Claudenete e o Claudenei em 3D, feitos inteiros por script no Blender |
 | `personagem/bichos/` | A Kyra, a Lua e a Estrela, também por script |
 | `sons/` | Os sons, feitos por script. Os latidos partem de uma gravação CC0 e o miado foi gerado no ElevenLabs |
 | `testes/` | Os testes. Os `.cs` rodam com `dotnet run testes/<nome>.cs`; o `linux.sh` instala e usa a versão do Linux |
@@ -173,7 +173,7 @@ dotnet build app -c Release
 
 Para o Linux, a última linha é `dotnet build linux -c Release`, e dá para compilar de qualquer sistema.
 
-O primeiro comando gera o busto (cerca de 89 MB). O segundo aproveita os mesmos modelos e gera os cortes opcionais (cerca de 108 MB). Sem esse pacote, o menu de corte fica desativado e as cores continuam disponíveis. O terceiro gera o Claudinei (cerca de 172 MB); sem ele, só a Claudenete aparece na Central. Gere os três pacotes novamente se alterar os modelos ou a animação.
+O primeiro comando gera o busto (cerca de 89 MB). O segundo aproveita os mesmos modelos e gera os cortes opcionais (cerca de 108 MB). Sem esse pacote, o menu de corte fica desativado e as cores continuam disponíveis. O terceiro gera o Claudenei (cerca de 172 MB); sem ele, só a Claudenete aparece na Central. Gere os três pacotes novamente se alterar os modelos ou a animação.
 
 Os bichos ficam fora do app e não são necessários para compilar. Para gerar os três, rode `python personagem/bichos/gerar.py`; para usá-los sem baixar, aponte a variável `CLAUDENETE_PERSONAGENS` para a pasta `personagem/pronto`.
 

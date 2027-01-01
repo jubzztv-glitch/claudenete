@@ -101,11 +101,11 @@ var linha = new Thread(() =>
     if (config.Atual.Id != Catalogo.Original) throw new Exception("Troca antes de aplicar");
     Clicar((Button)central.FindName("Confirmar"));
     Clicar((Button)central.FindName("Ajustes"));
-    if (((TextBlock)menu.FindName("Nome")).Text != "Claudinei") throw new Exception("Preferências");
+    if (((TextBlock)menu.FindName("Nome")).Text != "Claudenei") throw new Exception("Preferências");
     volume.Value = 33;
     var salvo = Config.Converter(JsonSerializer.Serialize(config));
     if (salvo.Aparencia != new AparenciaAvatar("careca","moletom","cacau","petroleo",true,true)
-        || salvo.Personalidade != "Putasso" || salvo.Volume != 33) throw new Exception("Perfil do Claudinei");
+        || salvo.Personalidade != "Putasso" || salvo.Volume != 33) throw new Exception("Perfil do Claudenei");
     Clicar((Button)central.FindName("Avatar"));
     Trocar(0);
     Clicar((Button)central.FindName("Confirmar"));
@@ -200,7 +200,7 @@ var linha = new Thread(() =>
     galeria.Frames.Add(BitmapFrame.Create(amostras));
     using var destino = File.Create(Path.Combine(fotosTeste, "gestos.png"));
     galeria.Save(destino);
-    Console.WriteLine($"OK: {total} combinações da Claudenete, {combinacoesNei} do Claudinei, {sequencias.Length} sequências dele, aplicar, cancelar e reabrir.");
+    Console.WriteLine($"OK: {total} combinações da Claudenete, {combinacoesNei} do Claudenei, {sequencias.Length} sequências dele, aplicar, cancelar e reabrir.");
 });
 linha.SetApartmentState(ApartmentState.STA);
 linha.Start();

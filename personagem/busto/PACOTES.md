@@ -1,6 +1,6 @@
 # Pacotes de animação
 
-Cada personagem pode usar uma pasta própria com `busto.zip` e, opcionalmente, `figurino.zip`. O palco recebe o caminho do busto e o provador usa esse mesmo caminho. O figurino é procurado ao lado do busto, só quando necessário. O app inicia com a Claudenete ao lado do executável. O Claudinei vem do `claudinei.zip`, na mesma pasta, e só aparece na Central quando o arquivo existe. Os bichos usam outro formato e são baixados quando alguém os escolhe (veja o fim desta página).
+Cada personagem pode usar uma pasta própria com `busto.zip` e, opcionalmente, `figurino.zip`. O palco recebe o caminho do busto e o provador usa esse mesmo caminho. O figurino é procurado ao lado do busto, só quando necessário. O app inicia com a Claudenete ao lado do executável. O Claudenei vem do `claudinei.zip`, na mesma pasta, e só aparece na Central quando o arquivo existe. Os bichos usam outro formato e são baixados quando alguém os escolhe (veja o fim desta página).
 
 ## Gerar
 
@@ -11,7 +11,7 @@ python personagem/busto/gerar.py
 python personagem/busto/guardarroupa.py
 ```
 
-Para o Claudinei, rode depois o gerador dele. Ele usa as mesmas cenas, mãos, objetos e sequências, com corpo, roupas e cortes próprios.
+Para o Claudenei, rode depois o gerador dele. Ele usa as mesmas cenas, mãos, objetos e sequências, com corpo, roupas e cortes próprios.
 
 ```sh
 python personagem/busto/gerar_claudinei.py

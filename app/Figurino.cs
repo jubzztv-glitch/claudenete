@@ -66,7 +66,7 @@ public static class Figurino
 
     // O material cobre e o tricô petróleo têm paletas distintas no render original.
     // Preserva a luz local, o traço escuro e o alfa pré-multiplicado.
-    // No Claudinei o brilho do cabelo puxa para a luz, e os riscos amarelos do toc-toc não são cabelo.
+    // No Claudenei o brilho do cabelo puxa para a luz, e os riscos amarelos do toc-toc não são cabelo.
     public static void Pintar(Span<byte> pixels, AparenciaAvatar v, bool caneca, bool nei = false)
     {
         var fio = Buscar(Fios, v.CorCabelo);

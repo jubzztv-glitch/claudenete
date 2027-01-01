@@ -1,4 +1,4 @@
-"""Os gestos que só o Claudinei tem: coçar a cabeça, cruzar os braços e dormir de cabeça caída, com o capuz se for moletom.
+"""Os gestos que só o Claudenei tem: coçar a cabeça, cruzar os braços e dormir de cabeça caída, com o capuz se for moletom.
 
 Nos dois primeiros o braço é inteiro, do ombro aos dedos: parado, ele desce reto e a mão fica abaixo da foto; no gesto, dobra no cotovelo.
 Medidas em pixels do desenho (x, profundidade, y), como em celular.py. Só usa numpy: quem monta é claudinei.py e quem mexe é animar.py.

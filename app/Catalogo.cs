@@ -11,12 +11,13 @@ public sealed record Avatar(string Id, string Nome, string Pacote, string[] Sons
 
 public static class Catalogo
 {
+    // O nome é Claudenei. O identificador ficou o antigo, porque já está gravado nas configurações salvas.
     public const string Nei = "claudinei";
     public const string Original = "claudenete";
     static readonly string[] Comuns = ["Gota", Aviso.Padrao, "Vidro", "Sopro", "Toque", "Robozinha"];
     public static readonly Avatar[] Todos = [
         new(Original, "Claudenete", "busto.zip", [.. Comuns, Aviso.TocToc], Aviso.TocToc),
-        new(Nei, "Claudinei", "claudinei.zip", [.. Comuns, Aviso.TocToc], Aviso.TocToc)
+        new(Nei, "Claudenei", "claudinei.zip", [.. Comuns, Aviso.TocToc], Aviso.TocToc)
             { Tedio = ["cocar", "bracos", "celular"], Deita = true },
         new("kyra", "Kyra", "kyra.bicho", [.. Comuns, "Latido"], "Latido", true),
         new("lua", "Lua", "lua.bicho", [.. Comuns, "Latidinho"], "Latidinho", true),

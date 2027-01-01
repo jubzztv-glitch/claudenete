@@ -1,4 +1,4 @@
-"""Medidas do corpo e das roupas do Claudinei, em pixels do desenho, no mesmo formato do sueter.py. Só usa numpy."""
+"""Medidas do corpo e das roupas do Claudenei, em pixels do desenho, no mesmo formato do sueter.py. Só usa numpy."""
 import numpy as np
 
 import sueter

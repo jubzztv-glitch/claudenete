@@ -32,9 +32,9 @@ try
     {
         new App { SomenteRecursos = true, ShutdownMode = ShutdownMode.OnExplicitShutdown }.InitializeComponent();
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
-        Desenhos();
-        Reais();
-        Janela();
+        // Sem argumento roda tudo. "reais" percorre todos os quadros dos três bichos (uns 80 s) e "janela" faz o resto: dá para rodar os dois juntos.
+        if (args is not ["reais"]) { Desenhos(); Janela(); }
+        if (args is not ["janela"]) Reais();
     });
     linha.SetApartmentState(ApartmentState.STA);
     linha.Start();
@@ -152,7 +152,7 @@ void Desenhos()
     b.Personagem = Catalogo.Nei;
     b.Desenhar(neutra);
     Ler();
-    Exigir(b.Personagem == Catalogo.Nei && !antes.SequenceEqual(pontos), "Claudinei");
+    Exigir(b.Personagem == Catalogo.Nei && !antes.SequenceEqual(pontos), "Claudenei");
     b.Personagem = "kyra";
     b.Aparencia = new("ausente", CorCabelo:"ausente");
     Exigir(b.Personagem == "kyra", "Kyra");
@@ -337,7 +337,8 @@ void Janela()
     janela.Close();
     var pacote = File.ReadAllBytes(caminho);
     File.Delete(caminho);
-    using var palco = new Palco();
+    // Só a pasta do teste: na máquina de quem já baixou a Kyra, ela existe de verdade na pasta do sistema.
+    using var palco = new Palco { Pacotes = new(pasta, true) };
     palco.Configurar(c);
     palco.Tocar(true);
     palco.Tocar(false);

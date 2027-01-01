@@ -221,7 +221,7 @@ public partial class Central
         {
             var linha = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis };
             linha.Inlines!.Add(new Avalonia.Controls.Documents.Run(p.Destaque) { FontWeight = FontWeight.Bold });
-            linha.Inlines.Add(new Avalonia.Controls.Documents.Run(p.Local));
+            linha.Inlines.AddRange([new Avalonia.Controls.Documents.Run(p.Contagem) { Foreground = Destaque }, new Avalonia.Controls.Documents.Run(p.Local)]);
             ToolTip.SetTip(linha, p.Caminho);
             return linha;
         });
@@ -368,7 +368,7 @@ public partial class Central
         banco.Diario();
         var pastas = Escopos(true, bugs);
         projeto = (pastas.Find(p => p.Id == projeto) ?? pastas[0]).Id;
-        var escolha = CabecalhoProjeto(pastas, bugs, Selecionar);
+        var (escolha, contar) = CabecalhoProjeto(pastas, bugs, Selecionar, bugs ? ("bug", "bugs") : ("anotação", "anotações"), r => r.Bug == bugs && !r.Excluido);
         var linha = Linha(pagina);
         Botao(linha, bugs ? "+ Novo bug" : "+ Nova anotação", () =>
         {
@@ -426,7 +426,7 @@ public partial class Central
                 .ThenByDescending(r => ordem.SelectedIndex == 1 ? r.Criado : r.Alterado).ToList();
             var encontrados = filtrados.Where(r => projeto < 0 || r.Projeto == projeto).ToList();
             quantidade.Text = $"{encontrados.Count} " + (bugs ? (encontrados.Count == 1 ? "bug" : "bugs") : encontrados.Count == 1 ? "anotação" : "anotações");
-            if (encontrados.Count == 0) SemResultado(lista, lixo, filtrados.Count);
+            if (encontrados.Count == 0) SemResultado(lista, lixo, filtrados);
             foreach (var r in encontrados)
             {
                 var bloco = new StackPanel();
@@ -489,9 +489,9 @@ public partial class Central
                 abrir.Background = Fundo;
             }
         }
-        atualizarLista = () => { itens = banco.Itens(); Mostrar(); AtualizarLaterais(itens); };
-        AtualizarLaterais(itens);
-        Mostrar();
+        void Preencher() { Mostrar(); AtualizarLaterais(itens); contar(itens); }
+        atualizarLista = () => { itens = banco.Itens(); Preencher(); };
+        Preencher();
         ordem.SelectionChanged += (_, _) => Mostrar();
         busca.TextChanged += (_, _) => Mostrar();
         foreach (var c in filtros.Children.OfType<ComboBox>()) c.SelectionChanged += (_, _) => Mostrar();

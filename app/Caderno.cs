@@ -17,15 +17,6 @@ internal static class Limites
     }
 }
 
-internal record PastaTrabalho(long Id, string Nome, string Caminho, bool Favorita)
-{
-    public const string SemVinculo = "Sem vínculo com projeto";
-    public string Destaque => (Favorita ? "★ " : "") + Nome;
-    public string Local => Caminho == "" ? "" : "  ·  " + Caminho;
-    public string Original => new DirectoryInfo(Caminho).Name;
-    public override string ToString() => Destaque + Local;
-}
-
 internal enum Categoria { Lembrete, Atividade, Resumo, Convite, Fechamento, Almoco, Personalizado }
 internal enum Frequencia { Unica, Diaria, Semanal, Mensal }
 

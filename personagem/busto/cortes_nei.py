@@ -1,4 +1,4 @@
-"""Os cortes do Claudinei, feitos com as mechas do cabelo da Claudenete sobre uma casca curta. Executado pelo Blender.
+"""Os cortes do Claudenei, feitos com as mechas do cabelo da Claudenete sobre uma casca curta. Executado pelo Blender.
 
 Cada mecha é dada pelas duas beiras, da raiz à ponta, no desenho de frente, como a franja dela em casca.py.
 """

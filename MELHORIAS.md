@@ -49,7 +49,7 @@ O app usa a pasta da conversa, mesmo quando outra pasta está selecionada na Cen
   - À direita aparece a mesma animação do personagem ativo, com nome e visual aplicados, resumo e atividade recente. A escolha acompanha o avatar do usuário, hoje disponível apenas como Claudenete.
 - [x] Usuário validou as laterais e o posicionamento em dois monitores.
 - [x] Atalhos nas laterais para Lembretes e Ritos. Ambos filtram por projeto. A origem fica só em Lembretes.
-- [ ] Reservar a criação da Kyra, do Claudinei e dos dois personagens a definir para a sessão de Blender. Manter o rabo de cavalo e o suéter padrão no plano da Claudenete.
+- [ ] Reservar a criação da Kyra, do Claudenei e dos dois personagens a definir para a sessão de Blender. Manter o rabo de cavalo e o suéter padrão no plano da Claudenete.
 - [ ] Avaliar em etapas posteriores os avisos do PR #3. Manter Bugs e Anotações com seleção de projeto dentro da aba.
 
 ### Lembretes e Ritos na beta local do Windows
@@ -73,7 +73,7 @@ As seções abaixo registram o diagnóstico original e propostas futuras. O anda
 
 **Primeira decisão recomendada** — Manter o Blender na produção das animações e o reprodutor atual no aplicativo. O primeiro resultado útil é alternar entre Claudenete e Kyra sem substituir arquivos, perder uma conversa ou reiniciar o app. A Kyra vetorial serve para provar essa troca enquanto a versão 3D é preparada.
 
-Este documento propõe **um avatar ativo por vez**, com preferências individuais. Vários avatares simultâneos exigiriam definir quem representa cada sessão, recebe avisos e influencia o chat. Uso **Claudinei** como nome provisório e um identificador independente da grafia exibida.
+Este documento propõe **um avatar ativo por vez**, com preferências individuais. Vários avatares simultâneos exigiriam definir quem representa cada sessão, recebe avisos e influencia o chat. Uso **Claudenei** como nome provisório e um identificador independente da grafia exibida.
 
 ### Base da análise
 
@@ -153,7 +153,7 @@ Os tempos têm efeito funcional. A volta de 48 quadros dura 4 segundos. O trecho
 ### Da referência vetorial ao 3D
 
 1. Gerar uma folha de poses da Kyra do PR e aprovar silhueta, cores, focinho, olhos, orelhas e coleira. Usar as poses como referência para modelagem. O ZIP só contém pixels e metadados.
-2. Separar de [montar_busto.py](personagem/busto/montar_busto.py) câmera, luz, escala e renderização comuns. Criar geometria e controles próprios para cabeça, mandíbula, língua, orelhas e patas. Para Claudinei, reaproveitar a base humana e testar proporções, cabelo e roupa.
+2. Separar de [montar_busto.py](personagem/busto/montar_busto.py) câmera, luz, escala e renderização comuns. Criar geometria e controles próprios para cabeça, mandíbula, língua, orelhas e patas. Para Claudenei, reaproveitar a base humana e testar proporções, cabelo e roupa.
 3. Provar primeiro `parada`, piscada, boca e `toctoc`. Conferir alinhamento e objetos que passam à frente do rosto. O corte da boca hoje é 402 na referência de 1024 e a conversão de cor do gerador humano usa uma pele de referência. Parametrizar o corte e testar máscaras próprias para focinho e pelagem.
 4. Completar as demais ações em módulos por espécie, reaproveitando tempos de [animar.py](personagem/busto/animar.py). Exportar o mesmo formato, comparar quadros-chave lado a lado com o PR e revisar movimentos em velocidade normal. Liberar o gato depois que um segundo animal puder reutilizar essa base.
 
@@ -164,7 +164,7 @@ Os tempos têm efeito funcional. A volta de 48 quadros dura 4 segundos. O trecho
 | Avatar | Opções iniciais | Personalização sugerida |
 |---|---|---|
 | Claudenete | Padrão, Fofinha, Putassa | Cabelo, roupa e respectivas cores |
-| Claudinei | Padrão, Fofinho, Putasso | Mesmas categorias, peças compatíveis |
+| Claudenei | Padrão, Fofinho, Putasso | Mesmas categorias, peças compatíveis |
 | Kyra | Comportamento neutro até decidir com o autor | Coleira e cor |
 | Gato | Neutro inicialmente | Acessórios a definir |
 
@@ -241,7 +241,7 @@ Cada linha pode virar uma sessão independente de planejamento e implementação
 | 2 | Catálogo, migração e troca com Kyra vetorial | Instalação antiga abre igual. Alternar durante trabalho, aviso e ocultação preserva sessões, sem ZIP preso ou som duplicado. |
 | 3 | Personalidade por personagem | Trocar entre três estilos e um animal neutro sem deixar instrução antiga no Claude. Reiniciar e recuperar preferências. |
 | 4 | Central independente | Configurar nas duas plataformas sem cobrir o avatar ou perder edição ao mudar o foco. |
-| 5 | Claudinei e base humana modular | Validar as nove ações e os três estilos com textos próprios. |
+| 5 | Claudenei e base humana modular | Validar as nove ações e os três estilos com textos próprios. |
 | 6 | Kyra 3D e Latido | Comparar com as poses do PR, conferir boca, pata e áudio nos dois sistemas. O som pode ser tratado antes em sessão separada. |
 | 7 | Cabelo, roupa e cores | Aprovar prévia e persistência, medir custo e verificar sobreposições em movimento. |
 | 8 | Gato | Registrar um novo pacote sem adicionar condições por espécie ao palco. |

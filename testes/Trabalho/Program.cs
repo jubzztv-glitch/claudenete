@@ -538,7 +538,7 @@ static class Testes
         }
         Falha<ArgumentException>(() => b.Alterar(inicial with { Nome = new string('a', Limites.Apelido + 1) }));
         Apelidar("Loja de testes");
-        Exigir((PastaTrabalho)selecao.SelectedItem == (inicial with { Nome = "Loja de testes" }));
+        Exigir((PastaTrabalho)selecao.SelectedItem with { Contagem = "" } == (inicial with { Nome = "Loja de testes" }));
         Exigir(b.Projetos().Single(p => p.Id == inicial.Id).Caminho == inicial.Caminho);
         Exigir(b.Acesso(new("Codex", inicial.Caminho, false, "", "", "")) == agente);
         var original = b.Itens().Single(i => i.Bug);

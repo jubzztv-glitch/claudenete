@@ -16,7 +16,7 @@ Cada quadro sai em duas fotos:
   tapado_NN.png  só o pedaço do rosto, pintado de preto: mostra o que cobre a pele (franja, óculos, sombra).
 Com as duas, o app põe qualquer cara por baixo da franja e dos óculos, sem precisar de outra sequência.
 
-O arquivo do Claudinei (claudinei.py) traz vários cortes de cabelo: aí cada quadro sai uma vez por corte, em <saída>/<corte>.
+O arquivo do Claudenei (claudinei.py) traz vários cortes de cabelo: aí cada quadro sai uma vez por corte, em <saída>/<corte>.
 
 Uso: blender -b --factory-startup <pasta>/busto.blend -P animar.py -- <pasta de saída> [parte/partes] [sequência]
 As partes servem para rodar mais de um Blender ao mesmo tempo.
@@ -348,7 +348,7 @@ def em_metros(q):
 
 
 def gesto(nome, k, p, peca, mapa):
-    """Os do Claudinei (gestos_nei.py): os braços dobram, e a cabeça inclina inteira, com o pescoço acompanhando."""
+    """Os do Claudenei (gestos_nei.py): os braços dobram, e a cabeça inclina inteira, com o pescoço acompanhando."""
     fase = k / 48
     if peca.startswith("z_"):
         return em_metros(gestos.zes(k, em_pixels(p), int(peca[2]))) if nome == "dormindo" else p * 0 - 50
