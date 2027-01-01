@@ -68,6 +68,8 @@ sleep 4; grep -q aviso.wav "$HOME/falsos/paplay.txt" && head -c 4 "$conf/aviso.w
 
 janela() { xdotool search --onlyvisible --name '^Claudenete$' | head -n1; }
 medir() { eval "$(xdotool getwindowgeometry --shell "$(janela)" | sed 's/^/J/')"; }
+# O xdotool soma a barra de título duas vezes. O xwininfo diz onde o conteúdo começa.
+onde() { xwininfo -id "$1" | awk -v p="$2" '/Absolute upper-left X/{print p "X=" $NF} /Absolute upper-left Y/{print p "Y=" $NF} /^ *Width:/{print p "WIDTH=" $NF} /^ *Height:/{print p "HEIGHT=" $NF}'; }
 clica() { xdotool mousemove "$1" "$2"; sleep 0.4; xdotool click 1; sleep 0.8; }
 medir; echo "janela ${JWIDTH}x$JHEIGHT em $JX,$JY"
 [ "$JWIDTH" = 340 ] && [ $((JX + JWIDTH)) -gt 1300 ] && [ $((JY + JHEIGHT)) -gt 780 ]; caso "aparece no canto de baixo" $? "$JX,$JY ${JWIDTH}x$JHEIGHT"
@@ -94,13 +96,18 @@ xdotool mousemove $((JX + 150)) $((JY + 150)) click 4 click 4 click 4; sleep 1; 
 xdotool mousemove $((JX + 3)) $((JY + 3)); sleep 0.5; xdotool mousedown 1; for i in $(seq 1 10); do xdotool mousemove_relative 5 5; sleep 0.03; done; xdotool mouseup 1; sleep 1
 largura=$JWIDTH direita=$((JX + JWIDTH)); medir; [ "$JWIDTH" -lt $((largura - 30)) ] && [ $((JX + JWIDTH - direita)) -ge -2 ] && [ $((JX + JWIDTH - direita)) -le 2 ]; caso "encolhe pela moldura, com o outro lado parado" $? "$largura para $JWIDTH, direita $direita para $((JX + JWIDTH))"
 
+medir
+# Deixa livre o lado direito da Central.
+xdotool mousemove $((JX + 90)) $((JY + 100)) mousedown 1
+for i in $(seq 10); do xdotool mousemove_relative 29 0; sleep .04; done
+xdotool mouseup 1; sleep 1
 botao 3; sleep 0.5; foto 6-opcoes
 topo=$((JY + JHEIGHT - 56 - 8))
 central=$(xdotool search --onlyvisible --name '^Central da Claudenete$' | head -n1)
-eval "$(xdotool getwindowgeometry --shell "$central" | sed 's/^/C/')"
-clica $((CX + CWIDTH - 100)) $((CY + 130))
-xdotool key End Return; sleep 0.3
-clica $((CX + CWIDTH - 76)) $((CY + CHEIGHT - 42)); foto 7-fofinha
+eval "$(onde "$central" C)"
+clica $((CX + CWIDTH - 120)) $((CY + 211))
+xdotool key Home Down Down Return; sleep 0.5; foto 7-escolheu
+clica $((CX + CWIDTH - 90)) $((CY + CHEIGHT - 40)); foto 7-fofinha
 grep -q Fofinha "$conf/config.json"; caso "troca para a Fofinha no menu" $? "$(cat "$conf/config.json")"
 manda UserPromptSubmit ',"prompt":"oi"' | python3 -c 'import json,sys; d=json.load(sys.stdin)["hookSpecificOutput"]; assert "Fofinha" in d["additionalContext"]'; caso "o Claude recebe o jeito dela" $?
 xdotool key alt+F4; sleep 0.5
@@ -197,14 +204,9 @@ FIM
 chmod +x "$HOME/.local/bin/gnome-terminal"
 mkdir -p "$CODEX_HOME" "$COPILOT_HOME"
 echo '{"hooks":{"outra":[{"hooks":[{"type":"command","command":"echo meu"}]}]}}' > "$CODEX_HOME/hooks.json"
-medir
-# Deixa livre o lado direito da Central.
-xdotool mousemove $((JX + 90)) $((JY + 100)) mousedown 1
-for i in $(seq 10); do xdotool mousemove_relative 29 0; sleep .04; done
-xdotool mouseup 1; sleep 1
 botao 3
 central=$(xdotool search --onlyvisible --name '^Central da Claudenete$' | head -n1)
-eval "$(xdotool getwindowgeometry --shell "$central" | sed 's/^/C/')"
+eval "$(onde "$central" C)"
 na_central() { clica $((CX + $1)) $((CY + $2)); }
 na_central 48 166 # Bugs cadastra a pasta da lista de projetos
 na_central 48 239 # Agentes
@@ -251,7 +253,7 @@ pedir_registro() {
     clica $((JX + JWIDTH * 16 / 100)) $((JY + JHEIGHT * 13 / 100))
     fila=$(xdotool search --onlyvisible --name '^Claudenete · Aprovações$' | head -n1)
     if [ -n "$fila" ]; then
-        eval "$(xdotool getwindowgeometry --shell "$fila" | sed 's/^/F/')"
+        eval "$(onde "$fila" F)"
         foto "pedido-$agente"
         clica $((FX + (aceitar ? 370 : 290))) $((FY + FHEIGHT - 37))
     else caso "mostrou aprovação do $agente" 1; fi
