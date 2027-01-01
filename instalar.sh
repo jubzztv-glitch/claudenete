@@ -44,7 +44,7 @@ Achei esse em $claude"
 
     echo "Este instalador vai:"
     echo "  - colocar o plugin da Claudenete no seu Claude Code ($versao);"
-    echo "  - baixar o app, cerca de 240 MB, para ${XDG_DATA_HOME:-$HOME/.local/share}/Claudenete;"
+    echo "  - baixar o app, cerca de 410 MB, para ${XDG_DATA_HOME:-$HOME/.local/share}/Claudenete;"
     echo "  - criar um atalho no menu de programas e o comando claudenete no terminal."
     echo
     echo "Ela passa a abrir junto com o sistema e com o Claude Code. Dá para desligar no menu de 3 pontinhos dela."

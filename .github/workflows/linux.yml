@@ -26,6 +26,9 @@ jobs:
           python3 plugin/empacotar_linux.py
           mv plugin/pronto/Claudenete-linux-*.tar.gz obra/pacote.tar.gz
           cp -r plugin obra/plugin && rm -rf obra/plugin/pronto
+          # A lista pública aponta para o plugin já lançado. Aqui vale o desta versão.
+          mkdir -p obra/plugin/.claude-plugin
+          echo '{"name":"claudenete","owner":{"name":"Jubs"},"plugins":[{"name":"claudenete-linux","source":"./claudenete-linux","description":"Teste"}]}' > obra/plugin/.claude-plugin/marketplace.json
       - uses: actions/upload-artifact@v4
         with: { name: obra, path: obra, include-hidden-files: true, compression-level: 0, retention-days: 3 }
   usar:
