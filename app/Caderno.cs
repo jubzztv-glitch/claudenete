@@ -448,7 +448,7 @@ internal sealed partial class Caderno : IDisposable
         {
             alvo = Atual(p.Alvo);
             if (alvo == null || alvo.Excluido || alvo.Projeto != id || alvo.Bug != p.Bug || alvo.Agenda?.Categoria != p.Agenda?.Categoria)
-                throw new UnauthorizedAccessException();
+                throw new UnauthorizedAccessException("Este ID não é de um registro deste tipo neste projeto.");
         }
         if (p.Tipo == Recurso.Lembrete)
         {
@@ -456,7 +456,8 @@ internal sealed partial class Caderno : IDisposable
             Limites.Validar("Descrição", p.Texto, Limites.TextoLembrete, alvo?.Texto);
         }
         var modo = Acesso(p, alvo);
-        if (id == 0 || modo is not (Permissao.Permitir or Permissao.Perguntar)) throw new UnauthorizedAccessException();
+        if (id == 0 || modo is not (Permissao.Permitir or Permissao.Perguntar))
+            throw new UnauthorizedAccessException(id == 0 ? $"A pasta {p.Pasta} não está cadastrada na Central." : $"A Central não permite que o {p.Agente} faça isto. Confira a página Agentes.");
         var dados = p.Tipo == Recurso.Daily ? JsonSerializer.Serialize(new { p.Alvo, p.Tipo, p.Titulo, p.Texto })
             : p.Agenda != null ? JsonSerializer.Serialize(new { p.Alvo, p.Agenda, p.Titulo, p.Texto })
             : p.Alvo == 0 ? JsonSerializer.Serialize(new { p.Bug, p.Titulo, p.Texto })
@@ -475,11 +476,12 @@ internal sealed partial class Caderno : IDisposable
         transacao = tx;
         try
         {
-            if (ProjetoId(p.Pasta) != id || Acesso(p, alvo) != modo || !Directory.Exists(p.Pasta)) throw new UnauthorizedAccessException();
+            if (ProjetoId(p.Pasta) != id || Acesso(p, alvo) != modo || !Directory.Exists(p.Pasta))
+                throw new UnauthorizedAccessException("A permissão ou a pasta mudou enquanto o pedido esperava. Peça de novo.");
             if (Repetido() is var existente && existente != 0) return existente;
             if (alvo != null && (Atual(alvo.Id) is not { } atual
                 || atual.Projeto != id || atual.Origem != alvo.Origem || atual.Criado != alvo.Criado))
-                throw new UnauthorizedAccessException();
+                throw new UnauthorizedAccessException("O registro mudou enquanto o pedido esperava. Peça de novo.");
             var agenda = p.Tipo == Recurso.Daily ? alvo?.Agenda : p.Agenda;
             if (agenda != null && alvo?.Agenda?.Plano is { } plano && p.Tipo != Recurso.Daily)
                 agenda = agenda with { Plano = plano with { Inicio = agenda.Quando.Date, Unidade = agenda.Frequencia,

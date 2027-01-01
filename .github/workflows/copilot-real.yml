@@ -1,0 +1,27 @@
+# O Copilot de verdade, com um modelo de mentira, conversa com ela (testes/copilot-real.sh).
+name: Copilot real
+on:
+  workflow_dispatch:
+  push:
+    branches: [linux-1.5.0]
+permissions:
+  contents: read
+jobs:
+  usar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends xvfb tmux libfontconfig1 libsm6 libice6 >/dev/null & apt=$!
+          mkdir -p personagem/pronto /tmp/copilot
+          curl -fsSL https://github.com/jubzztv-glitch/claudenete/releases/download/v1.5.0/Claudenete-1.5.0.zip -o /tmp/w.zip
+          unzip -q -j /tmp/w.zip busto.zip claudinei.zip figurino.zip -d personagem/pronto
+          v=$(curl -fsSL https://registry.npmjs.org/@github/copilot/latest | jq -r .version)
+          curl -fsSL "https://registry.npmjs.org/@github/copilot-linux-x64/-/copilot-linux-x64-$v.tgz" | tar -xz -C /tmp/copilot
+          dotnet publish linux/Claudenete.csproj -c Release -r linux-x64 --self-contained -o /tmp/ela
+          wait $apt
+      - run: xvfb-run -a bash testes/copilot-real.sh /tmp/ela/Claudenete /tmp/copilot/package/copilot
+        timeout-minutes: 4

@@ -214,12 +214,12 @@ public partial class Central
         IncluirOculto(pastas, id);
         var caixa = Caixa(pai, pastas.ToArray(), pastas.FindIndex(p => p.Id == id));
 #if LINUX
-        caixa.ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<PastaTrabalho>((p, _) =>
+        caixa.ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<PastaTrabalho?>((p, _) => // nulo quando a página troca e a caixa fica sem escolha
         {
             var linha = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis };
-            linha.Inlines!.Add(new Avalonia.Controls.Documents.Run(p.Destaque) { FontWeight = FontWeight.Bold });
-            linha.Inlines.AddRange([new Avalonia.Controls.Documents.Run(p.Contagem) { Foreground = Destaque }, new Avalonia.Controls.Documents.Run(p.Local)]);
-            ToolTip.SetTip(linha, p.Caminho);
+            linha.Inlines!.Add(new Avalonia.Controls.Documents.Run(p?.Destaque) { FontWeight = FontWeight.Bold });
+            linha.Inlines.AddRange([new Avalonia.Controls.Documents.Run(p?.Contagem) { Foreground = Destaque }, new Avalonia.Controls.Documents.Run(p?.Local)]);
+            ToolTip.SetTip(linha, p?.Caminho);
             return linha;
         });
 #else

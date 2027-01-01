@@ -35,10 +35,13 @@ internal static partial class PedidoLocal
                 (projeto, pedido) => CanalAprovacoes.Consultar(pedido.ComProjeto(projeto)) ?? Confirmar(projeto, pedido));
             return 0;
         }
-        catch (UnauthorizedAccessException) { return 3; }
-        catch (OperationCanceledException) { return 4; }
-        catch (ArgumentException) { return 2; }
-        catch (Exception) { return 5; }
+        catch (Exception e)
+        {
+#if LINUX
+            Console.Error.WriteLine(e is OperationCanceledException ? "A pessoa recusou." : e.Message);
+#endif
+            return e switch { UnauthorizedAccessException => 3, OperationCanceledException => 4, ArgumentException => 2, _ => 5 };
+        }
     }
 
 #if !LINUX

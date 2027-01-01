@@ -150,6 +150,10 @@ try
     Caso("cancelar preserva", banco.Atual(r.Id) != null);
     Excluir(true);
     Caso("confirma e exclui", banco.Atual(r.Id) == null);
+    // Ao excluir, a página troca e a tela pode desenhar a caixa de projetos sem escolha: isto fechava o app.
+    Botao("+ Novo lembrete");
+    Caso("caixa de projetos sem escolha", Controles<ComboBox>().First(x => x.ItemTemplate != null).ItemTemplate!.Build(null) is TextBlock);
+    Botao("Cancelar");
     Clicar(c.Daily);
     Tela("ritos");
     Botao("+ Novo rito");
