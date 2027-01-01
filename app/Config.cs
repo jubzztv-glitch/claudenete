@@ -44,6 +44,11 @@ public class Config
     public string AbrirCom { get; set; } = ""; // e o agente
     public Dictionary<string, DateTime> Pastas { get; set; } = []; // as que já estiveram na lista de projetos, e quando foram usadas
 
+#if LINUX
+    public bool AparecerNoAviso { get; set; } = true;
+    public bool MinimizarSozinha { get; set; }
+#endif
+
     public static Config Converter(string json)
     {
         var config = JsonSerializer.Deserialize<Config>(json) ?? new();

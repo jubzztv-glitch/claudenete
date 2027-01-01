@@ -74,9 +74,6 @@ public partial class Central
             {
                 sincronizar.Stop();
                 atraso.Stop();
-#if LINUX
-                banco?.Dispose();
-#endif
             };
             Activated += (_, _) => { if (atualizarLista != null && concluir == null) Sincronizar(atualizarLista); };
         }
@@ -96,14 +93,12 @@ public partial class Central
                     .Concat(config.Perfil.Projetos.Keys).Distinct();
                 foreach (var pasta in sugestoes.Where(Directory.Exists)) banco.Adicionar(pasta);
             }
-#if !LINUX
             if (agendaAtiva)
             {
                 projeto = destino ?? -1;
                 ListarAgenda();
                 return;
             }
-#endif
             if (destino.HasValue) Selecionar(destino.Value);
             else
             {
@@ -123,7 +118,7 @@ public partial class Central
 #if !LINUX
         Rolagem.ScrollToTop();
 #else
-        RolagemTrabalho.ScrollToHome();
+        Rolagem.ScrollToHome();
 #endif
     }
     bool Tentar(Action acao)
@@ -167,6 +162,8 @@ public partial class Central
         pagina.Children.Clear();
 #if !LINUX
         Rolagem.ScrollToTop();
+#else
+        Rolagem.ScrollToHome();
 #endif
     }
     static TextBlock Rotulo(string texto, double tamanho = 14, bool destaque = false) => new()
@@ -317,39 +314,11 @@ public partial class Central
     }
 
 #if LINUX
-    Window Confirmacao(Registro r)
-    {
-        var tipo = r.Bug ? "bug" : "anotação";
-        var painel = new StackPanel { Margin = new Thickness(22) };
-        var janela = new Window {
-            Title = "Excluir " + tipo, Width = 460, SizeToContent = SizeToContent.Height,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Background = Fundo, Content = painel
-        };
-        painel.Children.Add(Rotulo($"Excluir {tipo} definitivamente?", 20, true));
-        painel.Children.Add(Rotulo($"#{r.Id}   {r.Titulo}", 16));
-        painel.Children.Add(Rotulo("O registro e seu histórico serão apagados sem passar pela lixeira. Backups anteriores podem conter cópias."));
-        var linha = Linha(painel);
-        linha.HorizontalAlignment = HorizontalAlignment.Right;
-        var cancelar = Botao(linha, "Cancelar", () => janela.Close());
-        cancelar.IsCancel = true;
-        var sim = Botao(linha, "Excluir", () => {
-            janela.Close(true);
-        });
-        sim.Background = new SolidColorBrush(Color.FromRgb(164,45,56));
-        return janela;
-    }
-
-#else
-    static Window Confirmacao(Registro r) => new ConfirmarExclusao(r);
-#endif
-
-#if LINUX
     async
 #endif
     void Excluir(Registro item, Action voltar)
     {
-        var janela = Confirmacao(item);
+        var janela = new ConfirmarExclusao(item);
         bool rearmar = atraso.IsEnabled;
         atraso.Stop();
 #if LINUX
@@ -650,9 +619,7 @@ public partial class Central
             config.Agentes.Ativa = false;
             SalvarRegras();
             banco.Restaurar(arquivos[seletor.SelectedIndex]);
-#if !LINUX
             datasRitos.Clear();
-#endif
             Selecionar(-1);
             avisoDados.Text = "Backup restaurado.";
         });

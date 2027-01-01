@@ -88,6 +88,10 @@
         </Style>
 
         <!-- Os botões redondos embaixo dela. O desenho de cada um é um Path numa grade de 24. -->
+        <Style Selector=":is(Button)">
+            <Setter Property="ToolTip.Placement" Value="Top"/>
+            <Setter Property="ToolTip.VerticalOffset" Value="-4"/>
+        </Style>
         <Style Selector="Button.redondo">
             <Setter Property="Width" Value="34" />
             <Setter Property="Height" Value="34" />

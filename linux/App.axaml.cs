@@ -21,6 +21,7 @@ public partial class App : Application
     Personalidade jeito = null!;
     Escuta? escuta;
     CanalAprovacoes? aprovacoes;
+    FilaSonora filaSonora = null!;
     readonly Aviso sino = new();
     NativeMenuItem itemMostrar = null!, itemSilenciar = null!;
 
@@ -37,6 +38,9 @@ public partial class App : Application
         config = Config.Ler();
         balao = new();
         personagem = new(config);
+        filaSonora = new(() => { Calar(); return humor.Quieta; });
+        personagem.Foi += Visto;
+        personagem.Menu.TrocouPresenca += config.Salvar;
         personagem.PediuSilencio += () => Silenciar(!config.Silencioso);
         personagem.Abertas = humor.Abertas;
         personagem.QuemChamou = () => humor.UltimaQueChamou;
@@ -53,7 +57,7 @@ public partial class App : Application
             if (config.Personalidade != jeito.Nome) AplicarPersonalidade();
             else config.Salvar();
         };
-        personagem.Menu.TrocouAviso += () => { config.Salvar(); Chamar(config.Perfil.AvisoPara(null)); };
+        personagem.Menu.TrocouAviso += () => { config.Salvar(); var som = config.Perfil.AvisoPara(null); filaSonora.Enfileirar(() => Chamar(som), true); };
         personagem.Menu.TrocouJogo += config.Salvar;
         personagem.Menu.TrocouAbertura += () =>
         {
@@ -66,14 +70,10 @@ public partial class App : Application
         {
             if (!chegou) return;
             Calar();
-            if (!humor.Quieta) sino.TocarSino(config.Volume);
+            if (!humor.Quieta) filaSonora.Enfileirar(() => sino.TocarSino(config.Volume));
         };
-        personagem.Bateu += () =>
-        {
-            if (pendente is not { } som) return;
-            pendente = null;
-            Tocar(som);
-        };
+        personagem.Bateu += filaSonora.Batida;
+        IniciarAgenda();
 
         humor.Mudou += personagem.Mostrar;
         humor.Avisar += Avisar;
@@ -84,6 +84,8 @@ public partial class App : Application
             humor.Passar(DateTime.UtcNow);
             _ = Interrupcao.Conferir(humor);
             Ocupar();
+            ConferirPresenca(DateTime.UtcNow);
+            if (convite != null) Janelas.Firmar(convite);
             Janelas.Firmar(personagem);
             Janelas.Firmar(balao);
             Janelas.Firmar(personagem.Fila);
@@ -94,6 +96,8 @@ public partial class App : Application
         {
             Personalidade.Recolher();
             Ligacao.EntregarDaily(null);
+            filaSonora.Parar();
+            PararAgenda();
             escuta?.Dispose();
             aprovacoes?.Dispose();
         };
@@ -103,7 +107,7 @@ public partial class App : Application
         Mostrar();
         aprovacoes = new(Dispatcher.UIThread, (pedido, cancelamento) =>
         {
-            if (!personagem.IsVisible || personagem.WindowState == WindowState.Minimized) Mostrar();
+            Aparecer();
             return personagem.Fila.Pedir(pedido, cancelamento);
         });
         _ = aprovacoes.Escutar();
@@ -121,7 +125,9 @@ public partial class App : Application
     void Receber(Evento evento)
     {
         if (evento.Nome == Programa.Aparecer) { Mostrar(); return; }
+        Calar();
         humor.Receber(evento, DateTime.UtcNow);
+        if (evento.Nome == "SessionEnd") Visto(evento.Sessao);
         Ocupar();
     }
 
@@ -157,6 +163,7 @@ public partial class App : Application
 
     void Mostrar()
     {
+        voltar = null;
         personagem.Show();
         personagem.WindowState = WindowState.Normal;
     }
@@ -182,17 +189,19 @@ public partial class App : Application
         personagem.Vestir(jeito);
     }
 
-    SomDoAviso? pendente, carregado;
+    SomDoAviso? carregado;
 
     void Avisar(Momento momento, string conversa)
     {
-        Chamar(config.Perfil.AvisoPara(humor.PastaDoAviso));
-        balao.Dizer(jeito.Frase(momento), personagem, conversa);
+        Aparecer();
+        var som = config.Perfil.AvisoPara(humor.PastaDoAviso);
+        filaSonora.Enfileirar(() => Chamar(som), momento != Momento.Esperando);
+        DarRecado(momento, conversa);
     }
 
     void Chamar(SomDoAviso som)
     {
-        if (som.Som == config.Atual.SomDaBatida && personagem.Bater()) pendente = som;
+        if (som.Som == config.Atual.SomDaBatida && personagem.Bater()) filaSonora.AguardarBatida(() => Tocar(som));
         else Tocar(som);
     }
 

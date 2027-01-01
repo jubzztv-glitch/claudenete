@@ -35,14 +35,12 @@ public partial class Central
         var opcoes = banco.Itens().Where(i => !i.Excluido && i.Bug != r.Bug).ToArray();
         foreach (var item in opcoes.Where(i => ids.Contains(i.Id)))
             Botao(Linha(pagina), $"#{item.Id}  {item.Titulo}", () => Editar(item));
-#if !LINUX
         foreach (var lembrete in ids.Select(banco.Atual).OfType<Registro>().Where(i => i.Agenda?.Categoria == Categoria.Lembrete))
             Botao(Linha(pagina), "Lembrete · " + lembrete.Titulo, () =>
             {
                 Abrir(false, Lembretes, lembrete.Projeto);
                 EditarLembrete(lembrete);
             });
-#endif
         var outros = opcoes.Where(i => !ids.Contains(i.Id)).ToArray();
         if (outros.Length > 0)
         {

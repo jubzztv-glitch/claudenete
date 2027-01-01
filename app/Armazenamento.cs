@@ -1,11 +1,22 @@
+using System.Globalization;
+#if LINUX
+using Avalonia.Controls;
+#else
 using System.Windows;
 using System.Windows.Controls;
+#endif
 
 namespace Claudenete;
 
 public partial class Central
 {
-    static string Tamanho(long bytes) => bytes < 1024 * 1024 ? $"{bytes / 1024d:N1} KB" : $"{bytes / 1048576d:N1} MB";
+#if LINUX
+    static readonly CultureInfo Numeros = Brasil;
+#else
+    static CultureInfo Numeros => CultureInfo.CurrentCulture;
+#endif
+    static string Tamanho(long bytes) => bytes < 1024 * 1024
+        ? (bytes / 1024d).ToString("N1", Numeros) + " KB" : (bytes / 1048576d).ToString("N1", Numeros) + " MB";
 
     void Armazenamento()
     {
@@ -25,7 +36,9 @@ public partial class Central
         var arquivar = ChaveUI(painel, "Exportar JSON antes de limpar", banco.Opcao("arquivar") == 1);
         painel.Children.Add(Rotulo("A limpeza semanal preserva itens protegidos, configurações, bugs e anotações. Cópias antigas e exportações permanecem em disco.", 13));
         painel.Children.Add(Rotulo("Exportações em " + System.IO.Path.Combine(RaizTeste ?? Config.Pasta, "exportacoes"), 12));
+#if !LINUX
         arquivar.Style = (Style)PainelAgentes.FindResource("Interruptor");
+#endif
         var opcoes = Linha(pagina);
         Botao(opcoes, "Salvar preferências", () =>
         {

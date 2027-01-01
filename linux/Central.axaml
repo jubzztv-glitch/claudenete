@@ -3,7 +3,7 @@
         xmlns:local="clr-namespace:Claudenete"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Central da Claudenete" WindowStartupLocation="CenterScreen"
-        Width="804" Height="620" CanResize="False"
+        Width="804" Height="620" MinWidth="804" MinHeight="620" CanResize="True"
         Background="#103238" Foreground="#F2FAFA"  FontSize="14">
     <Window.Styles>
         <Style Selector="Button#Trocar:pointerover Image">
@@ -43,35 +43,87 @@
         <Style Selector="CheckBox:not(.opcao):disabled">
             <Setter Property="Opacity" Value="0.5"/>
         </Style>
+        <Style Selector="Button">
+            <Setter Property="Background" Value="#204951"/>
+            <Setter Property="Foreground" Value="#F2FAFA"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="CornerRadius" Value="10"/>
+        </Style>
+        <Style Selector="StackPanel#Menu Button">
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="Padding" Value="12,8"/>
+        </Style>
+        <Style Selector="ComboBox">
+            <Setter Property="Background" Value="#1A444B"/>
+            <Setter Property="CornerRadius" Value="9"/>
+            <Setter Property="Padding" Value="9,4"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
     </Window.Styles>
     <Grid Background="#103238">
         <Grid.ColumnDefinitions><ColumnDefinition Width="166"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
         <Border Background="#0B292E" Padding="13,24">
             <DockPanel>
-                <StackPanel DockPanel.Dock="Top">
+                <StackPanel x:Name="Menu" DockPanel.Dock="Top">
                     <TextBlock Text="Claudenete" FontSize="20" FontWeight="SemiBold" Margin="10,0,0,31"/>
                     <Button x:Name="Avatar" Content="Personagem" Click="Pagina" Margin="0,0,0,6"/>
                     <Button x:Name="Ajustes" Content="Preferências" Click="Pagina"/>
                     <Button x:Name="Bugs" Content="Bugs" Click="Pagina" Margin="0,6,0,6"/>
                     <Button x:Name="Notas" Content="Anotações" Click="Pagina"/>
+                    <Button x:Name="Lembretes" Content="Lembretes" Click="Pagina" Margin="0,6,0,0"/>
+                    <Button x:Name="Daily" Content="Ritos" Click="Pagina" Margin="0,6,0,0"/>
                     <Button x:Name="Agentes" Content="Agentes" Click="Pagina" Margin="0,6,0,0"/>
                 </StackPanel>
                 <TextBlock VerticalAlignment="Bottom" Foreground="#93B7BA" Text="Central de opções" FontSize="12" Margin="10,0"/>
             </DockPanel>
         </Border>
-        <Grid Grid.Column="1" Margin="25,21">
-            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-            <TextBlock x:Name="TituloPagina" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,18"/>
-            <ScrollViewer x:Name="RolagemTrabalho" Grid.Row="1">
-                <Panel>
-                    <ContentControl x:Name="Trabalho" HorizontalContentAlignment="Stretch"/>
-                    <local:OpcoesAgentes x:Name="PainelAgentes" Margin="0,0,16,0"/>
-                </Panel>
+        <Grid x:Name="Conteudo" Grid.Column="1">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="0" MaxHeight="250"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <Button x:Name="Alca" Grid.Row="1" Grid.ColumnSpan="3" Click="AlternarPaineis" IsVisible="False"
+                HorizontalAlignment="Right" Height="22" MinHeight="0" Padding="8,0" Background="Transparent" Foreground="#AACCD0" FontSize="12">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="RotuloAlca"/>
+                <Path x:Name="SetaAlca" Data="M0,0 L4,4 8,0" Stroke="#AACCD0" StrokeThickness="1.4" VerticalAlignment="Center" Margin="7,2,0,0"/>
+            </StackPanel>
+        </Button>
+        <Border x:Name="Resumo" Background="#0B2A30" CornerRadius="16" Margin="20,16,0,26"
+                Padding="16" Width="230" IsVisible="False">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="Atalhos" Margin="0,0,8,0"/>
             </ScrollViewer>
-                <ContentControl x:Name="Preferencias" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            <Grid Grid.Row="1" x:Name="Editor">
+        </Border>
+        <Border x:Name="Companhia" Grid.Column="2" Background="#0B2A30" CornerRadius="16"
+                Margin="0,16,20,26" Padding="16" Width="230" IsVisible="False">
+            <DockPanel>
+                <StackPanel x:Name="Retrato" DockPanel.Dock="Top">
+                    <Image x:Name="AoVivo" Height="168" Stretch="Uniform"/>
+                    <TextBlock x:Name="NomeAtivo" HorizontalAlignment="Center" FontWeight="SemiBold" Margin="0,6,0,12"/>
+                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="Atividade" Margin="0,0,8,0"/>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+        <Grid x:Name="Centro" Grid.Column="1">
+            <ScrollViewer x:Name="Rolagem" Margin="25,21" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel MaxWidth="790" Margin="0,0,10,0">
+                <TextBlock x:Name="TituloPagina" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,18"/>
+                <ContentControl x:Name="Trabalho" HorizontalContentAlignment="Stretch"/>
+                <local:OpcoesAgentes x:Name="PainelAgentes" Margin="0,0,6,0"/>
+                <ContentControl x:Name="Preferencias" HorizontalContentAlignment="Stretch"/>
+            <Grid x:Name="Editor" MinHeight="450">
                 <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <Grid.ColumnDefinitions><ColumnDefinition Width="306"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                 <Border Background="#19464E" CornerRadius="18" Padding="12,16">
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -118,13 +170,16 @@
                     <StackPanel x:Name="CoresRoupa" Orientation="Horizontal" Margin="0,10,0,0"/>
                 </StackPanel>
                 <Grid Grid.Row="1" Grid.ColumnSpan="2" Margin="0,19,0,0">
-                    <TextBlock x:Name="Status" VerticalAlignment="Center" Foreground="#BCD8D9" FontSize="13" Width="325" HorizontalAlignment="Left" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="Status" VerticalAlignment="Center" Foreground="#BCD8D9" FontSize="13" Width="300" HorizontalAlignment="Left" TextWrapping="Wrap"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button Content="Cancelar" Click="Cancelar" Background="Transparent" Margin="0,0,10,0"/>
                         <Button x:Name="Confirmar" Content="Aplicar" Click="Aplicar" Background="#FF884B" Foreground="#112A2E" FontWeight="SemiBold" Padding="25,10"/>
                     </StackPanel>
                 </Grid>
             </Grid>
+              </StackPanel>
+            </ScrollViewer>
+        </Grid>
         </Grid>
     </Grid>
 </Window>

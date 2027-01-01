@@ -1,16 +1,47 @@
 using System.Globalization;
+#if LINUX
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
+using Avalonia.Media;
+using FontWeights = Avalonia.Media.FontWeight;
+#else
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
+#endif
 
 namespace Claudenete;
 
 public partial class Central
 {
-    static readonly CultureInfo Brasil = CultureInfo.GetCultureInfo("pt-BR");
+#if LINUX
+    internal static readonly CultureInfo Brasil = DatasBrasileiras();
+
+    static CultureInfo DatasBrasileiras()
+    {
+        var cultura = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        var datas = cultura.DateTimeFormat;
+        datas.DayNames = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+        datas.MonthNames = datas.MonthGenitiveNames = ["janeiro", "fevereiro", "março", "abril", "maio", "junho",
+            "julho", "agosto", "setembro", "outubro", "novembro", "dezembro", ""];
+        datas.ShortDatePattern = "dd/MM/yyyy";
+        datas.ShortTimePattern = "HH:mm";
+        cultura.NumberFormat.NumberDecimalSeparator = ",";
+        cultura.NumberFormat.NumberGroupSeparator = ".";
+        return CultureInfo.ReadOnly(cultura);
+    }
+
+    static void Dica(Control item, string texto) => ToolTip.SetTip(item, texto);
+#else
+    internal static readonly CultureInfo Brasil = CultureInfo.GetCultureInfo("pt-BR");
+    static void Dica(Control item, string texto) => item.ToolTip = texto;
+#endif
     static string DataAmigavel(DateTime dia)
     {
         var nome = dia.Date == DateTime.Today ? "Hoje" : dia.Date == DateTime.Today.AddDays(-1) ? "Ontem" :
@@ -23,7 +54,11 @@ public partial class Central
         Background = Fundo, BorderBrush = new SolidColorBrush(Color.FromRgb(46, 86, 92)),
         BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(15),
         Margin = new Thickness(2, 7, 9, 6), Padding = new Thickness(16, 12, 16, 12),
+#if LINUX
+        BoxShadow = BoxShadows.Parse("0 3 8 #38000000"),
+#else
         Effect = new DropShadowEffect { BlurRadius = 8, ShadowDepth = 3, Opacity = .22 },
+#endif
         Child = conteudo
     };
 
@@ -54,11 +89,15 @@ public partial class Central
         var corpo = new StackPanel { Width = 292 };
         var borda = MolduraAgenda(corpo);
         borda.Margin = new Thickness(8);
+#if LINUX
+        var popup = new Popup { Placement = PlacementMode.Bottom, IsLightDismissEnabled = true, Child = borda };
+#else
         var popup = new Popup { AllowsTransparency = true, Placement = PlacementMode.Bottom,
             StaysOpen = false, Child = borda, PopupAnimation = PopupAnimation.Fade };
+#endif
         var botao = Botao(pai, DataAmigavel(data) + "   ▾", () => popup.IsOpen = true);
         botao.FontWeight = FontWeights.SemiBold;
-        botao.ToolTip = "Escolher data";
+        Dica(botao, "Escolher data");
         popup.PlacementTarget = botao;
         pai.Children.Add(popup);
         botao.Unloaded += (_, _) => popup.IsOpen = false;
@@ -103,6 +142,7 @@ public partial class Central
                 var b = Botao(grade, dia.Day.ToString(), () => Selecionar(dia), selecionado);
                 b.Padding = new Thickness(0, 7, 0, 7);
                 b.Margin = new Thickness(2);
+                b.HorizontalAlignment = HorizontalAlignment.Stretch;
                 if (!selecionado) b.Background = Brushes.Transparent;
                 if (dia == DateTime.Today && !selecionado) b.Foreground = Destaque;
                 bool salvo = registros?.Contains(dia) == true;
@@ -111,7 +151,7 @@ public partial class Central
                 if (salvo)
                 {
                     b.FontWeight = FontWeights.Bold;
-                    b.ToolTip = "Com registro";
+                    Dica(b, "Com registro");
                     if (!selecionado) b.Background = new SolidColorBrush(Color.FromRgb(36, 105, 109));
                 }
                 AutomationProperties.SetName(b, DataAmigavel(dia));

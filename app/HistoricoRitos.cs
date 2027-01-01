@@ -1,5 +1,10 @@
 using System.IO;
+#if LINUX
+using Avalonia.Controls;
+using Avalonia.Platform.Storage;
+#else
 using System.Windows.Controls;
+#endif
 
 namespace Claudenete;
 
@@ -29,7 +34,7 @@ public partial class Central
                 if (rito != null && ata.Rito != rito || !RelatorioRitos.Incluir(r, ata, projeto)
                     || mes.SelectedIndex > 0 && ata.Data.ToString("yyyy-MM") != meses[mes.SelectedIndex - 1]) continue;
                 string resumo = ata.Filtrar(projeto).Conteudo();
-                if (!(ata.Nome + " " + resumo).Contains(busca.Text.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
+                if (!(ata.Nome + " " + resumo).Contains((busca.Text ?? "").Trim(), StringComparison.OrdinalIgnoreCase)) continue;
                 if (++exibidos > limite)
                 {
                     Botao(Linha(lista), "Mostrar mais", () => { limite += 30; Mostrar(); });
@@ -66,12 +71,16 @@ public partial class Central
                 });
                 if (!r.Fixada) Botao(acoes, "Excluir", () =>
                 {
+#if LINUX
+                    Excluir(r, () => { itens.Remove(r); Mostrar(); });
+#else
                     if (new ConfirmarExclusao(r) { Owner = this }.ShowDialog() == true)
                     {
                         banco.Excluir(r);
                         itens.Remove(r);
                         Mostrar();
                     }
+#endif
                 });
             }
             if (lista.Children.Count == 0) lista.Children.Add(Rotulo("Nenhum registro encontrado."));
@@ -101,18 +110,41 @@ public partial class Central
         Botao(Linha(pagina), "Exportar", () =>
         {
             if (fim < inicio) throw new ArgumentException("O fim deve ser igual ou posterior ao início.");
-            var id = ((PastaTrabalho)pasta.SelectedItem).Id;
+            var id = ((PastaTrabalho)pasta.SelectedItem!).Id;
             var lista = dados.Where(x => x.ata.Data >= inicio && x.ata.Data <= fim
                 && (seletor.SelectedIndex == 0 || nomes[seletor.SelectedIndex - 1].Rito == x.ata.Rito)
                 && RelatorioRitos.Incluir(x.r, x.ata, id))
                 .Select(x => x.ata.Filtrar(id)).OrderBy(a => a.Data).ToList();
             if (lista.Count == 0) throw new ArgumentException("Nenhum registro no período selecionado.");
             var ext = new[] { "pdf", "md", "csv", "json" }[formato.SelectedIndex];
-            var dlg = new Microsoft.Win32.SaveFileDialog { FileName = $"ritos-{inicio:yyyyMMdd}-{fim:yyyyMMdd}.{ext}",
+            var nome = $"ritos-{inicio:yyyyMMdd}-{fim:yyyyMMdd}.{ext}";
+#if LINUX
+            SalvarRelatorio(nome, ext, lista);
+#else
+            var dlg = new Microsoft.Win32.SaveFileDialog { FileName = nome,
                 DefaultExt = "." + ext, Filter = $"{formato.SelectedItem}|*.{ext}" };
             if (dlg.ShowDialog(this) != true) return;
             RelatorioRitos.Gravar(dlg.FileName, lista);
             Avisar("Exportação concluída.");
+#endif
         }, true);
     }
+#if LINUX
+    async void SalvarRelatorio(string nome, string ext, List<Ata> lista)
+    {
+        try
+        {
+            var arquivo = await StorageProvider.SaveFilePickerAsync(new()
+            {
+                SuggestedFileName = nome, DefaultExtension = ext,
+                FileTypeChoices = [new(ext.ToUpperInvariant()) { Patterns = ["*." + ext] }]
+            });
+            if (arquivo == null) return;
+            var destino = arquivo.TryGetLocalPath() ?? throw new IOException("Escolha um arquivo local.");
+            RelatorioRitos.Gravar(destino, lista);
+            Avisar("Exportação concluída.");
+        }
+        catch (Exception ex) { Avisar("Não foi possível concluir. " + ex.Message); }
+    }
+#endif
 }

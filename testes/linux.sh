@@ -29,6 +29,10 @@ sleep 3; echo "gerenciador: $(xprop -root _NET_SUPPORTING_WM_CHECK 2>/dev/null |
 xsetroot -solid '#6a7f94' 2>/dev/null
 
 saida=$(bash "$repo/instalar.sh" 2>&1); [ $? != 0 ] && grep -q 'Não achei o Claude Code' <<<"$saida"; caso "sem Claude Code, explica" $? "$saida"
+printf '#!/bin/sh\n' > "$HOME/.local/bin/copilot"; chmod +x "$HOME/.local/bin/copilot"
+saida=$(bash "$repo/instalar.sh" 2>&1); [ $? = 0 ] && grep -q 'Copilot: conecte' <<<"$saida" && ! grep -q 'já está conectado' <<<"$saida" && viva; caso "instala só com o Copilot" $? "$saida $(cat "$conf/diario.txt" 2>/dev/null)"
+pkill -TERM -f "^$casa/Claudenete"; for i in $(seq 20); do viva || break; sleep 0.25; done
+rm -rf "$casa" "$conf" "$HOME/.local/bin/copilot" "$HOME/.local/bin/claudenete" "$HOME/.config/autostart/claudenete.desktop"
 curl -fsS "https://downloads.claude.ai/claude-code-releases/$versao_claude/linux-x64/claude" -o "$HOME/.local/bin/claude" && chmod +x "$HOME/.local/bin/claude"
 versao_claude=$(claude --version | cut -d' ' -f1); echo "Claude Code $versao_claude"
 if [ "$(printf '%s\n2.1.260\n' "$versao_claude" | sort -V | head -n1)" != 2.1.260 ]; then
@@ -107,9 +111,10 @@ botao 3; sleep 0.5; foto 6-opcoes
 topo=$((JY + JHEIGHT - 56 - 8))
 central=$(chamada 'Central da Claudenete')
 eval "$(onde "$central" C)"
-clica $((CX + CWIDTH - 120)) $((CY + 211))
+clica $((CX + 706)) $((CY + 393)); foto 6-sem-paineis # recolhe os painéis de baixo
+clica $((CX + 684)) $((CY + 167))
 xdotool key Home Down Down Return; sleep 0.5; foto 7-escolheu
-clica $((CX + CWIDTH - 90)) $((CY + CHEIGHT - 40)); foto 7-fofinha
+clica $((CX + 718)) $((CY + 495)); foto 7-fofinha
 grep -q Fofinha "$conf/config.json"; caso "troca para a Fofinha no menu" $? "$(cat "$conf/config.json")"
 manda UserPromptSubmit ',"prompt":"oi"' | python3 -c 'import json,sys; d=json.load(sys.stdin)["hookSpecificOutput"]; assert "Fofinha" in d["additionalContext"]'; caso "o Claude recebe o jeito dela" $?
 xdotool key alt+F4; sleep 0.5
@@ -210,10 +215,10 @@ botao 3
 central=$(chamada 'Central da Claudenete')
 eval "$(onde "$central" C)"
 na_central() { clica $((CX + $1)) $((CY + $2)); }
-na_central 48 166 # Bugs cadastra a pasta da lista de projetos
-na_central 48 239 # Agentes
-na_central 710 104 # chave geral
-na_central 532 450; na_central 710 450 # Codex e Copilot
+na_central 83 180 # Bugs cadastra a pasta da lista de projetos
+na_central 83 344 # Agentes
+na_central 726 104 # chave geral
+na_central 532 450; na_central 726 450 # Codex e Copilot
 na_central 410 546 # criar bugs, mantendo a confirmação
 foto 18-permissoes
 na_central 686 346; foto 19-conectar-copilot
@@ -270,6 +275,44 @@ with sqlite3.connect(sys.argv[1]) as db:
     assert db.execute("select agente from pedidos where chave like 'pedido-%'").fetchall() == [("Copilot",)]
 P
 caso "só o pedido aprovado ficou no banco" $?
+
+# A rotina: um lembrete de verdade, com ela minimizada e a pessoa num terminal.
+banco() { python3 - "$conf/dados/claudenete.db" "$1" <<'P'
+import json, sqlite3, sys, time
+with sqlite3.connect(sys.argv[1], timeout=10) as db:
+    id, dados = db.execute("select id,dados from itens join historico using(id,revisao) order by id desc limit 1").fetchone()
+    r = json.loads(dados)
+    if sys.argv[2] == "vencer":
+        # Os ticks do .NET, na hora local.
+        agora = int((time.time() - time.timezone + (3600 if time.localtime().tm_isdst > 0 else 0)) * 10**7) + 621355968000000000
+        assert db.execute("update agenda set vencimento=?, reserva=0 where id=?", (agora, id)).rowcount == 1
+    elif sys.argv[2] == "criado": assert r["Titulo"] == "Revisar" and r["Agenda"], r
+    else: assert r["Agenda"]["Concluido"], r
+P
+}
+botao 3; central=$(chamada 'Central da Claudenete'); eval "$(onde "$central" C)"
+na_central 83 262; na_central 260 145; na_central 480 166; xdotool type --delay 40 Revisar; sleep 0.3; foto 23-lembrete
+na_central 225 427; foto 24-lembretes
+saida=$(banco criado 2>&1); caso "cadastra um lembrete" $? "$saida"
+xdotool key alt+F4; sleep 1
+xterm -T trabalho -geometry 80x20+0+0 -e sleep 300 2>/dev/null & fundo=$!; sleep 1.5
+ela=$(janela); botao 4; clica 200 150; trabalho=$(xdotool getactivewindow)
+escondida() { xprop -id "$ela" _NET_WM_STATE | grep -q HIDDEN; }
+escondida && xdotool getwindowname "$trabalho" | grep -q trabalho; caso "minimizada, com a pessoa no terminal" $? "$(xdotool getwindowname "$trabalho")"
+manda UserPromptSubmit ',"prompt":"oi"' s6 >/dev/null; manda Stop '' s6; sleep 2; foto 25-apareceu
+! escondida && [ "$(xdotool getactivewindow)" = "$trabalho" ]; caso "aparece para avisar sem tirar o foco" $? "ativa: $(xdotool getactivewindow getwindowname)"
+saida=$(banco vencer 2>&1); caso "o lembrete vence" $? "$saida"
+for i in $(seq 32); do convite=$(xdotool search --onlyvisible --name 'Agenda$' | head -n1); [ -n "$convite" ] && break; sleep 0.5; done
+sleep 1; foto 26-convite
+[ -n "$convite" ] && [ "$(xdotool getactivewindow)" = "$trabalho" ]; caso "o lembrete aparece na hora, sem tirar o foco" $? "ativa: $(xdotool getactivewindow getwindowname)"
+sleep 1; grep -q lembrete.wav "$HOME/falsos/paplay.txt"; caso "o lembrete toca" $? "$(tail -n 3 "$HOME/falsos/paplay.txt")"
+balao=$(xdotool search --onlyvisible --name '^Aviso da Claudenete$' | head -n1); [ -n "$balao" ]; caso "o recado fica até a pessoa ver" $?
+if [ -n "$convite" ]; then eval "$(onde "$convite" V)"; clica $((VX + 90)) $((VY + VHEIGHT - 46)); fi
+saida=$(banco concluido 2>&1); caso "conclui pelo aviso" $? "$saida"
+if [ -n "$balao" ]; then eval "$(onde "$balao" B)"; clica $((BX + BWIDTH - 24)) $((BY + 24)); fi
+xdotool mousemove 5 5; sleep 2; foto 27-voltou
+escondida; caso "depois do recado, volta a ficar minimizada" $? "$(xprop -id "$ela" _NET_WM_STATE)"
+manda SessionEnd '' s6; kill $fundo; claudenete; sleep 1.5
 
 botao 5; sleep 1; [ -z "$(janela)" ] && viva; caso "fechar só esconde" $?
 "$casa/Claudenete" --discreta; [ -z "$(janela)" ]; caso "aberta de novo sozinha, continua escondida" $?

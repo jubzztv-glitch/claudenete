@@ -9,7 +9,7 @@ public partial class Opcoes : UserControl
 {
     readonly DispatcherTimer assentar = new() { Interval = TimeSpan.FromMilliseconds(250) };
 
-    public event Action? TrocouAviso, TrocouAbertura, TrocouJogo;
+    public event Action? TrocouAviso, TrocouAbertura, TrocouJogo, TrocouPresenca;
 
     public Opcoes()
     {
@@ -40,6 +40,9 @@ public partial class Opcoes : UserControl
             assentar.Stop(); // o som só toca quando a barrinha para
             assentar.Start();
         };
+        Listar(Avisos, "presenca", ["Aparecer", "Só o balão"], config.AparecerNoAviso ? "Aparecer" : "Só o balão",
+            nome => { config.AparecerNoAviso = nome == "Aparecer"; TrocouPresenca?.Invoke(); });
+        Marcar(Sozinha, config.MinimizarSozinha, sim => { config.MinimizarSozinha = sim; TrocouPresenca?.Invoke(); });
         ComSistema.Content = Abertura.Sistema;
         Marcar(ComSistema, config.AbrirComWindows, sim => { config.AbrirComWindows = sim; TrocouAbertura?.Invoke(); });
         Marcar(ComClaude, config.AbrirComClaude, sim => { config.AbrirComClaude = sim; TrocouAbertura?.Invoke(); });

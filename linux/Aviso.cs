@@ -19,9 +19,13 @@ public class Aviso
 
     string pronto = "";
 
-    internal void TocarSino(int volume)
+    internal void TocarSino(int volume) => Notificar("sino", volume);
+    internal void TocarDaily(int volume) => Notificar("daily", volume);
+    internal void TocarLembrete(int volume) => Notificar("lembrete", volume);
+
+    void Notificar(string nome, int volume)
     {
-        Carregar("sino", volume, "sino.wav");
+        Carregar(nome, volume, nome + ".wav");
         Tocar();
     }
 

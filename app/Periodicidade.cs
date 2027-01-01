@@ -1,5 +1,9 @@
+#if LINUX
+using Avalonia.Controls;
+#else
 using System.Windows;
 using System.Windows.Controls;
+#endif
 
 namespace Claudenete;
 
@@ -59,7 +63,9 @@ public partial class Central
         var mascara = Dias(semana, basePlano.Dias > 0 ? basePlano.Dias : 0);
         var termino = Linha(pagina);
         var limitar = ChaveUI(termino, "Termina em", basePlano.Fim.HasValue);
+#if !LINUX
         limitar.Style = (Style)PainelAgentes.FindResource("Interruptor");
+#endif
         var dataFim = new WrapPanel();
         termino.Children.Add(dataFim);
         Calendario(dataFim, fim, valor => fim = valor);

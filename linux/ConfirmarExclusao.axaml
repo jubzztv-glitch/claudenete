@@ -1,0 +1,45 @@
+<Window x:Class="Claudenete.ConfirmarExclusao" x:ClassModifier="internal"
+        xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        SystemDecorations="None" CanResize="False" TransparencyLevelHint="Transparent"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Background="Transparent"
+        Width="516" SizeToContent="Height" FontSize="14" Foreground="#F3FAFA">
+    <Window.Styles>
+        <Style Selector="Button">
+            <Setter Property="Background" Value="#234D53"/>
+            <Setter Property="Foreground" Value="#F3FAFA"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="20,10"/>
+        </Style>
+    </Window.Styles>
+    <Border Margin="18" BoxShadow="0 5 19 #78031417" CornerRadius="18" BorderThickness="1" BorderBrush="#41666C" Background="#103238" Padding="25,23,25,24">
+        <StackPanel>
+            <DockPanel PointerPressed="Arrastar">
+                <Border Width="44" Height="44" CornerRadius="22" Background="#44353B" Margin="0,0,14,0">
+                    <Path Data="M2,5 H22 M8,5 V2 H16 V5 M5,5 L6,21 H18 L19,5 M10,9 V17 M14,9 V17"
+                          Stroke="#FF9489" StrokeThickness="1.8" StrokeJoin="Round"
+                          StrokeLineCap="Round" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <Button DockPanel.Dock="Right" Background="Transparent" Padding="10" ToolTip.Tip="Fechar" x:Name="Fechar"
+                        AutomationProperties.Name="Fechar" VerticalAlignment="Center" Margin="0,0,-7,0">
+                    <Path Data="M1,1 L12,12 M12,1 L1,12" Stroke="#B4CECF" StrokeThickness="1.6"/>
+                </Button>
+                <TextBlock x:Name="Pergunta" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            </DockPanel>
+            <Border Background="#0A292F" CornerRadius="10" Padding="15,12" Margin="0,20,0,14">
+                <DockPanel>
+                    <TextBlock x:Name="Numero" Foreground="#FF9A64" FontWeight="SemiBold" Margin="0,0,12,0"/>
+                    <TextBlock x:Name="Nome" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                </DockPanel>
+            </Border>
+            <TextBlock x:Name="Consequencia" Foreground="#C3DADB" TextWrapping="Wrap" LineHeight="21"
+                       Text="A exclusão é permanente e apaga também o histórico. Backups anteriores podem conter cópias."/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,23,0,0">
+                <Button x:Name="Cancelar" Content="Cancelar" Margin="0,0,10,0"/>
+                <Button x:Name="Excluir" Content="Excluir" Background="#FF9489" Foreground="#371B1C"
+                        Padding="25,10"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

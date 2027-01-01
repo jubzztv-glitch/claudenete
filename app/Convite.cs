@@ -1,6 +1,11 @@
+#if LINUX
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Threading;
+#else
 using System.Windows;
-using System.Globalization;
 using System.Windows.Threading;
+#endif
 
 namespace Claudenete;
 
@@ -13,16 +18,34 @@ public partial class App
 
     void IniciarAgenda()
     {
+#if LINUX
+        void Mudou(object? sender, AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Property == Visual.IsVisibleProperty) SuspenderConvite();
+        }
+        balao.PropertyChanged += Mudou;
+        personagem.Fila.PropertyChanged += Mudou;
+#else
         balao.IsVisibleChanged += (_, _) => SuspenderConvite();
         personagem.Fila.IsVisibleChanged += (_, _) => SuspenderConvite();
+#endif
         personagem.JanelinhaProjetos.Opened += (_, _) => SuspenderConvite();
         personagem.JanelinhaPainel.Opened += (_, _) => SuspenderConvite();
         despertador.Tick += (_, _) => ConferirAgenda();
         despertador.Start();
+#if LINUX
+        Dispatcher.UIThread.Post(ConferirAgenda, DispatcherPriority.ApplicationIdle);
+#else
         Dispatcher.InvokeAsync(ConferirAgenda, DispatcherPriority.ApplicationIdle);
+#endif
     }
 
-    bool Ocupada() => balao.IsVisible || personagem.Fila.IsVisible ||
+#if LINUX
+    bool BalaoNaFrente() => balao.IsVisible && !balao.Fixado;
+#else
+    bool BalaoNaFrente() => balao.IsVisible;
+#endif
+    bool Ocupada() => BalaoNaFrente() || personagem.Fila.IsVisible ||
         personagem.JanelinhaProjetos.IsOpen || personagem.JanelinhaPainel.IsOpen;
 
     void SuspenderConvite()
@@ -64,7 +87,11 @@ public partial class App
             if (filaSonora.Ocupada) return;
             var r = agenda.Reservar(DateTime.Now, out int total);
             if (r == null) return;
+#if LINUX
+            Aparecer();
+#else
             if (!personagem.IsVisible || personagem.WindowState == WindowState.Minimized) Mostrar();
+#endif
             convite = new Convite(r, total, (minutos, abrir) =>
             {
                 if (abrir)
@@ -73,7 +100,12 @@ public partial class App
                     if (r.Agenda!.Convite) agenda.Resolver(r, DateTime.Now);
                 }
                 else agenda.Resolver(r, DateTime.Now, minutos);
-            }, () => agenda.Dispensar(r, DateTime.Now)) { Owner = personagem };
+            }, () => agenda.Dispensar(r, DateTime.Now));
+#if LINUX
+            convite.Acompanhar(personagem);
+#else
+            convite.Owner = personagem;
+#endif
             convite.Closed += (_, _) => { convite = null; personagem.ExibirAviso(false); };
             personagem.ExibirAviso(true);
             convite.Show();
@@ -101,15 +133,26 @@ internal sealed partial class Convite : Window
         InitializeComponent();
         Item = item;
         var a = item.Agenda!;
+#if LINUX
+        Icone.Data = Avalonia.Media.Geometry.Parse(a.Convite
+            ? "M2,5 H20 V20 H2 Z M2,9 H20 M6,2 V7 M16,2 V7"
+            : "M11,2 A9,9 0 1 0 11,20 A9,9 0 1 0 11,2 M11,5 V11 L16,14");
+#else
         Icone.Text = a.Convite ? "\uE787" : "\uE823";
+#endif
         Tipo.Text = total > 1 ? $"{a.Nome} · {total} avisos pendentes" : a.Nome;
         var data = a.Vencimento.Date == DateTime.Today ? "Hoje" :
-            a.Vencimento.ToString("d 'de' MMMM", CultureInfo.GetCultureInfo("pt-BR"));
+            a.Vencimento.ToString("d 'de' MMMM", Central.Brasil);
         Horario.Text = $"{data} às {a.Vencimento:HH:mm}";
         Titulo.Text = item.Titulo;
-        Titulo.ToolTip = item.Titulo;
         Descricao.Text = item.Texto;
+#if LINUX
+        ToolTip.SetTip(Titulo, item.Titulo);
+        Detalhes.IsVisible = item.Texto != "";
+#else
+        Titulo.ToolTip = item.Titulo;
         if (item.Texto == "") Detalhes.Visibility = Visibility.Collapsed;
+#endif
         Abrir.Content = a.Categoria == Categoria.Convite ? "Abrir Daily" : a.Convite ? "Abrir Ritos" : "Abrir lembretes";
         if (a.Convite) Concluir.Content = "Entendi";
 
@@ -117,7 +160,15 @@ internal sealed partial class Convite : Window
         void Responder(Action acao)
         {
             try { acao(); Close(); }
-            catch (Exception e) { Erro.Text = e.Message; Erro.Visibility = Visibility.Visible; }
+            catch (Exception e)
+            {
+                Erro.Text = e.Message;
+#if LINUX
+                Erro.IsVisible = true;
+#else
+                Erro.Visibility = Visibility.Visible;
+#endif
+            }
         }
         Fechar.Click += (_, _) => Responder(dispensar);
         Menos.Click += (_, _) => Intervalo.Text = $"{minutos = Math.Max(5, minutos - 5)} min";
@@ -125,6 +176,32 @@ internal sealed partial class Convite : Window
         Adiar.Click += (_, _) => Responder(() => responder(minutos, false));
         Concluir.Click += (_, _) => Responder(() => responder(0, false));
         Abrir.Click += (_, _) => Responder(() => responder(0, true));
+#if LINUX
+    }
+
+    internal void Acompanhar(Personagem dona)
+    {
+        void Posicionar(object? sender, EventArgs e)
+        {
+            if (!IsVisible) return;
+            var avatar = Tela.Onde(dona);
+            var area = dona.AVista ? Tela.AreaDe(this, avatar) : Tela.AreaPreferida(this);
+            var tamanho = Tela.Onde(this);
+            int x = dona.AVista ? avatar.Right : area.Right - tamanho.Width;
+            if (x + tamanho.Width > area.Right) x = avatar.X - tamanho.Width;
+            Position = new(Math.Clamp(x, area.X, Math.Max(area.X, area.Right - tamanho.Width)),
+                Math.Clamp(dona.AVista ? avatar.Y : area.Bottom - tamanho.Height, area.Y, Math.Max(area.Y, area.Bottom - tamanho.Height)));
+        }
+        dona.PositionChanged += Posicionar;
+        dona.SizeChanged += Posicionar;
+        Opened += Posicionar;
+        SizeChanged += Posicionar;
+        Closed += (_, _) =>
+        {
+            dona.PositionChanged -= Posicionar;
+            dona.SizeChanged -= Posicionar;
+        };
+#else
         Loaded += (_, _) =>
         {
             if (Owner is not { } dona) return;
@@ -146,5 +223,6 @@ internal sealed partial class Convite : Window
             };
             Acompanhar(null, EventArgs.Empty);
         };
+#endif
     }
 }

@@ -1,6 +1,12 @@
+#if LINUX
+using Avalonia.Controls;
+using Avalonia.Media;
+using FontWeights = Avalonia.Media.FontWeight;
+#else
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+#endif
 
 namespace Claudenete;
 
@@ -47,7 +53,9 @@ public partial class Central
         Botao(topo, "Histórico", () => HistoricoRitos());
         Botao(topo, "Exportar", () => ExportarRitos());
         var ocultos = ChaveUI(topo, "Mostrar ocultos", false);
+#if !LINUX
         ocultos.Style = (Style)PainelAgentes.FindResource("Interruptor");
+#endif
         var lista = new StackPanel();
         pagina.Children.Add(lista);
 
@@ -98,7 +106,7 @@ public partial class Central
                     var destino = navegacao.Buscar(dia, sentido, banco.DiasTrabalho);
                     var b = Botao(nav, sentido < 0 ? "‹" : "›", () => SelecionarDia(destino!.Value));
                     b.IsEnabled = destino != null;
-                    b.ToolTip = sentido < 0 ? "Ocorrência anterior" : "Próxima ocorrência";
+                    Dica(b, sentido < 0 ? "Ocorrência anterior" : "Próxima ocorrência");
                 }
                 Seta(-1);
                 int semana = banco.DiasTrabalho;
@@ -141,7 +149,9 @@ public partial class Central
         var topo = Linha(pagina);
         var avisar = ChaveUI(topo, "Ativar aviso", plano?.Avisar ?? false);
         var ocultar = ChaveUI(topo, "Ocultar rito", plano?.Oculto ?? false);
+#if !LINUX
         avisar.Style = ocultar.Style = (Style)PainelAgentes.FindResource("Interruptor");
+#endif
         var tipo = Caixa(topo, modelos, (int)(plano?.Modelo ?? Modelo.Reuniao), 170);
         tipo.IsEnabled = !fixo;
         ocultar.Click += (_, _) => avisar.IsEnabled = ocultar.IsChecked != true;
@@ -164,7 +174,7 @@ public partial class Central
             var (regra, hora) = repeticao();
             var modelo = (Modelo)tipo.SelectedIndex;
             string[] campos = modelo == Modelo.Personalizado
-                ? perguntas.Text.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) : [];
+                ? (perguntas.Text ?? "").Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) : [];
             if (modelo == Modelo.Personalizado && campos.Length == 0) throw new ArgumentException("Inclua pelo menos uma pergunta.");
             regra = regra with { Modelo = modelo, Perguntas = campos, Avisar = avisar.IsChecked == true && ocultar.IsChecked != true, Oculto = ocultar.IsChecked == true };
             // Mudar só o nome ou as perguntas não mexe no aviso: ele pode estar adiado ou já encerrado.
@@ -172,7 +182,7 @@ public partial class Central
             var agenda = mesmoAviso ? r.Agenda! with { Plano = regra }
                 : banco.Agendar(regra, r.Agenda?.Categoria ?? Categoria.Personalizado, hora, DateTime.Now);
             long id = (pasta?.SelectedItem as PastaTrabalho)?.Id ?? 0;
-            var salvo = banco.Salvar(r with { Titulo = titulo.Text.Trim(), Projeto = id, Texto = descricao.Text, Agenda = agenda });
+            var salvo = banco.Salvar(r with { Titulo = (titulo.Text ?? "").Trim(), Projeto = id, Texto = descricao.Text ?? "", Agenda = agenda });
             if (projeto >= 0 && id > 0) projeto = id;
             datasRitos.Remove(Caderno.ChaveRito(salvo));
             ListarAgenda();
@@ -183,9 +193,13 @@ public partial class Central
 
     void ExcluirRito(Registro r)
     {
+#if LINUX
+        Excluir(r, ListarAgenda);
+#else
         if (new ConfirmarExclusao(r) { Owner = this }.ShowDialog() != true) return;
         banco.Excluir(r);
         ListarAgenda();
+#endif
     }
 
     void AbrirEncontro(Registro rito, DateTime dia, Registro? existente = null)
@@ -218,7 +232,7 @@ public partial class Central
         void Salvar(bool finalizar = false)
         {
             if (!mudou && !finalizar) return;
-            var nova = ata with { Respostas = campos.Select(t => t.Text).ToArray(), Finalizada = finalizar };
+            var nova = ata with { Respostas = campos.Select(t => t.Text ?? "").ToArray(), Finalizada = finalizar };
             try { salvo = banco.SalvarAta(salvo, nova, rito.Projeto, automatico && !finalizar); }
             catch { Visivel(descartar!, true); throw; } // sem esta saída, a página prenderia a pessoa
             ata = nova;
@@ -266,7 +280,7 @@ public partial class Central
                 }
             }
         }
-        filtros.SelectionChanged += (_, _) => { projeto = ((PastaTrabalho)filtros.SelectedItem).Id; Mostrar(); };
+        filtros.SelectionChanged += (_, _) => { projeto = ((PastaTrabalho)filtros.SelectedItem!).Id; Mostrar(); };
         Mostrar();
         // Enquanto a pessoa estava em outra janela, um agente pode ter registrado mais.
         var destaPagina = concluir;
@@ -301,7 +315,14 @@ public partial class Central
         for (int i = 0; i < ata.Perguntas.Length; i++)
         {
             var t = Campo(pagina, ata.Perguntas[i], Limites.Nota, ata.Respostas[i] ?? "", 84);
-            t.TextChanged += (_, _) => Mudou();
+            // O Avalonia avisa também do texto inicial, e isso reabriria uma Daily concluída.
+            var antes = t.Text;
+            t.TextChanged += (_, _) =>
+            {
+                if (t.Text == antes) return;
+                antes = t.Text;
+                Mudou();
+            };
             campos.Add(t);
         }
         void EditarAtividade(Captura? item)
@@ -316,11 +337,11 @@ public partial class Central
             var linha = Linha(pagina);
             Botao(linha, "Salvar", () =>
             {
-                var pasta = (PastaTrabalho)destino.SelectedItem;
+                var pasta = (PastaTrabalho)destino.SelectedItem!;
                 if (string.IsNullOrWhiteSpace(nome.Text)) throw new ArgumentException("Informe a atividade.");
-                var id = item?.Id ?? banco.Salvar(new(false, pasta.Id, nome.Text, texto.Text)
+                var id = item?.Id ?? banco.Salvar(new(false, pasta.Id, nome.Text, texto.Text ?? "")
                 { Agenda = new(referencia, Frequencia.Unica, referencia.Day) { Categoria = Categoria.Atividade } }).Id;
-                var captura = new Captura(id, pasta.Id, pasta.Nome, nome.Text, texto.Text);
+                var captura = new Captura(id, pasta.Id, pasta.Nome, nome.Text, texto.Text ?? "");
                 ata = ata with { Atividades = item == null ? [.. ata.Atividades, captura] :
                     ata.Atividades.Select(x => x == item ? captura : x).ToArray(), Finalizada = false };
                 salvo = banco.SalvarAta(salvo, ata, rito.Projeto);

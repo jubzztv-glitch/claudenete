@@ -29,7 +29,10 @@ public partial class Personagem : Window
     Central? central;
     Personalidade jeito = Personalidade.Todas[0];
     Momento momento = Momento.Ociosa;
-    bool esticando, arrastando, andou, soFecha;
+    bool esticando, arrastando, andou, soFecha, mouseNela, mostrandoAviso;
+    internal bool AVista => IsVisible && WindowState != WindowState.Minimized;
+    internal bool EmUso => mouseNela || arrastando || esticando || TemJanelinha || Fila.IsVisible || Sino.IsVisible;
+    internal event Action<string>? Foi;
     PixelPoint pegou, estava;
     int ponto;
 
@@ -65,6 +68,8 @@ public partial class Personagem : Window
         palco.Bateu += () => Bateu?.Invoke();
         PointerPressed += Pegar;
         PointerMoved += Arrastar;
+        PointerMoved += (_, e) => mouseNela |= !NasJanelinhas(e);
+        PointerExited += (_, _) => mouseNela = false;
         PointerReleased += (_, _) => Soltar();
         PointerCaptureLost += (_, _) => Soltar();
         PointerWheelChanged += Rodar;
@@ -96,8 +101,9 @@ public partial class Personagem : Window
         if (mudou.Property != IsVisibleProperty && mudou.Property != WindowStateProperty) return;
         if (JanelinhaPainel is null) return; // ainda montando
         FecharOpcoes();
-        if (!IsVisible || WindowState == WindowState.Minimized) Fila.Hide();
-        palco.Tocar(IsVisible && WindowState != WindowState.Minimized); // escondida ou minimizada, ela para e não gasta nada
+        mouseNela = false;
+        if (!AVista) Fila.Hide();
+        palco.Tocar(AVista); // escondida ou minimizada, ela para e não gasta nada
     }
 
     /// <summary>A sequência e a cara que estão na tela, para conferir de fora.</summary>
@@ -118,10 +124,17 @@ public partial class Personagem : Window
     /// <summary>Bate na tela por dentro. Falso se ela estiver escondida ou minimizada.</summary>
     public bool Bater() => palco.Bater();
 
+    internal void ExibirAviso(bool sim)
+    {
+        mostrandoAviso = sim;
+        TrocarCara();
+    }
+
     void TrocarCara()
     {
         var sacudida = acalma.IsEnabled;
-        palco.Pedir(sacudida ? jeito.CaraDoChacoalho : jeito.Cara(momento), momento == Momento.Ociosa && !sacudida);
+        var estado = mostrandoAviso && momento is Momento.Cochilando or Momento.Ociosa ? Momento.Pedido : momento;
+        palco.Pedir(sacudida ? jeito.CaraDoChacoalho : jeito.Cara(estado), estado == Momento.Ociosa && !sacudida);
     }
 
     public void MostrarSilencio(bool sim)
@@ -290,7 +303,15 @@ public partial class Personagem : Window
         return false;
     }
 
-    void AlternarOpcoes(object? sender, RoutedEventArgs e)
+    internal void AbrirAgenda(Registro item)
+    {
+        AbrirCentral();
+        central?.VerAgenda(item);
+    }
+
+    void AlternarOpcoes(object? sender, RoutedEventArgs e) => AbrirCentral();
+
+    void AbrirCentral()
     {
         FecharOpcoes();
         if (central != null)
@@ -303,7 +324,9 @@ public partial class Personagem : Window
         {
             palco.Configurar(config);
             VisualAplicado?.Invoke();
-        }, palco.Caminho);
+        }, palco.Caminho) { PersonagemAtivo = palco.Tela };
+        palco.Desenhou += central.AoVivo.InvalidateVisual;
+        central.Closed += (_, _) => palco.Desenhou -= central!.AoVivo.InvalidateVisual;
         LigarTeste(central);
         central.Closed += (_, _) => central = null;
         central.Show();
@@ -389,9 +412,16 @@ public partial class Personagem : Window
 
     void EncherPainel() => Conversas.Encher(Abertas(), Sessao.Ler(), DateTime.UtcNow);
 
+    internal void IrParaConversa(string sessao)
+    {
+        if (Abertas().Find(a => a.Sessao == sessao) is { } aberta && !Sessao.Acabou(aberta, Sessao.Ler())) IrPara(aberta);
+        else NaoAbriu?.Invoke("Essa conversa já fechou.");
+    }
+
     void IrPara(Aberta aberta)
     {
         FecharOpcoes();
+        Foi?.Invoke(aberta.Sessao);
         try
         {
             if (!Sessao.Mostrar(aberta)) NaoAbriu?.Invoke($"Não achei a janela de {aberta.Projeto}.");

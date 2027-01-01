@@ -1,7 +1,7 @@
 <UserControl x:Class="Claudenete.Opcoes"
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Width="300" FontSize="14" Foreground="White">
+             MaxWidth="470" FontSize="14" Foreground="White">
     <Border Classes="quadro">
         <StackPanel>
             <TextBlock Classes="titulo" Text="Som do aviso" Margin="4,12,0,6" />
@@ -32,6 +32,12 @@
             <TextBlock Classes="titulo" Text="Silenciar sozinha" Margin="4,12,0,6" />
             <CheckBox x:Name="EmJogo" Classes="opcao" Content="Em jogo de tela cheia"
                       ToolTip.Tip="Durante o jogo, só avisa quando o Claude terminar ou der erro" />
+            <TextBlock Classes="titulo" Text="Avisar minimizada ou na bandeja" Margin="4,12,0,6"/>
+            <UniformGrid x:Name="Avisos" Columns="2"/>
+            <CheckBox x:Name="Sozinha" Classes="opcao" Content="Minimizar sozinha após 15 s"
+                      ToolTip.Tip="Sem balão e sem você mexer nela, ela sai da tela"/>
+            <Button x:Name="DadosRitos" Classes="linha" Margin="3,14,3,3"
+                    Content="Dias de trabalho · Dados e armazenamento"/>
         </StackPanel>
     </Border>
 </UserControl>

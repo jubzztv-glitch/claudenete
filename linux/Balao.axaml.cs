@@ -11,18 +11,30 @@ public partial class Balao : Window
 
     readonly DispatcherTimer some = new() { Interval = TimeSpan.FromSeconds(10) };
     Window? dona;
+    Action? abrir, dispensar;
+
+    /// <summary>Fica até a pessoa ver, e por isso não segura os lembretes.</summary>
+    internal bool Fixado => dispensar != null;
 
     public Balao()
     {
         InitializeComponent();
         some.Tick += (_, _) => Sumir();
-        PointerPressed += (_, _) => Sumir();
+        PointerReleased += (_, _) =>
+        {
+            var ir = abrir;
+            Sumir();
+            ir?.Invoke();
+        };
+        Fechar.Click += (_, _) => Sumir();
         SizeChanged += (_, _) => Encostar(); // o tamanho só fica certo depois que a janela aparece
     }
 
     /// <summary>A conversa que chamou aparece pequena, em cima da frase.</summary>
-    public void Dizer(string texto, Window dona, string conversa = "")
+    public void Dizer(string texto, Window dona, string conversa = "", Action? clicar = null, Action? fechar = null)
     {
+        (abrir, dispensar) = (clicar, fechar);
+        Fechar.IsVisible = clicar != null;
         this.dona = dona;
         some.Stop();
         Texto.Text = texto;
@@ -32,7 +44,14 @@ public partial class Balao : Window
         Encostar();
         Show();
         Encostar();
-        some.Start();
+        if (clicar == null) some.Start();
+    }
+
+    internal void Desfixar()
+    {
+        if (dispensar == null) return;
+        dispensar = null;
+        Sumir();
     }
 
     /// <summary>Chamado quando ela anda ou muda de tamanho.</summary>
@@ -56,6 +75,9 @@ public partial class Balao : Window
     void Sumir()
     {
         some.Stop();
+        var fechar = dispensar;
+        abrir = dispensar = null;
         Hide();
+        fechar?.Invoke();
     }
 }

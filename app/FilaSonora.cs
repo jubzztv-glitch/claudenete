@@ -1,4 +1,8 @@
+#if LINUX
+using Avalonia.Threading;
+#else
 using System.Windows.Threading;
+#endif
 
 namespace Claudenete;
 

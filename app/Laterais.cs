@@ -1,6 +1,15 @@
+#if LINUX
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using ImageSource = Avalonia.Media.IImage;
+#else
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+#endif
 
 namespace Claudenete;
 
@@ -15,7 +24,11 @@ public partial class Central
     {
         // Duas laterais de 250, conteúdo de 790 e espaço para margens e rolagem.
         if (AoVivo.Source == null) return;
+#if LINUX
+        bool abaixo = Conteudo.Bounds.Width < 1360;
+#else
         bool abaixo = Conteudo.ActualWidth < 1360;
+#endif
         if (lateraisProntas && abaixo == paineisEmbaixo) return;
         lateraisProntas = true;
         paineisEmbaixo = abaixo;
@@ -40,23 +53,32 @@ public partial class Central
     void MostrarPaineis()
     {
         bool recolhidos = paineisEmbaixo && config.PaineisRecolhidos;
+#if LINUX
+        bool estavam = Resumo.IsVisible;
+#else
         bool estavam = Resumo.Visibility == Visibility.Visible;
-        Rodape.Height = paineisEmbaixo && !recolhidos ? new GridLength(0.55, GridUnitType.Star) : new GridLength(0);
+#endif
+        Conteudo.RowDefinitions[2].Height = paineisEmbaixo && !recolhidos ? new GridLength(0.55, GridUnitType.Star) : new GridLength(0);
         Visivel(Alca, paineisEmbaixo);
         Visivel(Resumo, !recolhidos);
         Visivel(Companhia, !recolhidos);
         Alca.Margin = new Thickness(0, 0, 26, recolhidos ? 12 : 2);
         RotuloAlca.Text = recolhidos ? "Mostrar painéis" : "Recolher painéis";
+#if LINUX
+        Avalonia.Automation.AutomationProperties.SetName(Alca, RotuloAlca.Text);
+        SetaAlca.RenderTransform = new RotateTransform(recolhidos ? 180 : 0);
+#else
         System.Windows.Automation.AutomationProperties.SetName(Alca, RotuloAlca.Text);
         SetaAlca.LayoutTransform = new RotateTransform(recolhidos ? 180 : 0);
+#endif
         if (!estavam && !recolhidos) AtualizarLaterais(null);
     }
 
-    void AlternarPaineis(object sender, RoutedEventArgs e)
+    void AlternarPaineis(object? sender, RoutedEventArgs e)
     {
         config.PaineisRecolhidos = !config.PaineisRecolhidos;
         MostrarPaineis();
-        if (LembrarTamanho) config.Salvar();
+        if (LembrarTamanho) config.SalvarEm(RaizTeste ?? Config.Pasta);
     }
 
     void AbrirBanco()
@@ -69,7 +91,11 @@ public partial class Central
 
     partial void AtualizarLaterais(List<Registro>? dados)
     {
+#if LINUX
+        if (!Resumo.IsVisible) return;
+#else
         if (Resumo.Visibility != Visibility.Visible) return;
+#endif
         Atalhos.Children.Clear();
         Atividade.Children.Clear();
         NomeAtivo.Text = config.Atual.Nome;
@@ -91,7 +117,7 @@ public partial class Central
             {
                 var b = Botao(Atalhos, texto, abrir);
                 b.HorizontalContentAlignment = HorizontalAlignment.Left;
-                b.ToolTip = texto;
+                Dica(b, texto);
                 b.Content = new TextBlock { Text = texto, TextTrimming = TextTrimming.CharacterEllipsis };
             }
             Atalhos.Children.Add(Rotulo(alvo?.Nome ?? (projeto == 0 ? PastaTrabalho.SemVinculo : "Todos os projetos"), 18));

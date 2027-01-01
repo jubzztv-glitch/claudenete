@@ -1,5 +1,9 @@
+#if LINUX
+using Avalonia.Controls;
+#else
 using System.Windows;
 using System.Windows.Controls;
+#endif
 
 namespace Claudenete;
 
@@ -35,7 +39,7 @@ public partial class Central
     void ListarAgenda()
     {
         Limpar();
-        TituloPagina.Text = (string)(dailyAtiva ? Daily : Lembretes).Content; // Dados e armazenamento troca o título
+        TituloPagina.Text = (string)(dailyAtiva ? Daily : Lembretes).Content!; // Dados e armazenamento troca o título
         if (dailyAtiva) { ListarDaily(); return; }
         var pastas = PastasAgenda(true);
         void Escolher(long id) { projeto = id; ListarAgenda(); }
@@ -45,7 +49,9 @@ public partial class Central
         Botao(topo, "+ Novo lembrete", () => EditarLembrete(null), true);
         var origem = Caixa(topo, ["Todas as origens", "Manual", .. Caderno.Agentes], 0, 170);
         var mostrar = ChaveUI(topo, "Incluir concluídos", false);
+#if !LINUX
         mostrar.Style = (Style)PainelAgentes.FindResource("Interruptor");
+#endif
         var lista = new StackPanel();
         pagina.Children.Add(lista);
         var proximo = DateTime.MaxValue;
@@ -56,7 +62,7 @@ public partial class Central
             var conhecidos = banco.Projetos();
             var itens = banco.Itens(true);
             var filtrados = itens.Where(r => r.Agenda!.Categoria == Categoria.Lembrete
-                && (origem.SelectedIndex == 0 || r.Origem == (string)origem.SelectedItem)
+                && (origem.SelectedIndex == 0 || r.Origem == (string?)origem.SelectedItem)
                 && (mostrar.IsChecked == true || !r.Agenda!.Concluido)).OrderBy(r => r.Agenda!.Vencimento).ToList();
             foreach (var r in filtrados.Where(r => projeto < 0 || projeto == r.Projeto))
             {
@@ -80,8 +86,12 @@ public partial class Central
                 Botao(acoes, "Editar", () => EditarLembrete(r));
                 Botao(acoes, "Excluir", () =>
                 {
+#if LINUX
+                    Excluir(r, AtualizarAgenda);
+#else
                     if (new ConfirmarExclusao(r) { Owner = this }.ShowDialog() == true) banco.Excluir(r);
                     AtualizarAgenda();
+#endif
                 });
             }
             if (lista.Children.Count == 0) SemResultado(lista, "Nenhum lembrete para estes filtros.", filtrados, () => Escolher(-1));
@@ -134,8 +144,8 @@ public partial class Central
             var (plano, hora) = repeticao();
             var agenda = r.Agenda is { Concluido: false } a && plano == inicial.Item2.Item1 && hora == inicial.Item2.Item2
                 ? a : banco.Agendar(plano, Categoria.Lembrete, hora, DateTime.Now);
-            long id = ((PastaTrabalho)pasta.SelectedItem).Id;
-            return banco.Salvar(r with { Projeto = id, Titulo = titulo.Text.Trim(), Texto = texto.Text, Agenda = agenda });
+            long id = ((PastaTrabalho)pasta.SelectedItem!).Id;
+            return banco.Salvar(r with { Projeto = id, Titulo = (titulo.Text ?? "").Trim(), Texto = texto.Text ?? "", Agenda = agenda });
         }
         Botao(linha, r.Agenda?.Concluido == true ? "Reagendar" : "Salvar", () =>
         {
@@ -145,11 +155,12 @@ public partial class Central
             ListarAgenda();
         }, true);
         Botao(linha, "Cancelar", ListarAgenda);
-        Botao(linha, "Criar bug", () =>
+        var criar = Botao(linha, "Criar bug", () =>
         {
             if (banco.Projetos().Count == 0) throw new ArgumentException("Cadastre primeiro um projeto.");
             if (DataConfirmada()) CriarBug(SalvarLembrete());
-        }).ToolTip = "Salvar o lembrete e abrir um bug vinculado";
+        });
+        Dica(criar, "Salvar o lembrete e abrir um bug vinculado");
         foreach (var bug in banco.Relacionados(r.Id).Select(banco.Atual).OfType<Registro>().Where(i => i.Bug))
             pagina.Children.Add(Rotulo($"Bug vinculado · #{bug.Id} {bug.Titulo}"));
     }

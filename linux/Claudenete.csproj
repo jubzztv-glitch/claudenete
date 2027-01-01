@@ -30,6 +30,10 @@
     <Compile Include="..\app\Atuacao.cs;..\app\Busto.cs;..\app\Pacote.cs;..\app\Figurino.cs;..\app\Central.cs;..\app\Caderno.cs;..\app\RitosDados.cs;..\app\Trabalho.cs;..\app\ProjetosCentral.cs;..\app\Revisoes.cs;..\app\Chacoalho.cs;..\app\Config.cs;..\app\Catalogo.cs;..\app\Escuta.cs;..\app\Evento.cs;..\app\FimDeTurno.cs;..\app\Fala.cs;..\app\Humor.cs;..\app\Interrupcao.cs;..\app\Palco.cs;..\app\Personalidade.cs;..\app\Piscada.cs;..\app\Projetos.cs;..\app\Sessao.cs" LinkBase="comum" />
     <Compile Include="../app/Lista.xaml.cs;../app/Destino.cs;../app/Agentes.cs;../app/Ligacao.cs;../app/CanalAprovacoes.cs;../app/PedidoLocal.cs;../app/Aprovacoes.xaml.cs;../app/OpcoesAgentes.xaml.cs" LinkBase="comum" />
     <EmbeddedResource Include="../plugin/claudenete-linux/skills/registrar/SKILL.md" LogicalName="registrar.md" />
+    <Compile Include="../app/Agenda.cs;../app/Daily.cs;../app/Calendario.cs;../app/Periodicidade.cs;../app/HistoricoRitos.cs;../app/RelatorioRitos.cs;../app/Armazenamento.cs;../app/Laterais.cs;../app/FilaSonora.cs;../app/Convite.cs;../app/ConfirmarExclusao.xaml.cs" LinkBase="comum" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+    <PackageReference Include="PDFsharp" Version="6.2.2" />
+    <InternalsVisibleTo Include="TesteRotinaLinux" />
     <InternalsVisibleTo Include="TesteAgentesLinux" />
     <AvaloniaResource Include="..\sons\*.wav" Link="sons\%(Filename)%(Extension)" />
     <AvaloniaResource Include="claudenete.png" />

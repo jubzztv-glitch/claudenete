@@ -1,0 +1,54 @@
+<Window x:Class="Claudenete.Convite" x:ClassModifier="internal"
+        xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Claudenete · Agenda" Width="368" SizeToContent="Height" SystemDecorations="None"
+        TransparencyLevelHint="Transparent" ShowInTaskbar="False" ShowActivated="False" Topmost="True"
+        CanResize="False" Background="Transparent" Foreground="#F2FAFA" FontSize="14">
+ <Window.Styles>
+  <Style Selector="Button">
+   <Setter Property="Background" Value="#204951"/>
+   <Setter Property="Foreground" Value="#F2FAFA"/>
+   <Setter Property="Padding" Value="12,8"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="CornerRadius" Value="10"/>
+   <Setter Property="HorizontalAlignment" Value="Stretch"/>
+   <Setter Property="HorizontalContentAlignment" Value="Center"/>
+  </Style>
+ </Window.Styles>
+ <Border Margin="12" BoxShadow="0 3 15 #80000000" BorderThickness="1" BorderBrush="#477880" CornerRadius="20" Padding="17,14,17,17">
+  <Border.Background>
+   <LinearGradientBrush StartPoint="0%,0%" EndPoint="90%,100%">
+    <GradientStop Color="#19474D" Offset="0"/><GradientStop Color="#0F3036" Offset=".7"/>
+   </LinearGradientBrush>
+  </Border.Background>
+  <StackPanel>
+   <DockPanel>
+    <Button x:Name="Fechar" DockPanel.Dock="Right" Content="✕" Padding="9,6" ToolTip.Tip="Dispensar este aviso" AutomationProperties.Name="Dispensar este aviso"/>
+    <Border DockPanel.Dock="Left" CornerRadius="11" Background="#0B2A30" Width="35" Height="35" Margin="0,0,10,0">
+     <Path x:Name="Icone" Stroke="#FFAB7B" StrokeThickness="1.6" Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    </Border>
+    <StackPanel VerticalAlignment="Center">
+     <TextBlock x:Name="Tipo" Foreground="#FFAE80" FontWeight="SemiBold"/>
+     <TextBlock x:Name="Horario" Foreground="#B9D9DC" FontSize="12"/>
+    </StackPanel>
+   </DockPanel>
+   <TextBlock x:Name="Titulo" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="90" TextTrimming="CharacterEllipsis" Margin="0,14,0,5"/>
+   <ScrollViewer x:Name="Detalhes" MaxHeight="93" VerticalScrollBarVisibility="Auto">
+    <TextBlock x:Name="Descricao" TextWrapping="Wrap" Foreground="#D4E9EA" Margin="0,0,5,2"/>
+   </ScrollViewer>
+   <Border CornerRadius="13" Background="#0A292F" BorderBrush="#315A60" BorderThickness="1" Padding="6" Margin="0,12">
+    <DockPanel>
+     <Button x:Name="Adiar" Content="Adiar" DockPanel.Dock="Right" MinWidth="95"/>
+     <Button x:Name="Menos" Content="−" FontSize="17" Padding="11,5" AutomationProperties.Name="Diminuir cinco minutos"/>
+     <TextBlock x:Name="Intervalo" Text="5 min" Width="84" TextAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"/>
+     <Button x:Name="Mais" Content="+" FontSize="17" Padding="11,5" HorizontalAlignment="Left" AutomationProperties.Name="Aumentar cinco minutos"/>
+    </DockPanel>
+   </Border>
+   <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition Width="1.45*"/></Grid.ColumnDefinitions>
+    <Button x:Name="Concluir" Content="Concluir"/>
+    <Button x:Name="Abrir" Grid.Column="2" Background="#FF9A64" Foreground="#09272D" FontWeight="SemiBold"/>
+   </Grid>
+   <TextBlock x:Name="Erro" TextWrapping="Wrap" Foreground="#FFBDA6" IsVisible="False"/>
+  </StackPanel>
+ </Border>
+</Window>

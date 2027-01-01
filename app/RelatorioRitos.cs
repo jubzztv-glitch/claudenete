@@ -42,8 +42,14 @@ internal static class RelatorioRitos
     {
         using var documento = new PdfDocument();
         documento.Info.Title = "Histórico de ritos";
-        var titulo = new XFont("Segoe UI", 14, XFontStyleEx.Bold);
-        var fonte = new XFont("Segoe UI", 10);
+#if LINUX
+        PdfSharp.Fonts.GlobalFontSettings.FontResolver ??= new FonteRelatorio();
+        const string familia = "Inter";
+#else
+        const string familia = "Segoe UI";
+#endif
+        var titulo = new XFont(familia, 14, XFontStyleEx.Bold);
+        var fonte = new XFont(familia, 10);
         var verde = new XSolidBrush(XColor.FromArgb(16, 73, 79));
         XGraphics g = null!;
         double y = 0;

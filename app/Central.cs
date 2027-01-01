@@ -54,10 +54,14 @@ public partial class Central : Window
         Loaded += (_, _) => LimitarAreaInicial();
         Closing += (_, _) => { if (LembrarTamanho) SalvarTamanho(); };
         AcompanharContorno();
+        Closed += (_, _) => menu.Parar();
+#else
+        menu.DadosRitos.Click += AbrirDados;
+        Closed += (_, _) => menu.DadosRitos.Click -= AbrirDados;
+        LembrarJanela();
+#endif
         Conteudo.SizeChanged += (_, _) => AjustarLaterais();
         Closed += (_, _) => banco?.Dispose();
-        Closed += (_, _) => menu.Parar();
-#endif
         Preferencias.Content = menu;
         Roupa.ItemsSource = Figurino.RoupasNei.Values.ToArray();
         Roupa.SelectionChanged += (_, _) => Atualizar();
@@ -97,19 +101,16 @@ public partial class Central : Window
         if (!ConcluirEdicao()) return;
         bool trabalho = outra == Bugs || outra == Notas;
         bool preferencias = !editar && outra == null;
-#if !LINUX
         dailyAtiva = outra == Daily;
         agendaAtiva = outra == Lembretes || dailyAtiva;
         trabalho |= agendaAtiva;
-#endif
         Visivel(Trabalho, trabalho);
         Visivel(PainelAgentes, outra == Agentes);
 #if !LINUX
         Rolagem.VerticalAlignment = outra != null ? System.Windows.VerticalAlignment.Top : System.Windows.VerticalAlignment.Center;
         Rolagem.ScrollToTop();
 #else
-        Visivel(RolagemTrabalho, trabalho || outra == Agentes);
-        RolagemTrabalho.ScrollToHome();
+        Rolagem.ScrollToHome();
         if (outra == Agentes) PainelAgentes.MostrarLigacoes();
 #endif
         var ativa = outra ?? (editar ? Avatar : Ajustes);
@@ -126,11 +127,7 @@ public partial class Central : Window
         else { menu.Mostrar(previa); NomearAvisos(); }
 #endif
         if (trabalho) IniciarTrabalho(outra == Bugs, destino, nota);
-#if LINUX
-        Button[] paginas = [Avatar, Ajustes, Bugs, Notas, Agentes];
-#else
         Button[] paginas = [Avatar, Ajustes, Bugs, Notas, Lembretes, Daily, Agentes];
-#endif
         foreach (var b in paginas)
         {
             b.Background = b == ativa ? new SolidColorBrush(Color.FromRgb(35, 71, 76)) : Brushes.Transparent;
@@ -138,14 +135,14 @@ public partial class Central : Window
         }
     }
 
-#if !LINUX
-    void AbrirDados(object sender, RoutedEventArgs e)
+    void AbrirDados(object? sender, RoutedEventArgs e)
     {
         if (!LembrarTamanho && RaizTeste == null) return;
         Abrir(false, Daily);
         if (banco != null) Tentar(Armazenamento);
     }
 
+#if !LINUX
     void NomearAvisos()
     {
         if (!LembrarTamanho && RaizTeste == null) return;
@@ -316,9 +313,7 @@ public partial class Central : Window
         ((Opcoes)Preferencias.Content!).Atualizar(config);
 #endif
         confirmar();
-#if !LINUX
         NomeAtivo.Text = config.Atual.Nome;
-#endif
         Status.Text = "Visual aplicado";
     }
 }
