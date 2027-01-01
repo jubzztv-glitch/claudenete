@@ -29,6 +29,13 @@ function Add-Atalhos {
     }
 }
 
+# Sem o Get-FileHash: ele some quando este PowerShell herda os modulos do PowerShell 7.
+function Get-Soma($arquivo) {
+    $dados = [IO.File]::OpenRead($arquivo)
+    $conta = [Security.Cryptography.SHA256]::Create()
+    try { [BitConverter]::ToString($conta.ComputeHash($dados)).Replace('-', '') } finally { $dados.Dispose(); $conta.Dispose() }
+}
+
 function Install-Pacote {
     if (-not $info.sha256) { return 'NAO_PUBLICADA' }
     if (Get-Process Claudenete -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }) { return 'FECHE_ANTES' }
@@ -38,13 +45,13 @@ function Install-Pacote {
         if ($info.url -notlike 'https://*') { return 'NAO_PUBLICADA' }
         $zip = Join-Path $env:TEMP "Claudenete-$($info.sha256.Substring(0, 12)).zip"
         # Se cair no meio, a proxima tentativa continua de onde parou.
-        if (-not (Test-Path $zip) -or (Get-FileHash $zip -Algorithm SHA256).Hash -ne $info.sha256) {
+        if (-not (Test-Path $zip) -or (Get-Soma $zip) -ne $info.sha256) {
             $jeito = if ($Progresso) { '--progress-bar' } else { '-sS' }
             & "$env:SystemRoot\System32\curl.exe" $jeito -L --fail --proto-redir '=https' -C - -o $zip $info.url
             if ($LASTEXITCODE -ne 0) { return "DOWNLOAD_FALHOU codigo $LASTEXITCODE" }
         }
     }
-    if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $info.sha256) {
+    if ((Get-Soma $zip) -ne $info.sha256) {
         if (-not $Pacote) { Remove-Item $zip }
         return 'ARQUIVO_ERRADO'
     }

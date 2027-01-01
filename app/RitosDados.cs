@@ -152,11 +152,16 @@ internal sealed partial class Caderno
         return Salvar(r with { Ata = ata, Texto = "", Passos = "", Esperado = "" }, automatica ? Automatica : "Registro do rito");
     }
 
-    public Captura[] Capturar(DateTime dia, long projeto)
+    /// <summary>A Daily vai do último dia de trabalho até a véspera, para não perder o fim de semana. O fechamento é só o próprio dia.</summary>
+    public static DateTime FimDoPeriodo(DateTime referencia, DateTime dia) => dia.Date > referencia.Date ? dia.Date.AddDays(-1) : referencia.Date;
+
+    public static bool NoPeriodo(Registro r, DateTime referencia, DateTime dia) => r.Agenda?.Categoria == Categoria.Atividade
+        && r.Agenda.Quando.Date >= referencia.Date && r.Agenda.Quando.Date <= FimDoPeriodo(referencia, dia);
+
+    public Captura[] Capturar(DateTime referencia, DateTime dia, long projeto)
     {
         var nomes = Projetos().ToDictionary(p => p.Id, p => p.Nome);
-        return Itens(true).Where(r => r.Agenda!.Categoria == Categoria.Atividade && r.Agenda.Quando.Date == dia.Date
-            && (projeto < 0 || r.Projeto == projeto)).Select(r =>
+        return Itens(true).Where(r => NoPeriodo(r, referencia, dia) && (projeto < 0 || r.Projeto == projeto)).Select(r =>
             new Captura(r.Id, r.Projeto, nomes.GetValueOrDefault(r.Projeto, PastaTrabalho.SemVinculo), r.Titulo, r.Texto)).ToArray();
     }
 

@@ -280,7 +280,7 @@ static class Testes
         var atividade = b.Salvar(new(false, projeto, "Revisão", "Texto original") {
             Agenda = new(segunda, Frequencia.Unica, 4) { Categoria = Categoria.Atividade }
         });
-        var ata = new Ata(-3, "Daily", segunda, ["Entrega?"], ["Feita"], b.Capturar(segunda, -1), true);
+        var ata = new Ata(-3, "Daily", segunda, ["Entrega?"], ["Feita"], b.Capturar(segunda, segunda, -1), true);
         var salvo = b.SalvarAta(null, ata);
         Falha<InvalidOperationException>(() => b.SalvarAta(null, ata));
         b.Excluir(atividade);

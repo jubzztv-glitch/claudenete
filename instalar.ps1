@@ -69,7 +69,7 @@
 
         Write-Host 'Este instalador vai:'
         Write-Host '  - colocar o plugin da Claudenete no seu Claude Code;'
-        Write-Host "  - baixar o app, cerca de 260 MB, para $env:LOCALAPPDATA\Programs\Claudenete;"
+        Write-Host "  - baixar o app, cerca de 440 MB, para $env:LOCALAPPDATA\Programs\Claudenete;"
         Write-Host '  - criar atalhos no menu Iniciar e na área de trabalho.'
         Write-Host "`nEla passa a abrir junto com o Windows e com o Claude Code. Dá para desligar no menu de 3 pontinhos dela."
         Write-Host "O programa não tem assinatura digital.`n"

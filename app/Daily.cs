@@ -115,7 +115,7 @@ public partial class Central
                     var referencia = ata?.Referencia ?? anterior;
                     int n = ata?.Filtrar(projeto).Atividades.Length ?? 0;
                     if (ata?.Finalizada != true)
-                        n += itens.Count(i => i.Agenda!.Categoria == Categoria.Atividade && i.Agenda.Quando.Date == referencia
+                        n += itens.Count(i => Caderno.NoPeriodo(i, referencia, dia)
                             && (projeto < 0 || i.Projeto == projeto) && (rito.Projeto == 0 || i.Projeto == rito.Projeto) && ata?.Conhece(i.Id) != true);
                     situacao += n == 1 ? "   ·   1 atividade" : $"   ·   {n} atividades";
                 }
@@ -204,11 +204,11 @@ public partial class Central
             _ => ["Anotações", "Decisões", "Próximos passos"]
         };
         var ata = salvo == null ? new Ata(chave, NomeRito(rito), dia, perguntas, new string[perguntas.Length],
-            atividades ? banco.Capturar(referencia, rito.Projeto > 0 ? rito.Projeto : -1) : [], false)
+            atividades ? banco.Capturar(referencia, dia, rito.Projeto > 0 ? rito.Projeto : -1) : [], false)
             { Referencia = referencia, Projeto = banco.Projetos().Find(p => p.Id == rito.Projeto)?.Nome }
             : Caderno.LerAta(salvo);
         Captura[] Novas() => atividades && !ata.Finalizada
-            ? banco.Capturar(referencia, rito.Projeto > 0 ? rito.Projeto : -1).Where(x => !ata.Conhece(x.Id)).ToArray() : [];
+            ? banco.Capturar(referencia, dia, rito.Projeto > 0 ? rito.Projeto : -1).Where(x => !ata.Conhece(x.Id)).ToArray() : [];
         ata = ata with { Atividades = [.. ata.Atividades, .. Novas()] };
         var topo = Linha(pagina);
         var status = Rotulo("", 13, true);
@@ -295,7 +295,8 @@ public partial class Central
                 ata = ata with { Atividades = [.. ata.Atividades, .. novas] };
                 Mudou(); Mostrar();
             });
-            comandos.Children.Add(Rotulo($"Referência · {referencia:dd/MM/yyyy}", 13));
+            var fim = Caderno.FimDoPeriodo(referencia, dia);
+            comandos.Children.Add(Rotulo(fim == referencia ? $"Referência · {referencia:dd/MM/yyyy}" : $"Referência · {referencia:dd/MM} a {fim:dd/MM/yyyy}", 13));
         }
         for (int i = 0; i < ata.Perguntas.Length; i++)
         {

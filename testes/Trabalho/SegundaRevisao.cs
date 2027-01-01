@@ -12,7 +12,7 @@ static partial class Revisao
         falhas = 0;
         Sons();
         var raiz = Directory.CreateTempSubdirectory("claudenete-revisao2-").FullName;
-        try { Revisoes(raiz); Telas(raiz); }
+        try { Revisoes(raiz); Telas(raiz); FimDeSemana(Directory.CreateDirectory(Path.Combine(raiz, "folga")).FullName); }
         finally { Directory.Delete(raiz, true); }
         if (falhas > 0) throw new Exception($"{falhas} regressões.");
     }
