@@ -85,7 +85,15 @@ internal sealed class Ligacao(string agente, string casa, string programa)
     /// para a pessoa aprovar tudo de novo.</summary>
     public void Atualizar()
     {
-        try { if (Ligada) EscreverHabilidade(); }
+        try
+        {
+            if (!Ligada) return;
+#if LINUX
+            // O Copilot não pede aprovação, e o arquivo é inteiro nosso: dá para trocar sozinho o hook que não funcionava em português.
+            if (!Codex && File.ReadAllText(Hooks).Contains("--connect-timeout 0.3")) { Ligar(); return; }
+#endif
+            EscreverHabilidade();
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Trace.WriteLine($"A habilidade do {agente} ficou como estava: {e.Message}"); }
     }
 
@@ -96,7 +104,8 @@ internal sealed class Ligacao(string agente, string casa, string programa)
 
     string Linha(string nome) =>
 #if LINUX
-        $"curl -q -s -o /dev/null --noproxy '*' --connect-timeout 0.3 -m 1 -H X-Claudenete:1 -H X-Claudenete-Pid:$$ --data-binary @- http://127.0.0.1:{Escuta.Porta}/evento/{agente}/{nome} >/dev/null 2>&1";
+        // Tempo sempre inteiro: em português o curl do Ubuntu 22.04 espera vírgula, recusa o 0.3 e não envia nada.
+        $"curl -q -s -o /dev/null --noproxy '*' --connect-timeout 1 -m 1 -H X-Claudenete:1 -H X-Claudenete-Pid:$$ --data-binary @- http://127.0.0.1:{Escuta.Porta}/evento/{agente}/{nome} >/dev/null 2>&1";
 #else
         $"%SystemRoot%\\System32\\curl.exe -s -o nul --noproxy * --connect-timeout 0.3 -m 1 -H X-Claudenete:1 --data-binary @- http://127.0.0.1:{Escuta.Porta}/evento/{agente}/{nome} >nul 2>nul";
 #endif

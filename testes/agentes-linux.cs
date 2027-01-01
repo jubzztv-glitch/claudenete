@@ -38,8 +38,8 @@ string Rodar(string linha, bool interativo = false, string entrada = "{}")
     inicio.Environment["XDG_DATA_HOME"] = Bash(projeto);
     inicio.Environment["XDG_CONFIG_HOME"] = Bash(projeto);
     using var p = Process.Start(inicio)!;
-    p.StandardInput.Write(entrada);
-    p.StandardInput.Close();
+    try { p.StandardInput.Write(entrada); p.StandardInput.Close(); }
+    catch (IOException) { } // o comando não lê a entrada e já terminou
     if (!p.WaitForExit(4000)) throw new TimeoutException(linha);
     var erro = p.StandardError.ReadToEnd();
     if (p.ExitCode != 0 || !interativo && erro != "") throw new Exception($"{linha} ({p.ExitCode}): {erro}");
@@ -117,8 +117,17 @@ try
             var comando = (string)item[codex ? "command" : "bash"]!;
             if ((string)item["type"]! != "command" || (int)item[codex ? "timeout" : "timeoutSec"]! != 3 ||
                 !comando.Contains($"127.0.0.1:{Escuta.Porta}/evento/{agente}/{nome}") || !comando.Contains("X-Claudenete:1") ||
+                System.Text.RegularExpressions.Regex.IsMatch(comando, @"(--connect-timeout|-m) \d+[.,]") || // em português o curl recusa o ponto
                 !comando.Contains("--data-binary @-") || !comando.Contains("X-Claudenete-Pid:$$") || comando.Contains("cmd.exe"))
                 throw new Exception(comando);
+        }
+        if (!codex)
+        {
+            var certo = File.ReadAllText(arquivo);
+            File.WriteAllText(arquivo, certo.Replace("--connect-timeout 1 ", "--connect-timeout 0.3 "));
+            Caso("Copilot já conectado tinha o hook antigo", File.ReadAllText(arquivo) != certo);
+            ligacao.Atualizar();
+            Caso("Copilot já conectado ganha o hook novo", File.ReadAllText(arquivo) == certo);
         }
         var stop = (codex ? hooks["Stop"]![1]!["hooks"]![0]!["command"]! : hooks["Stop"]![0]!["bash"]!).GetValue<string>();
         var fechado = stop.Replace($":{Escuta.Porta}/", ":48999/");
