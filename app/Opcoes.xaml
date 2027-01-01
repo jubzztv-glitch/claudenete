@@ -54,13 +54,19 @@
                 <TextBlock Text="Avisos" Style="{StaticResource Secao}"/>
             </DockPanel>
             <DockPanel>
-                <Button DockPanel.Dock="Right" Click="EscolherPasta" Width="39" Margin="7,0,0,0" Padding="0"
+                <Button DockPanel.Dock="Right" x:Name="OutraPasta" Click="EscolherPasta" Width="39" Margin="7,0,0,0" Padding="0"
                         ToolTip="Escolher pasta de projeto" AutomationProperties.Name="Escolher pasta de projeto">
                     <Path Data="M1,3 H7 L9,6 H18 V16 H1 Z M1,8 H18" Stroke="#D7EBEB" StrokeThickness="1.5" StrokeLineJoin="Round"/>
+                </Button>
+                <Button DockPanel.Dock="Right" x:Name="Lapis" Width="39" Margin="3,0,0,0" Padding="0" Background="Transparent" Visibility="Collapsed"
+                        ToolTip="Editar apelido do projeto" AutomationProperties.Name="Editar apelido do projeto">
+                    <Path Data="M2,18 L3,13 L14,2 L18,6 L7,17 Z M11,5 L15,9" Width="20" Height="20" Stroke="#F2FAFA" StrokeThickness="1.6"/>
                 </Button>
                 <ComboBox x:Name="Escopo" Height="38" AutomationProperties.Name="Projeto dos avisos"
                           ToolTip="{Binding SelectedItem, RelativeSource={RelativeSource Self}}"/>
             </DockPanel>
+            <TextBlock x:Name="AvisoApelido" Foreground="#FF9A64" FontSize="13" TextWrapping="Wrap" Margin="1,6,0,0" Visibility="Collapsed"/>
+            <StackPanel x:Name="PainelApelido" Margin="0,4,0,0" Visibility="Collapsed"/>
             <TextBlock x:Name="Origem" TextWrapping="Wrap" Style="{StaticResource Titulo}" Margin="1,5,0,11"/>
             <TextBlock Text="Som do aviso" Foreground="#C4DADC" Margin="1,0,0,4"/>
             <UniformGrid x:Name="Sons" Columns="3" Margin="-3,0"/>

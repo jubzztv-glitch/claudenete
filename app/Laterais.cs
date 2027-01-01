@@ -9,20 +9,22 @@ public partial class Central
     // A mesma superfície animada do personagem flutuante, independente do provador.
     internal ImageSource? PersonagemAtivo { init => AoVivo.Source = value; }
 
+    bool lateraisProntas, paineisEmbaixo;
+
     void AjustarLaterais()
     {
         // Duas laterais de 250, conteúdo de 790 e espaço para margens e rolagem.
         if (AoVivo.Source == null) return;
         bool abaixo = Conteudo.ActualWidth < 1360;
-        bool primeira = Resumo.Visibility != Visibility.Visible;
-        if (!primeira && abaixo == (Grid.GetRow(Resumo) == 1)) return;
+        if (lateraisProntas && abaixo == paineisEmbaixo) return;
+        lateraisProntas = true;
+        paineisEmbaixo = abaixo;
 
-        Rodape.Height = abaixo ? new GridLength(0.55, GridUnitType.Star) : new GridLength(0);
         Conteudo.ColumnDefinitions[0].Width = abaixo ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
         Grid.SetColumn(Centro, abaixo ? 0 : 1);
         Grid.SetColumnSpan(Centro, abaixo ? 2 : 1);
-        Grid.SetRow(Resumo, abaixo ? 1 : 0);
-        Grid.SetRow(Companhia, abaixo ? 1 : 0);
+        Grid.SetRow(Resumo, abaixo ? 2 : 0);
+        Grid.SetRow(Companhia, abaixo ? 2 : 0);
         Grid.SetColumn(Companhia, abaixo ? 1 : 2);
         Resumo.Width = Companhia.Width = abaixo ? double.NaN : 230;
         Resumo.Margin = abaixo ? new Thickness(26, 0, 8, 18) : new Thickness(20, 16, 0, 26);
@@ -31,12 +33,38 @@ public partial class Central
         Retrato.Margin = abaixo ? new Thickness(0, 0, 12, 0) : default;
         AoVivo.Width = abaixo ? 108 : double.NaN;
         AoVivo.Height = abaixo ? 108 : 168;
-        if (primeira)
-        {
-            Visivel(Resumo, true);
-            Visivel(Companhia, true);
-            AtualizarLaterais(null);
-        }
+        Rolagem.Margin = new Thickness(26, 16, 26, abaixo ? 4 : 26); // a alça ocupa o espaço que era da margem
+        MostrarPaineis();
+    }
+
+    void MostrarPaineis()
+    {
+        bool recolhidos = paineisEmbaixo && config.PaineisRecolhidos;
+        bool estavam = Resumo.Visibility == Visibility.Visible;
+        Rodape.Height = paineisEmbaixo && !recolhidos ? new GridLength(0.55, GridUnitType.Star) : new GridLength(0);
+        Visivel(Alca, paineisEmbaixo);
+        Visivel(Resumo, !recolhidos);
+        Visivel(Companhia, !recolhidos);
+        Alca.Margin = new Thickness(0, 0, 26, recolhidos ? 12 : 2);
+        RotuloAlca.Text = recolhidos ? "Mostrar painéis" : "Recolher painéis";
+        System.Windows.Automation.AutomationProperties.SetName(Alca, RotuloAlca.Text);
+        SetaAlca.LayoutTransform = new RotateTransform(recolhidos ? 180 : 0);
+        if (!estavam && !recolhidos) AtualizarLaterais(null);
+    }
+
+    void AlternarPaineis(object sender, RoutedEventArgs e)
+    {
+        config.PaineisRecolhidos = !config.PaineisRecolhidos;
+        MostrarPaineis();
+        if (LembrarTamanho) config.Salvar();
+    }
+
+    void AbrirBanco()
+    {
+        if (banco != null) return;
+        banco = new Caderno(RaizTeste ?? Config.Pasta);
+        projeto = banco.Opcao("ultimo/True");
+        if (projeto == 0) projeto = -1;
     }
 
     partial void AtualizarLaterais(List<Registro>? dados)
@@ -47,13 +75,9 @@ public partial class Central
         NomeAtivo.Text = config.Atual.Nome;
         try
         {
-            if (banco == null)
-            {
-                banco = new Caderno(RaizTeste ?? Config.Pasta);
-                projeto = banco.Opcao("ultimo/True");
-                if (projeto == 0) projeto = -1;
-            }
+            AbrirBanco();
             var pastas = banco.Projetos();
+            var ocultos = banco.Ocultos();
             var ativos = (dados ?? banco.Itens()).Where(i => !i.Excluido).OrderByDescending(i => i.Alterado).ToList();
             var itens = ativos.Where(i => projeto < 0 || i.Projeto == projeto).ToList();
             var alvo = pastas.Find(p => p.Id == projeto);
@@ -100,7 +124,7 @@ public partial class Central
             foreach (var r in proximos)
                 Atalho($"{r.Agenda!.Vencimento:dd/MM HH:mm} · {r.Titulo}", () => Abrir(false, Lembretes, r.Projeto));
             var recentes = ativos.Select(i => i.Projeto).Distinct().Select(id => pastas.Find(p => p.Id == id))
-                .OfType<PastaTrabalho>().Where(p => !p.Favorita).Take(4);
+                .OfType<PastaTrabalho>().Where(p => !p.Favorita && !ocultos.Contains(p.Id)).Take(4);
             void Projetos(string titulo, IEnumerable<PastaTrabalho> grupo)
             {
                 if (!grupo.Any()) return;
@@ -108,7 +132,7 @@ public partial class Central
                 foreach (var p in grupo)
                     Atalho(p.Nome, () => Abrir(false, Trabalho.IsVisible && !bugs ? Notas : Bugs, p.Id));
             }
-            Projetos("Favoritos", pastas.Where(p => p.Favorita));
+            Projetos("Favoritos", pastas.Where(p => p.Favorita && !ocultos.Contains(p.Id)));
             Projetos("Projetos recentes", recentes);
             var fixadas = itens.Where(i => !i.Bug && i.Fixada).ToList();
             if (fixadas.Count > 0) Secao(Atalhos, "Anotações fixadas");

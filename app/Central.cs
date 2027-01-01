@@ -44,7 +44,8 @@ public partial class Central : Window
         Loaded += (_, _) => PainelAgentes.IsEnabled = LembrarTamanho || RaizTeste != null;
         PainelAgentes.Alterado += PersistirAgentes;
         menu.DadosRitos.Click += AbrirDados;
-        Closed += (_, _) => menu.DadosRitos.Click -= AbrirDados;
+        menu.Lapis.Click += ApelidarAviso;
+        Closed += (_, _) => { menu.DadosRitos.Click -= AbrirDados; menu.Lapis.Click -= ApelidarAviso; };
         minimoCentral = new System.Windows.Size(MinWidth, MinHeight);
         if (config.LarguraCentral is > 0 and < double.PositiveInfinity)
             Width = Math.Max(MinWidth, config.LarguraCentral.Value);
@@ -161,7 +162,7 @@ public partial class Central : Window
             menu.Parar();
             if (editar) Atualizar();
         }
-        else menu.Mostrar(previa);
+        else { menu.Mostrar(previa); NomearAvisos(); }
 #endif
         if (trabalho) IniciarTrabalho(outra == Bugs, destino, nota);
 #if LINUX
@@ -182,6 +183,43 @@ public partial class Central : Window
         if (!LembrarTamanho && RaizTeste == null) return;
         Abrir(false, Daily);
         if (banco != null) Tentar(Armazenamento);
+    }
+
+    void NomearAvisos()
+    {
+        if (!LembrarTamanho && RaizTeste == null) return;
+        Sincronizar(() =>
+        {
+            AbrirBanco();
+            ((Opcoes)Preferencias.Content).Nomear(banco.Projetos().Where(p => p.Nome != p.Original)
+                .ToDictionary(p => p.Caminho, p => p.Nome, StringComparer.OrdinalIgnoreCase));
+        });
+    }
+
+    void ApelidarAviso(object sender, RoutedEventArgs e)
+    {
+        var menu = (Opcoes)Preferencias.Content;
+        if (menu.Pasta is not { } pasta || banco == null) return;
+        void Dizer(string mensagem)
+        {
+            menu.AvisoApelido.Text = mensagem;
+            Visivel(menu.AvisoApelido, mensagem != "");
+        }
+        Dizer("");
+        try
+        {
+            long id = banco.Adicionar(pasta);
+            menu.Escopo.IsEnabled = menu.Lapis.IsEnabled = menu.OutraPasta.IsEnabled = false;
+            EditorApelido(menu.PainelApelido, banco.Projetos().Single(p => p.Id == id), Dizer, salvou =>
+            {
+                Dizer("");
+                menu.Escopo.IsEnabled = menu.Lapis.IsEnabled = menu.OutraPasta.IsEnabled = true;
+                if (!salvou) return;
+                NomearAvisos();
+                AtualizarLaterais(null);
+            });
+        }
+        catch (Exception erro) { Dizer("Não foi possível concluir. " + erro.Message); }
     }
 
     bool PersistirAgentes()

@@ -19,7 +19,7 @@ public partial class Opcoes : UserControl
     Atuacao atuacao = new();
     bool carregando;
     int consulta;
-    string? Pasta => Escopo.SelectedIndex > 0 ? (string)Escopo.SelectedItem : null;
+    internal string? Pasta => Escopo.SelectedIndex > 0 ? (string)Escopo.SelectedItem : null;
 
     public event Action? TrocouAviso, TrocouAbertura, TrocouJogo;
 
@@ -124,8 +124,32 @@ public partial class Opcoes : UserControl
         Carregar();
     }
 
+    /// <summary>A lista guarda caminhos, que são a chave do aviso. O apelido só aparece na frente.</summary>
+    internal void Nomear(Dictionary<string, string> apelidos)
+    {
+        var texto = new FrameworkElementFactory(typeof(TextBlock));
+        texto.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
+        texto.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding { Converter = new ComApelido(apelidos) });
+        Escopo.ItemTemplate = new DataTemplate { VisualTree = texto };
+        // O texto do seletor fechado só é refeito quando a seleção muda.
+        bool antes = carregando;
+        int escolhida = Escopo.SelectedIndex;
+        carregando = true;
+        Escopo.SelectedIndex = -1;
+        Escopo.SelectedIndex = escolhida;
+        carregando = antes;
+    }
+
+    sealed class ComApelido(Dictionary<string, string> apelidos) : System.Windows.Data.IValueConverter
+    {
+        public object Convert(object valor, Type tipo, object parametro, System.Globalization.CultureInfo cultura) =>
+            valor is string pasta && apelidos.TryGetValue(pasta, out var nome) ? $"{nome}  ·  {pasta}" : valor;
+        public object ConvertBack(object valor, Type tipo, object parametro, System.Globalization.CultureInfo cultura) => throw new NotSupportedException();
+    }
+
     void IndicarOrigem()
     {
+        Lapis.Visibility = Pasta != null ? Visibility.Visible : Visibility.Collapsed;
         bool local = Pasta != null && config.Perfil.Projetos.ContainsKey(Pasta);
         Padrao.Visibility = local ? Visibility.Visible : Visibility.Collapsed;
         Origem.Text = Pasta == null ? "Padrão para projetos sem ajustes próprios."

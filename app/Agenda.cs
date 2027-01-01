@@ -38,12 +38,7 @@ public partial class Central
         TituloPagina.Text = (string)(dailyAtiva ? Daily : Lembretes).Content; // Dados e armazenamento troca o título
         if (dailyAtiva) { ListarDaily(); return; }
         var pastas = PastasAgenda(true);
-        var escolha = Seletor(pagina, pastas, projeto);
-        escolha.SelectionChanged += (_, _) => Tentar(() =>
-        {
-            projeto = ((PastaTrabalho)escolha.SelectedItem).Id;
-            ListarAgenda();
-        });
+        CabecalhoProjeto(pastas, false, id => { projeto = id; ListarAgenda(); });
         var topo = Linha(pagina);
         Botao(topo, "+ Novo lembrete", () => EditarLembrete(null), true);
         var origem = Caixa(topo, ["Todas as origens", "Manual", .. Caderno.Agentes], 0, 170);
@@ -56,6 +51,7 @@ public partial class Central
         {
             proximo = DateTime.MaxValue;
             lista.Children.Clear();
+            var conhecidos = banco.Projetos();
             var registros = banco.Itens(true).Where(r => r.Agenda!.Categoria == Categoria.Lembrete && (projeto < 0 || projeto == r.Projeto)
                 && (origem.SelectedIndex == 0 || r.Origem == (string)origem.SelectedItem)
                 && (mostrar.IsChecked == true || !r.Agenda!.Concluido)).OrderBy(r => r.Agenda!.Vencimento);
@@ -69,7 +65,7 @@ public partial class Central
                 var card = CartaoAgenda(lista);
                 card.Children.Add(Rotulo($"{estado}   ·   {a.Resumo}", 13, true));
                 card.Children.Add(Rotulo(r.Titulo, 18));
-                if (r.Projeto > 0) card.Children.Add(Rotulo(pastas.Find(p => p.Id == r.Projeto)?.Nome ?? "", 13));
+                if (r.Projeto > 0) card.Children.Add(Rotulo(conhecidos.Find(p => p.Id == r.Projeto)?.Nome ?? "", 13));
                 if (r.Texto != "") card.Children.Add(Rotulo(r.Texto));
                 var acoes = Linha(card);
                 if (!a.Concluido)
@@ -114,6 +110,18 @@ public partial class Central
         var repeticao = EditorPlano(r.Agenda, false);
         var texto = Campo(pagina, "Descrição", Limites.TextoLembrete, r.Texto, 74);
         var inicial = (pasta.SelectedIndex, repeticao());
+        (Plano, TimeSpan)? avisado = null;
+        // Um aviso só por data: o segundo clique salva. Editar o texto de um atrasado não pergunta nada.
+        bool DataConfirmada()
+        {
+            var (plano, hora) = repeticao();
+            bool agendar = r.Agenda is not { Concluido: false } || (plano, hora) != inicial.Item2;
+            if (!agendar || plano.Unidade != Frequencia.Unica || avisado == (plano, hora)
+                || (plano.Inicio.Date + hora).AddMinutes(1) > DateTime.Now) return true;
+            avisado = (plano, hora);
+            Avisar($"{plano.Inicio.Date + hora:dd/MM/yyyy HH:mm} já passou, e o aviso apareceria assim que você salvasse. Mude a data ou clique de novo para salvar assim mesmo.");
+            return false;
+        }
         ProtegerRascunho(() => titulo.Text != r.Titulo || texto.Text != r.Texto
             || inicial != (pasta.SelectedIndex, repeticao()));
         var linha = Linha(pagina);
@@ -127,6 +135,7 @@ public partial class Central
         }
         Botao(linha, r.Agenda?.Concluido == true ? "Reagendar" : "Salvar", () =>
         {
+            if (!DataConfirmada()) return;
             long id = SalvarLembrete().Projeto;
             if (projeto >= 0) projeto = id;
             ListarAgenda();
@@ -135,7 +144,7 @@ public partial class Central
         Botao(linha, "Criar bug", () =>
         {
             if (banco.Projetos().Count == 0) throw new ArgumentException("Cadastre primeiro um projeto.");
-            CriarBug(SalvarLembrete());
+            if (DataConfirmada()) CriarBug(SalvarLembrete());
         }).ToolTip = "Salvar o lembrete e abrir um bug vinculado";
         foreach (var bug in banco.Relacionados(r.Id).Select(banco.Atual).OfType<Registro>().Where(i => i.Bug))
             pagina.Children.Add(Rotulo($"Bug vinculado · #{bug.Id} {bug.Titulo}"));

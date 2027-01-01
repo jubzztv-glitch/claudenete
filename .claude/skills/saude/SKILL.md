@@ -51,6 +51,6 @@ Ela barra: arquivo acima de 400 linhas **de código** (comentário não conta), 
 
 ## Conferir
 
-`dotnet run --project testes/Trabalho` e os `dotnet run testes/<nome>.cs` (humor, atuacao, chacoalho, piscada, fala, projetos, perfis, figurino). Depois `dotnet build linux`. As fotos das telas saem em `testes/Trabalho/bin/Debug/net10.0-windows`: olhe as que mudaram.
+`dotnet run --project testes/Trabalho` (com `base`, `revisao` ou `sugestoes` depois de `--`, roda só aquela parte; as três podem rodar ao mesmo tempo) e os `dotnet run testes/<nome>.cs` (humor, atuacao, chacoalho, piscada, fala, projetos, perfis, figurino). Depois `dotnet build linux`. As fotos das telas saem em `testes/Trabalho/bin/Debug/net10.0-windows`: olhe as que mudaram.
 
 Refatoração não muda comportamento e vai em entrega separada.

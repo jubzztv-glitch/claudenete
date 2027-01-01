@@ -1,7 +1,7 @@
 {
   "linhas": {
     "app/Caderno.cs": 505,
-    "app/Trabalho.cs": 862
+    "app/Trabalho.cs": 683
   },
   "relogio": {},
   "vazios": {
@@ -31,6 +31,7 @@
       "Largura",
       "LarguraCentral",
       "AlturaCentral",
+      "PaineisRecolhidos",
       "Versao",
       "Agentes",
       "AvatarAtivo",

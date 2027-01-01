@@ -37,6 +37,12 @@ O app usa a pasta da conversa, mesmo quando outra pasta está selecionada na Cen
 
 ### Próximas sessões
 
+- [x] Lápis **Editar apelido do projeto** ao lado do seletor em Bugs, Anotações, Lembretes, Ritos e Preferências. Aparece com um projeto específico selecionado, e o apelido salvo vale em todas as abas sem renomear a pasta.
+- [x] Painéis de baixo da Central recolhíveis por **Recolher painéis**. A escolha fica salva. Nas laterais, com a janela larga, eles continuam sempre à vista.
+- [x] Salvar um lembrete de uma vez só com data passada avisa antes, e o segundo clique salva assim mesmo.
+- [x] **Ocultar da lista**, em Projeto e agentes, tira o projeto dos seletores e dos atalhos sem apagar registros. **+ Projeto** lista os ocultos e traz de volta.
+- [x] Interruptores no lugar das caixinhas brancas em toda a Central do Windows. Falta conferir a do Linux.
+
 - [x] No Windows, a pasta de projetos e a Central aberta pela engrenagem priorizam a direita do avatar. Quando falta espaço, tentam a esquerda. Se nenhum lado comporta a janela, usam o lado mais livre dentro da área útil.
 - [x] Central no Windows com contorno azul ao passar o mouse. Com pelo menos 1360 unidades do WPF após a navegação, os painéis ficam nas laterais. Abaixo disso, ficam lado a lado no rodapé. O tamanho mínimo de 1009 × 777 respeita a área útil do monitor. O redimensionamento mantém a aba, busca e edição rápida.
   - À esquerda ficam o resumo, os bugs por status e os atalhos para favoritos, projetos com registros recentes e anotações fixadas.

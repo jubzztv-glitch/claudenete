@@ -39,12 +39,7 @@ public partial class Central
 
     void ListarDaily()
     {
-        var pasta = Seletor(pagina, PastasAgenda(true), projeto);
-        pasta.SelectionChanged += (_, _) => Tentar(() =>
-        {
-            projeto = ((PastaTrabalho)pasta.SelectedItem).Id;
-            ListarAgenda();
-        });
+        CabecalhoProjeto(PastasAgenda(true), false, id => { projeto = id; ListarAgenda(); });
         var topo = Linha(pagina);
         Botao(topo, "+ Novo rito", () => ConfigurarRito(null), true);
         Botao(topo, "Histórico", () => HistoricoRitos());

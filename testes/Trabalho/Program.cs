@@ -15,8 +15,16 @@ static class Testes
     }
 
     [STAThread]
-    static void Main()
+    static void Main(string[] partes)
     {
+        // Sem argumento roda tudo. "base", "revisao" e "sugestoes" não dependem uma da outra e podem rodar ao mesmo tempo.
+        if (partes is ["revisao" or "sugestoes"])
+        {
+            new App { SomenteRecursos = true, ShutdownMode = ShutdownMode.OnExplicitShutdown }.InitializeComponent();
+            if (partes[0] == "sugestoes") Revisao.RodarSugestoes();
+            else { Revisao.Rodar(); Revisao.RodarSegunda(); }
+            return;
+        }
         var regras = Config.Converter("""{"Agentes":{"Ativa":true,"Claude":true,"Bugs":{"Criar":true}}}""").Agentes;
         Exigir(regras.Avaliar("Claude", Recurso.Bug) == Permissao.Bloquear);
         regras.Ativa = true;
@@ -153,8 +161,10 @@ static class Testes
             Console.WriteLine("OK: projetos, permissões, concorrência, revisões, backup e restauração.");
             Agenda(raiz, b, id);
             Janela(raiz, b);
+            if (partes is ["base"]) return;
             Revisao.Rodar();
             Revisao.RodarSegunda();
+            Revisao.RodarSugestoes();
         }
         finally { Directory.Delete(raiz, true); }
     }
@@ -443,6 +453,7 @@ static class Testes
         ((ComboBox)relogio.Children[0]).SelectedIndex = 14;
         ((ComboBox)relogio.Children[2]).SelectedIndex = 37;
         Botao("Salvar");
+        if (b.Itens(true).Count == 0) Botao("Salvar"); // depois das 14h37, a data de hoje pede o segundo clique
         Foto("lembretes");
         Exigir(b.Itens(true).Single().Titulo == "Conferir prazos" && central.Rolagem.ScrollableWidth == 0);
         Exigir(b.Itens(true).Single().Agenda!.Quando.TimeOfDay == new TimeSpan(14, 37, 0));
@@ -629,7 +640,7 @@ static class Testes
         Exigir(central.ActualWidth >= central.MinWidth - 1 && central.ActualHeight >= central.MinHeight - 1);
         Clicar(central.Daily);
         EsperarLayout();
-        var filtroProjeto = Pagina().Children.OfType<ComboBox>().First();
+        var filtroProjeto = Pagina().Children.OfType<DockPanel>().First().Children.OfType<ComboBox>().Single();
         Exigir(((PastaTrabalho)filtroProjeto.Items[0]).Id == -1);
         Exigir(filtroProjeto.Items[1] is PastaTrabalho { Id: 0, Nome: "Sem vínculo com projeto" });
         filtroProjeto.IsDropDownOpen = true;

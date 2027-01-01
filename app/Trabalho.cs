@@ -214,6 +214,7 @@ public partial class Central
     }
     ComboBox Seletor(Panel pai, List<PastaTrabalho> pastas, long id)
     {
+        IncluirOculto(pastas, id);
         var caixa = Caixa(pai, pastas.ToArray(), pastas.FindIndex(p => p.Id == id));
 #if LINUX
         caixa.ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<PastaTrabalho>((p, _) =>
@@ -278,7 +279,8 @@ public partial class Central
         List<PastaTrabalho> lista = [];
         if (todos) lista.Add(new(-1, "Todos os projetos", "", false));
         if (!bug) lista.Add(new(0, PastaTrabalho.SemVinculo, "", false));
-        lista.AddRange(banco.Projetos());
+        var ocultos = banco.Ocultos();
+        lista.AddRange(banco.Projetos().Where(p => !ocultos.Contains(p.Id)));
         return lista;
     }
     void Selecionar(long id)
@@ -365,22 +367,8 @@ public partial class Central
         Limpar();
         banco.Diario();
         var pastas = Escopos(true, bugs);
-        var cabecalho = new DockPanel();
-        pagina.Children.Add(cabecalho);
-        var alvo = pastas.Find(p => p.Id == projeto) ?? pastas[0];
-        projeto = alvo.Id;
-        var painelApelido = new StackPanel();
-        Visivel(painelApelido, false);
-        pagina.Children.Add(painelApelido);
-        var acoesProjeto = new StackPanel();
-        DockPanel.SetDock(acoesProjeto, Dock.Right);
-        cabecalho.Children.Add(acoesProjeto);
-        var escolha = Seletor(cabecalho, pastas, projeto);
-        bool renomeando = false;
-        escolha.SelectionChanged += (_, _) =>
-        {
-            if (!renomeando && escolha.SelectedItem is PastaTrabalho selecionada) Tentar(() => Selecionar(selecionada.Id));
-        };
+        projeto = (pastas.Find(p => p.Id == projeto) ?? pastas[0]).Id;
+        var escolha = CabecalhoProjeto(pastas, bugs, Selecionar);
         var linha = Linha(pagina);
         Botao(linha, bugs ? "+ Novo bug" : "+ Nova anotação", () =>
         {
@@ -388,7 +376,7 @@ public partial class Central
             Editar(new(bugs, Math.Max(projeto, 0), "", ""));
         }, true);
         Botao(linha, "+ Projeto", () => Configurar(null));
-        if (projeto > 0) Botao(linha, "Projeto e agentes", () => Configurar(alvo));
+        if (projeto > 0) Botao(linha, "Projeto e agentes", () => Configurar(pastas.Single(p => p.Id == projeto)));
         Botao(linha, "Dados", Dados);
         Botao(linha, "Atualizar", Lista);
 #if LINUX
@@ -426,6 +414,7 @@ public partial class Central
         void Mostrar()
         {
             lista.Children.Clear();
+            var conhecidos = banco.Projetos();
             var lixo = (string?)estado.SelectedItem == "Lixeira antiga";
             var q = (busca.Text ?? "").Trim().TrimStart('#');
             var encontrados = itens.Where(r => (projeto < 0 || r.Projeto == projeto) && r.Bug == bugs && r.Excluido == lixo
@@ -489,7 +478,7 @@ public partial class Central
                 Icone(botoes,true,()=>Excluir(r,atualizarLista!));
                 var card = new StackPanel();
                 card.Children.Add(Rotulo($"{(r.Fixada ? "★  " : "")}#{r.Id}   {r.Titulo}", 16));
-                var nome = pastas.Find(p => p.Id == r.Projeto)?.Nome;
+                var nome = r.Projeto == 0 ? PastaTrabalho.SemVinculo : conhecidos.Find(p => p.Id == r.Projeto)?.Nome;
                 card.Children.Add(Rotulo((bugs ? $"{r.Estado}   ·   {r.Prioridade}   ·   " : "") + $"{nome}   ·   {r.Origem}   ·   {r.Alterado.ToLocalTime():dd/MM HH:mm}   {r.Tags}", 12, true));
 
                 var abrir = Botao(faixa, "", () => Editar(r));
@@ -506,175 +495,6 @@ public partial class Central
         ordem.SelectionChanged += (_, _) => Mostrar();
         busca.TextChanged += (_, _) => Mostrar();
         foreach (var c in filtros.Children.OfType<ComboBox>()) c.SelectionChanged += (_, _) => Mostrar();
-        if (projeto > 0) Icone(acoesProjeto, false, Apelidar, "Editar apelido do projeto");
-        void Apelidar()
-        {
-            renomeando = true;
-            foreach (var controle in pagina.Children.OfType<Panel>()) controle.IsEnabled = controle == painelApelido;
-            busca.IsEnabled = false;
-            Visivel(painelApelido, true);
-            var apelido = Campo(painelApelido, "Apelido do projeto", Limites.Apelido, alvo.Nome);
-            painelApelido.Children.Add(Rotulo("Deixe em branco para usar o nome da pasta. A pasta não será renomeada.",13));
-            var comandos = Linha(painelApelido);
-            void Terminar()
-            {
-                concluir = null;
-                renomeando = false;
-                painelApelido.Children.Clear();
-                Visivel(painelApelido, false);
-                foreach (var controle in pagina.Children.OfType<Panel>()) controle.IsEnabled = true;
-                busca.IsEnabled = true;
-            }
-            concluir = () =>
-            {
-                if (apelido.Text == alvo.Nome) return true;
-                Avisar("Salve ou cancele o apelido antes de sair.");
-                return false;
-            };
-            Botao(comandos,"Salvar apelido",() =>
-            {
-                string nome = string.IsNullOrWhiteSpace(apelido.Text) ? alvo.Original : apelido.Text.Trim();
-                var atualizado = alvo with { Nome = nome };
-                banco.Alterar(atualizado);
-                alvo = atualizado;
-                pastas = Escopos(true, bugs);
-                escolha.ItemsSource = pastas.ToArray();
-                escolha.SelectedIndex = pastas.FindIndex(p => p.Id == projeto);
-                Terminar();
-                Mostrar();
-                AtualizarLaterais(itens);
-            },true);
-            Botao(comandos,"Cancelar",Terminar);
-            apelido.Focus();
-            apelido.SelectAll();
-        }
-    }
-
-    void Configurar(PastaTrabalho? p)
-    {
-        Limpar();
-        Botao(Linha(pagina), "‹ Voltar", Lista);
-        var nome = p == null ? null : Campo(pagina, "Apelido do projeto", Limites.Apelido, p.Nome);
-        var pasta = Campo(pagina, "Pasta do projeto", 0, p?.Caminho ?? "");
-        pasta.MaxLength = OperatingSystem.IsWindows() ? 32767 : 4095;
-        var linha = Linha(pagina);
-        Botao(linha, "Escolher pasta", async () =>
-        {
-            try
-            {
-#if LINUX
-                var pastas = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { AllowMultiple=false });
-                var caminho = pastas.FirstOrDefault()?.TryGetLocalPath();
-#else
-                await System.Threading.Tasks.Task.Yield();
-                var dialogo = new Microsoft.Win32.OpenFolderDialog();
-                var caminho = dialogo.ShowDialog(this) == true ? dialogo.FolderName : null;
-#endif
-                if (caminho == null) return;
-                pasta.Text = caminho;
-            }
-            catch (Exception e) { avisoDados.Text = e.Message; }
-        });
-        var fav = ChaveUI(linha, "Favorito", p?.Favorita ?? false);
-        Botao(linha, "Salvar projeto", () =>
-        {
-            var caminho = (pasta.Text ?? "").Trim();
-            if (!Path.IsPathFullyQualified(caminho)) throw new ArgumentException("Escolha uma pasta local.");
-            long id = p?.Id ?? banco.Adicionar(caminho);
-            if (p != null)
-                banco.Alterar(new(id, string.IsNullOrWhiteSpace(nome?.Text) ? new DirectoryInfo(caminho).Name : nome.Text, caminho, fav.IsChecked == true));
-            else if (fav.IsChecked == true)
-                banco.Alterar(banco.Projetos().Single(x => x.Id == id) with { Favorita = true });
-            Configurar(banco.Projetos().Single(x => x.Id == id));
-            projeto = id;
-            banco.Opcao("ultimo/" + bugs, id);
-            avisoDados.Text = "Projeto salvo.";
-        }, true);
-#if !LINUX
-        if (p == null) return;
-        Botao(Linha(pagina), "Permissões globais", () => Abrir(false, Agentes));
-        pagina.Children.Add(Rotulo("Teste de registro real neste projeto", 16, true));
-        var agente = Caixa(pagina, Caderno.Agentes);
-        var painel = new StackPanel();
-        pagina.Children.Add(painel);
-        void Permissoes()
-        {
-            painel.Children.Clear();
-            var origem = (string)agente.SelectedItem!;
-            foreach (var bug in new[] { true, false })
-            {
-                Botao(Linha(painel), bug ? "Testar criação de bug" : "Testar criação de anotação", async () =>
-                {
-                    var pedido = new Pedido(origem, p.Caminho, bug, "Teste de " + origem, "Exemplo criado pelo teste da Central. Pode ser excluído após o teste.", Guid.NewGuid().ToString());
-                    using var vida = new CancellationTokenSource();
-                    void CancelarTeste(object? remetente, EventArgs e) => vida.Cancel();
-                    Closed += CancelarTeste;
-                    try
-                    {
-                        var fila = FilaAprovacoes;
-                        bool aprovado = false;
-                        if (fila != null && banco.Acesso(pedido) == Permissao.Perguntar)
-                        {
-                            aprovado = await fila.Pedir(pedido.ComProjeto(p), vida.Token);
-                            if (vida.IsCancellationRequested) return;
-                            if (!aprovado) throw new OperationCanceledException();
-                        }
-                        long id = banco.Solicitar(pedido, (projetoAtual, dados) => fila == null
-                            ? PedidoLocal.Confirmar(projetoAtual, dados)
-                            : aprovado && projetoAtual.Id == p.Id);
-                        Avisar($"Teste salvo como #{id}.");
-                    }
-                    catch (OperationCanceledException) { Avisar("Você recusou. Nada foi salvo."); }
-                    catch (UnauthorizedAccessException) { Avisar("Gravação bloqueada. Nada foi salvo."); }
-                    catch (Exception erro) { Avisar("Não foi possível concluir. " + erro.Message); }
-                    finally { Closed -= CancelarTeste; }
-                });
-            }
-        }
-        Permissoes();
-        agente.SelectionChanged += (_, _) => Tentar(Permissoes);
-#else
-        if (p == null) { pagina.Children.Add(Rotulo("Salve a pasta para liberar a configuração dos agentes.")); return; }
-        pagina.Children.Add(Rotulo("Permissões dos agentes", 19, true));
-        pagina.Children.Add(Rotulo("Valem para a pasta salva. Mudar a pasta desativa as permissões. As chaves são salvas imediatamente.", 13));
-        var agente = Caixa(pagina, Caderno.Agentes);
-        var painel = new StackPanel();
-        pagina.Children.Add(painel);
-        void Permissoes()
-        {
-            painel.Children.Clear();
-            var origem = (string)agente.SelectedItem!;
-            foreach (var bug in new[] { true, false })
-            {
-                var modo = banco.Acesso(p.Id, bug, origem);
-                var botoes = Linha(painel);
-                var permitir = ChaveUI(botoes, bug ? "Permitir criar bugs" : "Permitir criar anotações", modo != Permissao.Bloquear);
-                var perguntar = ChaveUI(botoes, "Sempre perguntar antes de salvar", modo != Permissao.Permitir);
-                perguntar.IsEnabled = permitir.IsChecked == true;
-                var resumo = Rotulo("", 13, true);
-                painel.Children.Add(resumo);
-                void Explicar(Permissao valor) => resumo.Text = valor switch
-                {
-                    Permissao.Bloquear => "Bloqueado. Nenhum pedido será salvo.",
-                    Permissao.Perguntar => "A Claudenete vai pedir sua confirmação a cada novo registro.",
-                    _ => "Automático. O agente pode salvar sem perguntar."
-                };
-                Explicar(modo);
-                void Salvar()
-                {
-                    if (permitir.IsChecked != true) perguntar.IsChecked = true;
-                    perguntar.IsEnabled = permitir.IsChecked == true;
-                    var valor = permitir.IsChecked != true ? Permissao.Bloquear : perguntar.IsChecked == true ? Permissao.Perguntar : Permissao.Permitir;
-                    if (!Tentar(() => banco.Acesso(p.Id, bug, origem, valor))) { Permissoes(); return; }
-                    Explicar(valor);
-                }
-                permitir.Click += (_, _) => Salvar();
-                perguntar.Click += (_, _) => Salvar();
-            }
-        }
-        Permissoes();
-        agente.SelectionChanged += (_, _) => Tentar(Permissoes);
-#endif
     }
 
     void CriarBug(Registro origem)

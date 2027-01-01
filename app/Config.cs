@@ -17,6 +17,7 @@ public class Config
     public double Largura { get; set; } = 340; // esta não é em pixels: acompanha a escala do monitor
     public double? LarguraCentral { get; set; }
     public double? AlturaCentral { get; set; }
+    public bool PaineisRecolhidos { get; set; } // só os de baixo: nas laterais sobra espaço
     public int Versao { get; set; } = 2;
     public PreferenciasAgentes Agentes { get; set; } = new();
     public string AvatarAtivo { get; set; } = Catalogo.Original;
