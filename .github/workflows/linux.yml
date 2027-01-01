@@ -42,17 +42,18 @@ jobs:
           - { imagem: "ubuntu:22.04", claude: 2.1.330, gerente: mutter }
           - { imagem: "ubuntu:22.04", claude: 2.1.260, gerente: openbox }
           - { imagem: "ubuntu:22.04", claude: 2.1.248, gerente: openbox }
-          - { imagem: "ubuntu:22.04", claude: 2.1.358, gerente: openbox }
+          - { imagem: "ubuntu:22.04", claude: 2.1.358, gerente: openbox, idioma: pt_BR.UTF-8 } # o curl daqui lê 0.3 errado em português
           - { imagem: "ubuntu:20.04", claude: 2.1.330, gerente: openbox }
           - { imagem: "ubuntu:24.04", claude: 2.1.330, gerente: mutter }
           - { imagem: "ubuntu:26.04", claude: 2.1.358, gerente: openbox }
           - { imagem: "debian:12", claude: 2.1.330, gerente: openbox }
     container: ${{ matrix.imagem }}
-    env: { DEBIAN_FRONTEND: noninteractive, LANG: C.UTF-8 }
+    env: { DEBIAN_FRONTEND: noninteractive, LANG: "${{ matrix.idioma || 'C.UTF-8' }}" }
     steps:
       - run: |
           apt-get update -qq
-          apt-get install -y -qq --no-install-recommends ca-certificates curl procps python3 xvfb dbus-x11 x11-utils x11-xserver-utils xdotool wmctrl imagemagick desktop-file-utils libgtk-3-0 libfontconfig1 libsm6 libice6 libglib2.0-bin xterm ${{ matrix.gerente }} ${{ matrix.gerente == 'mutter' && 'gnome-terminal' || '' }} >/dev/null
+          apt-get install -y -qq --no-install-recommends ca-certificates curl procps python3 xvfb dbus-x11 x11-utils x11-xserver-utils xdotool wmctrl imagemagick desktop-file-utils libgtk-3-0 libfontconfig1 libsm6 libice6 libglib2.0-bin xterm ${{ matrix.gerente }} ${{ matrix.gerente == 'mutter' && 'gnome-terminal' || '' }} ${{ matrix.idioma && 'locales' || '' }} >/dev/null
+          ${{ matrix.idioma && format('localedef -i pt_BR -f UTF-8 {0}', matrix.idioma) || 'true' }}
       - uses: actions/checkout@v4
         timeout-minutes: 2
       - uses: actions/download-artifact@v4

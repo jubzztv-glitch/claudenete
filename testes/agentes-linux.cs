@@ -277,6 +277,19 @@ try
     Clicar(fila.Sim);
     Dispatcher.UIThread.RunJobs();
     Caso("aprova só o segundo", dois.IsCompletedSuccessfully && dois.Result && !fila.IsVisible);
+    if (!OperatingSystem.IsWindows())
+    {
+        var curto = CanalAprovacoes.Endereco("/home/eu/.config/Claudenete");
+        var longa = "/home/" + new string('ã', 60) + "/.config/Claudenete";
+        var tmpdir = Environment.GetEnvironmentVariable("TMPDIR");
+        Environment.SetEnvironmentVariable("TMPDIR", projeto);
+        Caso("o canal não muda com o TMPDIR", Path.GetTempPath().StartsWith(projeto) && curto == "/home/eu/.config/Claudenete/aprovacoes.sock" &&
+            CanalAprovacoes.Endereco("/home/eu/.config/Claudenete") == curto);
+        var curtinho = CanalAprovacoes.Endereco(longa);
+        Caso("pasta comprida demais ganha um caminho curto e fixo", curtinho.StartsWith("/tmp/claudenete-") && curtinho.Length < 104 &&
+            curtinho != CanalAprovacoes.Endereco(longa + "2"));
+        Environment.SetEnvironmentVariable("TMPDIR", tmpdir);
+    }
     var nomeCanal = Guid.NewGuid().ToString();
     using var canal = new CanalAprovacoes(Dispatcher.UIThread, (p, ct) => fila.Pedir(p, ct), nomeCanal);
     _ = canal.Escutar();

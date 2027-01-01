@@ -10,7 +10,9 @@ cat "$HOME/.copilot/hooks/claudenete.json"
 cat > "$obra/comando" <<FIM
 env | grep -E '^(TMPDIR|HOME|DISPLAY|XDG_|COPILOT_[A-Z]+=)' | cut -c1-120; pwd
 '$programa' --registrar Copilot nota n1 'Anotação' 'sem confirmação'; echo "nota=\$?"
-timeout 6 '$programa' --registrar Copilot bug b1 'Bug' 'com confirmação'; echo "bug=\$?"
+timeout 6 '$programa' --registrar Copilot bug b1 'Bug' 'com confirmação' & sleep 4
+xwininfo -root -tree | grep -q 'Aprovar registro' && echo avulsa=sim || echo avulsa=nao
+wait \$!; echo "bug=\$?"
 FIM
 python3 "$aqui/modelo-falso.py" "$obra/comando" "$obra/modelo.txt" & modelo=$!
 "$programa" > "$obra/ela.txt" 2>&1 & ela=$!
@@ -27,5 +29,7 @@ grep -q Trabalhando "$obra/estados.txt"; caso "trabalha enquanto o Copilot pensa
 grep -q Terminou "$obra/estados.txt"; caso "percebe que o Copilot terminou" $? "$(tail -n1 "$obra/estados.txt")"
 grep -q 'nota=0' "$obra/modelo.txt"; caso "anotação sem confirmação" $? "$(cat "$obra/modelo.txt")"
 grep -q 'bug=124' "$obra/modelo.txt"; caso "bug espera a aprovação no sininho" $? "$(cat "$obra/modelo.txt")"
+grep -q 'avulsa=nao' "$obra/modelo.txt"; caso "sem janela avulsa" $? "$(cat "$obra/modelo.txt")"
+echo "TMPDIR do Copilot: $(grep -ohE 'TMPDIR=[^ ]*' "$obra/modelo.txt" | head -n1)"
 if [ $falhas != 0 ]; then cat "$obra/modelo.txt" "$obra/erro.txt" "$obra/ela.txt"; grep -rhi 'hook' "$obra/logs" | cut -c1-400 | tail -n 60; fi
 tmux kill-server; kill $modelo $ela; exit $falhas

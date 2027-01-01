@@ -60,6 +60,7 @@ print(saida, end="")
 P
 }
 manda() { gancho "$1" "{\"hook_event_name\":\"$1\",\"session_id\":\"${3:-s1}\",\"cwd\":\"$HOME/projetos/meu projeto é\"${2:-}}"; }
+case ${LANG:-} in pt_BR*) curl --connect-timeout 0.3 file:///dev/null 2>/dev/null; [ $? = 2 ]; caso "em português, este curl recusa 0.3 (é o que o teste precisa)" $? "$(locale 2>&1 | head -n2; curl --version | head -n1)" ;; esac
 sleep 1; foto 1-parada
 saida=$(manda UserPromptSubmit ',"prompt":"arruma o \"menu\" & cia"'); [ -z "$saida" ]; caso "pedido: o hook não diz nada" $? "$saida"
 espera Pedido; caso "reage ao pedido" $? "$(estado)"
@@ -252,29 +253,35 @@ touch "$COPILOT_HOME/SessionEnd"; espera Trabalhando; caso "Codex continua traba
 touch "$CODEX_HOME/Stop"; espera Terminou; caso "fim do Codex" $? "$(estado)"
 touch "$CODEX_HOME/SessionEnd"; espera Ociosa; caso "os dois encerraram" $? "$(estado)"
 
+avulsa() { chamada 'Claudenete · Aprovar registro'; }
 pedir_registro() {
-    local agente=$1 aceitar=$2 cliente fila codigo
-    (cd "$HOME/projetos/meu projeto é" && exec timeout 18 "$casa/Claudenete" --registrar "$agente" bug "pedido-$agente" "Erro de importação" $'Primeira linha\n$valor e aspas') &
+    # Com o 3º argumento, o agente usa outra pasta temporária, como faz o Copilot no terminal.
+    local agente=$1 aceitar=$2 chave=pedido-$1${3:-} cliente fila codigo
+    (cd "$HOME/projetos/meu projeto é" && { [ -z "${3:-}" ] || export TMPDIR=$(mktemp -d); } && exec timeout 18 "$casa/Claudenete" --registrar "$agente" bug "$chave" "Erro de importação" $'Primeira linha\n$valor e aspas') &
     cliente=$!
-    sleep 2; medir; foto "sino-$agente"
+    sleep 2; medir; foto "sino-$agente${3:-}"
+    [ -z "$(avulsa)" ]; caso "$chave não abre a janela avulsa" $?
     clica $((JX + JWIDTH * 16 / 100)) $((JY + JHEIGHT * 13 / 100))
-    fila=$(chamada 'Claudenete.*Aprova'); foto "fila-$agente"
+    fila=$(chamada 'Claudenete.*Aprova'); foto "fila-$agente${3:-}"
     if [ -n "$fila" ]; then
         eval "$(onde "$fila" F)"
-        foto "pedido-$agente"
+        foto "$chave"
         clica $((FX + (aceitar ? 370 : 290))) $((FY + FHEIGHT - 37))
     else caso "mostrou aprovação do $agente" 1; fi
     wait "$cliente"; codigo=$?
-    [ "$codigo" = "$((aceitar ? 0 : 4))" ]; caso "registro do $agente, aprovar=$aceitar" $? "código $codigo"
+    [ "$codigo" = "$((aceitar ? 0 : 4))" ]; caso "registro $chave, aprovar=$aceitar" $? "código $codigo"
 }
 pedir_registro Copilot 1
 pedir_registro Codex 0
+pedir_registro Copilot 1 -tmpdir
+pedir_registro Copilot 0 -tmpdir-recusado
+[ "$(stat -c '%a %F' "$conf/aprovacoes.sock")" = '600 socket' ]; caso "canal de aprovação só da pessoa" $? "$(ls -la "$conf")"
 python3 - "$conf/dados/claudenete.db" <<'P'
 import sqlite3, sys
 with sqlite3.connect(sys.argv[1]) as db:
-    assert db.execute("select agente from pedidos where chave like 'pedido-%'").fetchall() == [("Copilot",)]
+    assert db.execute("select agente from pedidos where chave like 'pedido-%'").fetchall() == [("Copilot",), ("Copilot",)]
 P
-caso "só o pedido aprovado ficou no banco" $?
+caso "só os pedidos aprovados ficaram no banco" $?
 
 # A rotina: um lembrete de verdade, com ela minimizada e a pessoa num terminal.
 banco() { python3 - "$conf/dados/claudenete.db" "$1" <<'P'
@@ -328,6 +335,12 @@ saida=$(for e in UserPromptSubmit PreToolUse Stop Interrupt SessionEnd; do manda
 manda SessionStart; espera Ociosa; caso "abre junto com o Claude" $? "$(estado)"
 pkill -TERM -f "^$casa/Claudenete"; sleep 2; inicio=$HOME/.config/autostart/claudenete.desktop; echo X-GNOME-Autostart-enabled=false >> "$inicio"
 claudenete; espera Ociosa; caso "o comando claudenete a abre do zero" $? "$(estado)"
+# Derrubada à força, o socket velho fica: fechada, abre a janela avulsa; reaberta, volta o sininho.
+pkill -KILL -f "^$casa/Claudenete"; sleep 1; [ -S "$conf/aprovacoes.sock" ]; caso "a queda deixa o socket para trás" $?
+(cd "$HOME/projetos/meu projeto é" && exec timeout 8 "$casa/Claudenete" --registrar Copilot bug fechada Título Texto) & cliente=$!
+sleep 4; foto 30-avulsa; [ -n "$(avulsa)" ]; caso "com ela fechada, a janela avulsa pergunta" $?
+wait "$cliente"; claudenete; espera Ociosa; sleep 1.5
+pedir_registro Copilot 1 -depois-da-queda
 grep -q '^X-GNOME-Autostart-enabled=false' "$inicio"; caso "desligada pelo sistema, continua desligada" $? "$(cat "$inicio" 2>&1)"
 pkill -TERM -f "^$casa/Claudenete"; sleep 2
 saida=$(timeout 120 bash "$repo/instalar.sh" 2>&1); caso "reinstala por cima" $? "$saida"

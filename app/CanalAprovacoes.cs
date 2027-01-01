@@ -12,14 +12,30 @@ namespace Claudenete;
 // O cliente mantém a conexão até receber a decisão. Só ele grava, após rever
 // as permissões globais e a pasta em Caderno.Solicitar.
 internal sealed class CanalAprovacoes(Dispatcher ui, Func<Pedido, CancellationToken, Task<bool>> perguntar,
-    string nome = CanalAprovacoes.Nome) : IDisposable
+    string? canal = null) : IDisposable
 {
+#if LINUX
+    internal static readonly string Nome = Endereco(Config.Pasta);
+
+    // Um nome simples viraria um socket na pasta do TMPDIR, e o Copilot dá outro TMPDIR aos comandos dele.
+    internal static string Endereco(string pasta)
+    {
+        const int cabe = 104; // o Linux aceita 107 bytes, e o .NET recusa o que passar
+        if (OperatingSystem.IsWindows()) return "Claudenete.Aprovacoes.v2"; // só os testes
+        var caminho = Path.Combine(pasta, "aprovacoes.sock");
+        if (System.Text.Encoding.UTF8.GetByteCount(caminho) <= cabe) return caminho;
+        var soma = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(pasta));
+        return $"/tmp/claudenete-{Convert.ToHexStringLower(soma)[..16]}.sock";
+    }
+#else
     internal const string Nome = "Claudenete.Aprovacoes.v2";
+#endif
+    readonly string nome = canal ?? Nome;
     readonly CancellationTokenSource fim = new();
 
-    internal static bool? Consultar(Pedido pedido, string canal = Nome)
+    internal static bool? Consultar(Pedido pedido, string? canal = null)
     {
-        using var cliente = new NamedPipeClientStream(".", canal, PipeDirection.InOut, PipeOptions.CurrentUserOnly);
+        using var cliente = new NamedPipeClientStream(".", canal ?? Nome, PipeDirection.InOut, PipeOptions.CurrentUserOnly);
         try { cliente.Connect(400); }
         catch (TimeoutException) { return null; } // avatar fechado: diálogo local
         var dados = JsonSerializer.SerializeToUtf8Bytes(pedido);
@@ -37,6 +53,10 @@ internal sealed class CanalAprovacoes(Dispatcher ui, Func<Pedido, CancellationTo
             {
                 servidor = new(nome, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances,
                     PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+#if LINUX
+                if (!OperatingSystem.IsWindows() && Path.IsPathRooted(nome))
+                    File.SetUnixFileMode(nome, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+#endif
                 await servidor.WaitForConnectionAsync(fim.Token).ConfigureAwait(false);
                 _ = Atender(servidor);
                 servidor = null;
