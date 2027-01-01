@@ -50,7 +50,7 @@ Clique na engrenagem dela para abrir a **Central**:
 
 ### No Windows
 
-Você precisa do **Windows 10 ou 11 de 64 bits** e do **Claude Code** já funcionando, na versão 2.1.260 ou mais nova, no terminal, no VS Code ou no app do Claude. Não precisa do Git, de outro login nem de chave.
+Você precisa do **Windows 10 ou 11 de 64 bits** e de pelo menos um destes já funcionando: o **Claude Code**, na versão 2.1.260 ou mais nova (no terminal, no VS Code ou no app do Claude), o **Copilot** ou o **Codex** (no terminal ou no VS Code). Não precisa do Git, de outro login nem de chave.
 
 1. Abra o menu Iniciar, digite `PowerShell` e abra o **Windows PowerShell**.
 2. Cole esta linha e aperte Enter:
@@ -60,9 +60,9 @@ Você precisa do **Windows 10 ou 11 de 64 bits** e do **Claude Code** já funcio
    ```
 
 3. Ele diz o que vai fazer e pergunta se pode. Digite `S` e aperte Enter.
-4. Quando ela aparecer na tela, comece uma conversa nova no Claude Code.
+4. Quando ela aparecer na tela, comece uma conversa nova no Claude Code. Para o Copilot e o Codex, conecte antes em **Engrenagem → Agentes → Conexões**.
 
-[O instalador](instalar.ps1) coloca o plugin no Claude Code e baixa o app (cerca de 440 MB) para a sua pasta de usuário, sem pedir administrador. Depois, abra pelo atalho no menu Iniciar ou na área de trabalho, ou digite `/claudenete:abrir` no Claude Code.
+[O instalador](instalar.ps1) coloca o plugin no Claude Code, se você o tiver, e baixa o app (cerca de 440 MB) para a sua pasta de usuário, sem pedir administrador. Depois, abra pelo atalho no menu Iniciar ou na área de trabalho, ou digite `/claudenete:abrir` no Claude Code.
 
 Ela também passa a abrir sozinha junto com o Windows e quando você começa uma conversa no Claude Code. Para desligar um ou os dois, abra **Engrenagem → Preferências → Abrir junto com**.
 
@@ -86,7 +86,7 @@ Depois, numa conversa nova, digite `/claudenete:abrir`. O Claude pergunta se pod
 
 ### No Linux
 
-Você precisa de um **Linux de 64 bits (x86_64)** com área de trabalho e de pelo menos um destes já funcionando: o **Claude Code**, na versão 2.1.260 ou mais nova, o **Copilot** ou o **Codex** no terminal. Testada no Ubuntu 20.04, 22.04, 24.04 e 26.04 e no Debian 12.
+Você precisa de um **Linux de 64 bits (x86_64)** com área de trabalho e de pelo menos um destes já funcionando: o **Claude Code**, na versão 2.1.260 ou mais nova, o **Copilot** ou o **Codex** (no terminal ou no VS Code). Testada no Ubuntu 20.04, 22.04, 24.04 e 26.04 e no Debian 12.
 
 1. Abra o terminal, cole esta linha e aperte Enter:
 
@@ -109,7 +109,8 @@ O que muda em relação ao Windows:
 ### Se a instalação parar
 
 - **"O seu Claude Code é o ..., e ela precisa do ... ou mais novo":** atualize o Claude Code e rode a mesma linha de novo. No terminal, é `claude update`. No VS Code, atualize a extensão. No app do Claude, atualize o app e abra uma conversa do Claude Code nele.
-- **"Não achei o Claude Code":** abra uma conversa no Claude Code uma vez e rode a linha de novo. No Linux, também serve ter o Copilot ou o Codex no terminal.
+- **"Não achei o Claude Code, o Copilot nem o Codex":** abra uma conversa em um deles uma vez e rode a linha de novo.
+- **O botão Conectar está apagado:** converse uma vez com o Copilot ou o Codex e abra a Central de novo.
 - **O download parou no meio:** rode a linha de novo. Ele continua de onde parou.
 - **Outro erro:** [conte o que apareceu](https://github.com/jubzztv-glitch/claudenete/issues), com a mensagem inteira.
 

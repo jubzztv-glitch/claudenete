@@ -23,6 +23,13 @@ principal() {
             if [ -z "$versao" ] || antes "$versao" "$v"; then claude=$c versao=$v; fi
         done
     }
+    # No terminal, com a pasta que ele cria na primeira conversa, ou como extensão do VS Code e parecidos.
+    usa() {
+        local editor
+        command -v "$1" >/dev/null || [ -d "$2" ] && return
+        for editor in .vscode .vscode-insiders .vscode-oss .cursor .windsurf; do compgen -G "$HOME/$editor/extensions/$3*" >/dev/null && return; done
+        return 1
+    }
     # Vale o código de saída. O que o Claude Code disser só aparece se der errado.
     no_claude() { texto=$("$claude" plugin "$@" 2>&1 </dev/null); }
     exige() { no_claude "$@" || erro "O Claude Code não conseguiu instalar o plugin. Ele disse:"$'\n'"$texto"; }
@@ -50,9 +57,9 @@ principal() {
     [ -n "${DISPLAY:-}" ] || erro "Rode num terminal dentro da área de trabalho: aqui não há tela gráfica para ela aparecer."
     achar_claude
     if [ -z "$claude" ]; then
-        command -v copilot >/dev/null && outros=Copilot
-        command -v codex >/dev/null && outros=${outros:+$outros e }Codex
-        [ -n "$outros" ] || erro "Não achei o Claude Code, o Copilot nem o Codex no terminal deste computador. Instale um deles, abra uma conversa nele uma vez e rode este comando de novo."
+        usa copilot "${COPILOT_HOME:-$HOME/.copilot}" github.copilot && outros=Copilot
+        usa codex "${CODEX_HOME:-$HOME/.codex}" openai.chatgpt && outros=${outros:+$outros e }Codex
+        [ -n "$outros" ] || erro "Não achei o Claude Code, o Copilot nem o Codex neste computador. Instale um deles, abra uma conversa nele uma vez e rode este comando de novo."
     elif antes "$versao" "$minima"; then
         erro "O seu Claude Code é o $versao, e ela precisa do $minima ou mais novo. Atualize e rode este comando de novo:
   - no terminal: claude update
@@ -99,6 +106,7 @@ Achei esse em $claude"
             printf '\nPara ela acompanhar o seu trabalho:\n'
             [ -z "$claude" ] || echo '  - Claude Code: já está conectado. Comece uma conversa nova.'
             echo "  - ${outros:-Codex e Copilot}: conecte na Central dela, em Agentes > Conexões, e depois comece uma conversa nova."
+            echo '    Se o botão Conectar estiver apagado, converse uma vez com o agente e abra a Central de novo.'
             [ -n "$claude" ] || echo '  - Claude Code: se instalar depois, rode este comando de novo.'
             printf '\nPara abrir de novo: procure Claudenete no menu de programas, ou digite claudenete no terminal.\n'
             case :$PATH: in *":$HOME/.local/bin:"*) ;; *) echo "O comando só vale depois de sair da sua conta do sistema e entrar de novo." ;; esac ;;

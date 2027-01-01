@@ -1,0 +1,26 @@
+# Instala pelos arquivos publicados, em máquinas limpas, com e sem o Claude Code (testes/instalar.sh e testes/instalar.ps1).
+name: Instalar
+on:
+  workflow_dispatch:
+  push:
+    branches: [instalar-sem-claude]
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends xvfb libfontconfig1 libsm6 libice6 >/dev/null
+      - run: xvfb-run -a bash testes/instalar.sh
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        quem: [nenhum, copilot-vscode, codex-pasta, claude]
+    steps:
+      - uses: actions/checkout@v4
+      - run: powershell -NoProfile -ExecutionPolicy Bypass -File testes/instalar.ps1 ${{ matrix.quem }}

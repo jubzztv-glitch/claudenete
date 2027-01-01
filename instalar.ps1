@@ -1,4 +1,4 @@
-# Instala ou atualiza a Claudenete: o plugin no Claude Code e o app. Não precisa do Git nem de administrador. No PowerShell:
+# Instala ou atualiza a Claudenete: o app e, para quem usa o Claude Code, o plugin. Não precisa do Git nem de administrador. No PowerShell:
 #   irm https://raw.githubusercontent.com/jubzztv-glitch/claudenete/main/instalar.ps1 | iex
 & {
     $ErrorActionPreference = 'Stop'
@@ -22,6 +22,31 @@
         $achados | Where-Object { $_ } | Select-Object -Unique | ForEach-Object {
             if ("$(& $_ --version 2>$null)" -match '^\s*(\d+\.\d+\.\d+)') { [pscustomobject]@{ Caminho = $_; Versao = [version]$Matches[1] } }
         } | Sort-Object Versao | Select-Object -Last 1
+    }
+
+    # No terminal, com a pasta que ele cria na primeira conversa, ou como extensão do VS Code e parecidos.
+    function Test-Agente($comando, $pasta, $extensao) {
+        $lugares = @($pasta) + ('.vscode', '.vscode-insiders', '.vscode-oss', '.cursor', '.windsurf' | ForEach-Object { "$HOME\$_\extensions\$extensao*" })
+        [bool](Get-Command $comando -CommandType Application, ExternalScript -ErrorAction SilentlyContinue) -or (Test-Path $lugares) -contains $true
+    }
+
+    # Sem o Claude Code, a pasta do plugin, que sabe instalar o app, vem direto da lista.
+    function Get-Plugin($destino) {
+        $ErrorActionPreference = 'Continue'
+        $curl = "$env:SystemRoot\System32\curl.exe"
+        $fonte = ((& $curl -fsSL $lista | Out-String | ConvertFrom-Json).plugins | Where-Object { $_.name -eq 'claudenete' }).source
+        if ($fonte.url -notlike 'https://*' -or -not $fonte.sha256) { throw 'Não consegui ler a lista da Claudenete. Confira a internet e rode este comando de novo.' }
+        [void](New-Item $destino -ItemType Directory -Force)
+        $zip = Join-Path $destino 'plugin.zip'
+        & $curl -fsSL --proto-redir '=https' -o $zip $fonte.url
+        if ($LASTEXITCODE -ne 0) { throw 'O download parou no meio. Rode o mesmo comando de novo.' }
+        # Sem o Get-FileHash: ele some quando este PowerShell herda os módulos do PowerShell 7.
+        $conta = [Security.Cryptography.SHA256]::Create()
+        $soma = [BitConverter]::ToString($conta.ComputeHash([IO.File]::ReadAllBytes($zip))).Replace('-', '')
+        if ($soma -ne $fonte.sha256) { throw 'O arquivo baixado não é o esperado e foi recusado. Rode o mesmo comando de novo.' }
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [IO.Compression.ZipFile]::ExtractToDirectory($zip, $destino)
+        Join-Path $destino 'claudenete'
     }
 
     # Sem --json, que só existe nas versões novas: o que vale é o código de saída.
@@ -52,13 +77,19 @@
     }
 
     $antes = [Console]::OutputEncoding
+    $avulso = Join-Path $env:TEMP "claudenete-$([guid]::NewGuid())"
     try {
         [Console]::OutputEncoding = [Text.Encoding]::UTF8  # o Claude Code escreve assim, e a pasta da pessoa pode ter acento
         Write-Host "`nClaudenete, um rosto para o Claude Code, o Codex e o Copilot`n" -ForegroundColor Cyan
         if (-not [Environment]::Is64BitOperatingSystem) { throw 'Ela precisa do Windows de 64 bits.' }
         $achado = Find-Claude
-        if (-not $achado) { throw 'Não achei o Claude Code neste computador. Instale, abra uma conversa nele uma vez e rode este comando de novo.' }
-        if ($achado.Versao -lt $minima) {
+        $outros = @()
+        if (-not $achado) {
+            if (Test-Agente copilot $(if ($env:COPILOT_HOME) { $env:COPILOT_HOME } else { "$HOME\.copilot" }) 'github.copilot') { $outros += 'Copilot' }
+            if (Test-Agente codex $(if ($env:CODEX_HOME) { $env:CODEX_HOME } else { "$HOME\.codex" }) 'openai.chatgpt') { $outros += 'Codex' }
+            if (-not $outros) { throw 'Não achei o Claude Code, o Copilot nem o Codex neste computador. Instale um deles, abra uma conversa nele uma vez e rode este comando de novo.' }
+        }
+        elseif ($achado.Versao -lt $minima) {
             throw "O seu Claude Code é o $($achado.Versao), e ela precisa do $minima ou mais novo. Atualize e rode este comando de novo:`n" +
                 "  - no terminal: claude update`n" +
                 "  - no VS Code: aba Extensões, Claude Code, Atualizar`n" +
@@ -68,17 +99,23 @@
         $claude = $achado.Caminho
 
         Write-Host 'Este instalador vai:'
-        Write-Host '  - colocar o plugin da Claudenete no seu Claude Code;'
+        if ($achado) { Write-Host '  - colocar o plugin da Claudenete no seu Claude Code;' }
         Write-Host "  - baixar o app, cerca de 440 MB, para $env:LOCALAPPDATA\Programs\Claudenete;"
         Write-Host '  - criar atalhos no menu Iniciar e na área de trabalho.'
-        Write-Host "`nEla passa a abrir junto com o Windows e com o Claude Code. Dá para desligar no menu de 3 pontinhos dela."
+        Write-Host "`nEla passa a abrir junto com o Windows$(if ($achado) { ' e com o Claude Code' }). Dá para desligar no menu de 3 pontinhos dela."
         Write-Host "O programa não tem assinatura digital.`n"
-        if ((Read-Host 'Continuar? (S/N)') -notmatch '^\s*s') { Write-Host 'Nada foi instalado.'; return }
+        if ($env:CLAUDENETE_SIM -ne '1' -and (Read-Host 'Continuar? (S/N)') -notmatch '^\s*s') { Write-Host 'Nada foi instalado.'; return }
 
-        Write-Host "`n1 de 2: plugin..."
-        $pasta = Install-Plugin
+        if ($achado) {
+            Write-Host "`n1 de 2: plugin..."
+            $pasta = Install-Plugin
+            Write-Host '2 de 2: app...'
+        }
+        else {
+            Write-Host "`nApp..."
+            $pasta = Get-Plugin $avulso
+        }
         $abrir = Join-Path $pasta 'scripts\abrir.ps1'
-        Write-Host '2 de 2: app...'
         while ($true) {
             $saida = @(& powershell -NoProfile -ExecutionPolicy Bypass -File $abrir -Instalar -Progresso)
             if ($saida[-1] -notlike 'FECHE_ANTES*') { break }
@@ -87,13 +124,18 @@
         switch -Wildcard ($saida[-1]) {
             'ABRIU*' { Write-Host "`nPronto! Ela já está na sua tela." -ForegroundColor Green
                 Write-Host "`nPara ela acompanhar o seu trabalho:"
-                Write-Host '  - Claude Code: já está conectado. Comece uma conversa nova.'
-                Write-Host '  - Codex e Copilot: conecte na Central dela, em Agentes > Conexões, e depois comece uma conversa nova.' }
+                if ($achado) { Write-Host '  - Claude Code: já está conectado. Comece uma conversa nova.' }
+                Write-Host "  - $(if ($outros) { $outros -join ' e ' } else { 'Codex e Copilot' }): conecte na Central dela, em Agentes > Conexões, e depois comece uma conversa nova."
+                Write-Host '    Se o botão Conectar estiver apagado, converse uma vez com o agente e abra a Central de novo.'
+                if (-not $achado) { Write-Host '  - Claude Code: se instalar depois, rode este comando de novo.' } }
             'DOWNLOAD_FALHOU*' { throw 'O download parou no meio. Rode o mesmo comando de novo: ele continua de onde parou.' }
             'ARQUIVO_ERRADO*' { throw 'O arquivo baixado não é o esperado e foi recusado. Rode o mesmo comando de novo.' }
             default { throw "Não consegui instalar o app: $_" }
         }
     }
     catch { Write-Host "`n$($_.Exception.Message)" -ForegroundColor Yellow }
-    finally { [Console]::OutputEncoding = $antes }
+    finally {
+        [Console]::OutputEncoding = $antes
+        if (Test-Path $avulso) { Remove-Item $avulso -Recurse -Force -ErrorAction SilentlyContinue }
+    }
 }
