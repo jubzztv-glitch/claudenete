@@ -164,8 +164,10 @@ public partial class App : Application
     void Mostrar()
     {
         voltar = null;
-        personagem.Show();
+        // O GNOME recusa restaurar a janela minimizada se a pessoa não mexeu nela há pouco. Esconder antes resolve.
+        if (personagem.WindowState == WindowState.Minimized) personagem.Hide();
         personagem.WindowState = WindowState.Normal;
+        personagem.Show();
     }
 
     void Silenciar(bool sim)

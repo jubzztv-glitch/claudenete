@@ -313,6 +313,7 @@ if [ -n "$balao" ]; then eval "$(onde "$balao" B)"; clica $((BX + BWIDTH - 24)) 
 xdotool mousemove 5 5; sleep 2; foto 27-voltou
 escondida; caso "depois do recado, volta a ficar minimizada" $? "$(xprop -id "$ela" _NET_WM_STATE)"
 manda SessionEnd '' s6; kill $fundo; claudenete; sleep 1.5
+! escondida && [ -n "$(janela)" ]; caso "volta quando a pessoa chama, mesmo depois de se minimizar" $? "$(xprop -id "$ela" _NET_WM_STATE)"
 
 medir; foto 28-antes-de-fechar; botao 5; sleep 1; foto 29-fechou
 [ -z "$(janela)" ] && viva; caso "fechar só esconde" $? "$JX,$JY ${JWIDTH}x$JHEIGHT, $(xprop -id "$(janela)" _NET_WM_STATE WM_STATE 2>&1 | tr '\n' ' '), mouse $(xdotool getmouselocation)"
