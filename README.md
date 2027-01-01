@@ -1,6 +1,6 @@
 # Claudenete
 
-> **Novo na 1.5.0, no Windows:** a [Central](#novidades-da-150), quatro personagens novos e a companhia dela também no Codex e no Copilot. No Linux, por enquanto, ela continua na 1.4.3.
+> **Novo na 1.5.0, no Windows e no Linux:** a [Central](#novidades-da-150), quatro personagens novos e a companhia dela também no Codex e no Copilot.
 
 **Um rosto para o Claude Code.** Ela fica no canto da sua tela, mostra o que o Claude está fazendo e chama você quando ele termina ou precisa de uma resposta.
 
@@ -18,7 +18,7 @@ A Claudenete resolve isso com uma pessoa em vez de uma notificação. Uma olhada
 
 ## Novidades da 1.5.0
 
-Por enquanto, só no Windows. Clique na engrenagem dela para abrir a **Central**:
+Clique na engrenagem dela para abrir a **Central**:
 
 ![Vídeo: os personagens da Central, as abas de bugs, anotações, lembretes e ritos já preenchidas, um pedido de permissão do Copilot e o aviso da Daily](central.webp)
 
@@ -36,9 +36,9 @@ Por enquanto, só no Windows. Clique na engrenagem dela para abrir a **Central**
 - **Jogar em paz:** com um jogo em tela cheia, ela se silencia sozinha e só avisa quando o Claude termina ou para por causa de um erro. Dá para silenciar na mão também.
 - **Abrir seus projetos:** ela lista as pastas em que você já usou o Claude Code. Clique numa e escolha onde abrir: VS Code, IntelliJ, terminal ou app do Claude. Só aparecem os que você tem. Para começar numa pasta nova, use **Outra pasta...**.
 - **Escolher o jeito dela:** padrão, fofinha ou putassa (boca suja, para adultos). As duas últimas também mudam como o Claude fala no chat.
-- **Trocar de companhia, no Windows:** além dela, há o Claudenei e três bichos: a Kyra e a Lua, cachorras, e a Estrela, gata. Cada bicho tem as próprias cores, cenas e som, e só é baixado quando você o escolhe.
-- **Anotar o trabalho, no Windows:** a Central guarda bugs, anotações e lembretes de cada projeto e prepara a sua Daily com o que foi feito desde o último dia de trabalho. Se você deixar, o próprio agente registra o que concluiu.
-- **Acompanhar o Codex e o Copilot, no Windows:** ela reage a eles como ao Claude e diz qual dos três está chamando. Conecte em **Engrenagem → Agentes → Conexões** e comece uma conversa nova. No Codex, aprove também os hooks, em **Configurações → Hooks** ou com `/hooks`.
+- **Trocar de companhia:** além dela, há o Claudenei e três bichos: a Kyra e a Lua, cachorras, e a Estrela, gata. Cada bicho tem as próprias cores, cenas e som, e só é baixado quando você o escolhe.
+- **Anotar o trabalho:** a Central guarda bugs, anotações e lembretes de cada projeto e prepara a sua Daily com o que foi feito desde o último dia de trabalho. Se você deixar, o próprio agente registra o que concluiu.
+- **Acompanhar o Codex e o Copilot:** ela reage a eles como ao Claude e diz qual dos três está chamando. Conecte em **Engrenagem → Agentes → Conexões** e comece uma conversa nova. No Codex, aprove também os hooks, em **Configurações → Hooks** ou com `/hooks`.
 - **Fazer companhia:** ela pisca, toma café, mexe no celular, boceja, cochila e fica tonta se você a chacoalhar. No Windows, a boca também acompanha a fala do Claude na chamada de voz.
 
 ![O balãozinho com três conversas em andamento, a lista de conversas, a lista de projetos e a escolha do programa para abrir um deles](conversas.png)
@@ -46,7 +46,7 @@ Por enquanto, só no Windows. Clique na engrenagem dela para abrir a **Central**
 ## Como instalar
 
 - [No Windows](#no-windows)
-- [No Linux](#no-linux), em teste
+- [No Linux](#no-linux)
 
 ### No Windows
 
@@ -86,9 +86,7 @@ Depois, numa conversa nova, digite `/claudenete:abrir`. O Claude pergunta se pod
 
 ### No Linux
 
-**Em teste:** funciona, mas é nova e recebe ajustes.
-
-Você precisa de um **Linux de 64 bits (x86_64)** com área de trabalho e do **Claude Code** já funcionando, na versão 2.1.260 ou mais nova. Testada no Ubuntu 20.04, 22.04, 24.04 e 26.04 e no Debian 12.
+Você precisa de um **Linux de 64 bits (x86_64)** com área de trabalho e de pelo menos um destes já funcionando: o **Claude Code**, na versão 2.1.260 ou mais nova, o **Copilot** ou o **Codex** no terminal. Testada no Ubuntu 20.04, 22.04, 24.04 e 26.04 e no Debian 12.
 
 1. Abra o terminal, cole esta linha e aperte Enter:
 
@@ -97,22 +95,21 @@ Você precisa de um **Linux de 64 bits (x86_64)** com área de trabalho e do **C
    ```
 
 2. Ele diz o que vai fazer e pergunta se pode. Digite `S` e aperte Enter.
-3. Quando ela aparecer na tela, comece uma conversa nova no Claude Code.
+3. Quando ela aparecer na tela, comece uma conversa nova no Claude Code. Para o Copilot e o Codex, conecte antes em **Engrenagem → Agentes → Conexões**.
 
-[O instalador](instalar.sh) coloca o plugin no Claude Code e baixa o app (cerca de 240 MB) para `~/.local/share/Claudenete`, sem pedir `sudo`. Ela também passa a abrir com o sistema e com o Claude Code, e dá para desligar em **Engrenagem → Preferências**.
+[O instalador](instalar.sh) coloca o plugin no Claude Code, se você o tiver, e baixa o app (cerca de 410 MB) para `~/.local/share/Claudenete`, sem pedir `sudo`. Ela também passa a abrir com o sistema e com o Claude Code, e dá para desligar em **Engrenagem → Preferências**.
 
 **Para abrir de novo**, se você saiu dela ou a fechou: procure `Claudenete` no menu de programas, digite `claudenete` no terminal ou `/claudenete-linux:abrir` no Claude Code. Se ela só estiver escondida, reaparece.
 
 O que muda em relação ao Windows:
 
-- Ela ainda não tem os outros personagens, os registros da Central nem a ligação com o Codex e o Copilot.
 - Ela ainda não percebe a chamada de voz, então a boca não acompanha a fala do Claude.
 - No Wayland, padrão nos Ubuntu mais novos, ela pode aparecer em outro lugar da tela, se comportar diferente ao arrastar e não conseguir ir até a janela de alguns programas nem perceber um jogo.
 
 ### Se a instalação parar
 
 - **"O seu Claude Code é o ..., e ela precisa do ... ou mais novo":** atualize o Claude Code e rode a mesma linha de novo. No terminal, é `claude update`. No VS Code, atualize a extensão. No app do Claude, atualize o app e abra uma conversa do Claude Code nele.
-- **"Não achei o Claude Code":** abra uma conversa no Claude Code uma vez e rode a linha de novo.
+- **"Não achei o Claude Code":** abra uma conversa no Claude Code uma vez e rode a linha de novo. No Linux, também serve ter o Copilot ou o Codex no terminal.
 - **O download parou no meio:** rode a linha de novo. Ele continua de onde parou.
 - **Outro erro:** [conte o que apareceu](https://github.com/jubzztv-glitch/claudenete/issues), com a mensagem inteira.
 
@@ -159,7 +156,7 @@ No Windows:
 2. No terminal, dentro do Claude Code: `/plugin uninstall claudenete@claudenete`. No VS Code, use a tela do `/plugins`.
 3. Apague as pastas `%LOCALAPPDATA%\Programs\Claudenete`, `%LOCALAPPDATA%\Claudenete-personagens` (se existir) e `%APPDATA%\Claudenete` (esta tem os seus registros da Central), e os atalhos do menu Iniciar e da área de trabalho.
 
-No Linux, saia dela pelo ícone na barra do sistema e rode no terminal:
+No Linux, se conectou o Codex ou o Copilot, clique em **Desconectar** em **Engrenagem → Agentes**. Depois, saia dela pelo ícone na barra do sistema e rode no terminal (a pasta `~/.config/Claudenete` tem os seus registros da Central):
 
 ```bash
 claude plugin uninstall claudenete-linux@claudenete
@@ -172,7 +169,7 @@ rm -f ~/.local/bin/claudenete ~/.config/autostart/claudenete.desktop ~/.local/sh
 | Pasta | O que tem |
 |---|---|
 | `app/` | O app do Windows, em C# com WPF |
-| `linux/` | O app do Linux, em C# com Avalonia. Usa parte do código de `app/` |
+| `linux/` | O app do Linux, em C# com Avalonia. Usa boa parte do código de `app/` |
 | `plugin/` | Os plugins, um para cada sistema: hooks, comando de abrir e instalador |
 | `personagem/busto/` | A Claudenete e o Claudenei em 3D, feitos inteiros por script no Blender |
 | `personagem/bichos/` | A Kyra, a Lua e a Estrela, também por script |

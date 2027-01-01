@@ -33,7 +33,7 @@ O app usa a pasta da conversa, mesmo quando outra pasta está selecionada na Cen
 - [x] Segunda rodada: nove correções, com teste em `testes/Trabalho/SegundaRevisao.cs` para as sete do código do Windows. O som de fim e de erro volta a tocar em silêncio, o aviso atrasado abre a data dele, mudar o texto de um rito preserva o adiamento e uma gravação que falha não prende mais a página.
 - [x] As gravações automáticas seguidas viram uma revisão a cada 10 minutos. Atividades novas entram sozinhas no rascunho da Daily e do Fechamento, e as removidas não voltam. Abrir só para olhar não cria rascunho.
 - [ ] Conferir no Linux: desligar o computador e usar Sair com um bug pela metade na Central. Só foi compilado.
-- [x] Versão 1.5.0 do Windows empacotada com `plugin/empacotar.py`. O Linux continua na 1.4.3.
+- [x] Versão 1.5.0 do Windows empacotada com `plugin/empacotar.py`. A 1.5.0 do Linux saiu no mesmo dia, com `plugin/empacotar_linux.py`.
 
 ### Próximas sessões
 
