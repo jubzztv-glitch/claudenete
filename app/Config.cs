@@ -41,6 +41,7 @@ public class Config
     public bool AbrirComWindows { get; set; } = true;
     public bool AbrirComClaude { get; set; } = true;
     public string AbrirEm { get; set; } = ""; // o último lugar escolhido para abrir projetos
+    public string AbrirCom { get; set; } = ""; // e o agente
     public Dictionary<string, DateTime> Pastas { get; set; } = []; // as que já estiveram na lista de projetos, e quando foram usadas
 
     public static Config Converter(string json)

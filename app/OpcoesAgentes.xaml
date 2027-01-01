@@ -43,6 +43,20 @@
                            Text="Não foi possível salvar as alterações no disco."/>
             </StackPanel>
         </Border>
+        <Border Style="{StaticResource Cartao}" Margin="0,12,0,0">
+            <StackPanel>
+                <TextBlock Text="Conexões" FontWeight="SemiBold"/>
+                <TextBlock Style="{StaticResource Detalhe}"
+                           Text="Conecte para o avatar reagir ao trabalho de cada agente e para ele aprender a registrar na Central. O Claude se conecta pelo plugin."/>
+                <StackPanel x:Name="Ligacoes" Margin="0,4,0,0"/>
+                <Border x:Name="CaixaDoAviso" Background="#1FFFD0AF" BorderBrush="#FFD0AF" BorderThickness="3,0,0,0" CornerRadius="6" Padding="12,8,12,10" Margin="0,12,0,0" Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock x:Name="TituloDaLigacao" Foreground="#FFD0AF" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="AvisoDaLigacao" Style="{StaticResource Detalhe}" Foreground="#FFD0AF"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Border>
         <StackPanel IsEnabled="{Binding IsChecked, ElementName=Geral}">
             <TextBlock Text="Quais agentes podem usar as permissões abaixo?" FontWeight="SemiBold" Margin="2,14,0,8"/>
             <UniformGrid Columns="3" Margin="0,0,0,12">

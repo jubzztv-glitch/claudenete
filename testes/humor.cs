@@ -79,7 +79,8 @@ void Varias(string nome, Momento esperado, string chamou, params (double segundo
     var humor = new Humor();
     var agora = DateTime.UtcNow;
     List<string> nomes = [];
-    humor.Avisar += (_, conversa) => nomes.Add(conversa);
+    // Todo aviso diz o agente; aqui são todos do Claude, e os casos conferem o resto.
+    humor.Avisar += (_, conversa) => nomes.Add(conversa.StartsWith("Claude · ") ? conversa[9..] : "sem agente");
     foreach (var (segundos, evento) in passos)
     {
         agora = agora.AddSeconds(segundos);

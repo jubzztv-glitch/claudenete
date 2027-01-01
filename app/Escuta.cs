@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace Claudenete;
 
-/// <summary>Recebe os hooks do Claude Code. Só atende este computador.</summary>
+/// <summary>Recebe os hooks do Claude Code, e os do Codex e do Copilot se a pessoa os conectou. Só atende este computador.</summary>
 public sealed class Escuta : IDisposable
 {
     public const int Porta = 48217;
@@ -45,7 +45,9 @@ public sealed class Escuta : IDisposable
     async Task<int> Responder(HttpListenerContext pedido)
     {
         if (pedido.Request.Headers[Cabecalho] is null) return 403;
-        switch (pedido.Request.HttpMethod, pedido.Request.Url?.AbsolutePath)
+        // Os do Claude chegam em /evento; os outros dizem quem são: /evento/Codex/Stop.
+        var caminho = pedido.Request.Url?.AbsolutePath.Split('/') ?? [];
+        switch (pedido.Request.HttpMethod, "/" + caminho.ElementAtOrDefault(1))
         {
             case ("GET", "/estado"):
                 await pedido.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes(estado()));
@@ -54,7 +56,8 @@ public sealed class Escuta : IDisposable
                 try
                 {
                     using var json = await JsonDocument.ParseAsync(pedido.Request.InputStream);
-                    if (Evento.Ler(json.RootElement) is not { } evento) return 400;
+                    var evento = caminho.Length == 4 ? Evento.Ler(json.RootElement, caminho[2], caminho[3]) : Evento.Ler(json.RootElement);
+                    if (evento is null) return 400;
                     aoReceber(evento);
                     return 204;
                 }

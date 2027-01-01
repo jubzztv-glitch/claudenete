@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 
 namespace Claudenete;
 
@@ -7,7 +8,7 @@ namespace Claudenete;
 public partial class Lista : UserControl
 {
     List<Destino> destinos = [];
-    string pasta = "", ultimo = ""; // a pasta escolhida e o programa usado da última vez
+    string pasta = "", ultimo = "", agente = ""; // a pasta escolhida e o programa e o agente usados da última vez
     string? vizinhanca; // a pasta onde está o projeto mais recente: um novo costuma ficar do lado
 
     /// <summary>Escolheu um projeto: onde abrir e qual pasta.</summary>
@@ -26,7 +27,7 @@ public partial class Lista : UserControl
 
     public void Encher(List<Destino> destinos, List<Projeto> projetos, Config config)
     {
-        (this.destinos, ultimo) = (destinos, config.AbrirEm);
+        (this.destinos, ultimo, agente) = (destinos, config.AbrirEm, config.AbrirCom);
         Paginar(false);
         var agora = DateTime.UtcNow;
         Projetos.Children.Clear();
@@ -36,7 +37,7 @@ public partial class Lista : UserControl
 
         vizinhanca = projetos.Count > 0 ? System.IO.Path.GetDirectoryName(projetos[0].Pasta) : null;
         Outra.Visibility = destinos.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-        Recado.Text = destinos.Count == 0 ? "Não achei o VS Code, o IntelliJ, o Claude Code nem o app do Claude neste computador."
+        Recado.Text = destinos.Count == 0 ? "Não achei o VS Code, o IntelliJ, o Claude, o Codex nem o Copilot neste computador."
             : projetos.Count == 0 ? "Nenhum ainda. Escolha uma pasta para começar." : "";
         Recado.Visibility = Recado.Text == "" ? Visibility.Collapsed : Visibility.Visible;
     }
@@ -48,22 +49,40 @@ public partial class Lista : UserControl
     void Paginar(bool programas) =>
         (PaginaDestinos.Visibility, PaginaProjetos.Visibility) = programas ? (Visibility.Visible, Visibility.Collapsed) : (Visibility.Collapsed, Visibility.Visible);
 
-    /// <summary>Mostra os programas para abrir a pasta. Com um só, já abre nele e devolve falso.</summary>
+    /// <summary>Mostra os agentes e os programas para abrir a pasta. Com um só, já abre nele e devolve falso.</summary>
     public bool Perguntar(string pasta)
     {
         this.pasta = pasta;
         if (destinos.Count == 1) { Escolheu?.Invoke(destinos[0], pasta); return false; }
         Escolhido.Text = System.IO.Path.GetFileName(pasta.TrimEnd('\\')) is { Length: > 0 } nome ? nome : pasta;
         Escolhido.ToolTip = pasta;
-        Destinos.Children.Clear();
-        foreach (var d in destinos)
+        var usado = agente;
+        var nomes = destinos.Select(d => d.Agente).Distinct().ToList();
+        // Com um agente só, não há o que escolher, e a tela fica como sempre foi.
+        EscolhaDeAgente.Visibility = nomes.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        QuaisAgentes.Children.Clear();
+        foreach (var outro in nomes)
         {
-            var linha = Linha(d.Nome, d.Nome == ultimo ? "último usado" : "", d.Dica);
-            linha.Click += (_, _) => Escolheu?.Invoke(d, this.pasta);
-            Destinos.Children.Add(linha);
+            var botao = new ToggleButton { Style = (Style)FindResource("Opcao"), Content = outro };
+            botao.Click += (_, _) => Trocar(outro, usado);
+            QuaisAgentes.Children.Add(botao);
         }
+        Trocar(nomes.Contains(usado) ? usado : nomes[0], usado);
         Paginar(true);
         return true;
+    }
+
+    /// <summary>Marca o agente e mostra só onde ele abre.</summary>
+    void Trocar(string nome, string usado)
+    {
+        foreach (ToggleButton botao in QuaisAgentes.Children) botao.IsChecked = (string)botao.Content == nome;
+        Destinos.Children.Clear();
+        foreach (var d in destinos.Where(d => d.Agente == nome))
+        {
+            var linha = Linha(d.Nome, d.Nome == ultimo && (usado == "" || usado == nome) ? "último usado" : "", d.Dica);
+            linha.Click += (_, _) => Escolheu?.Invoke(d, pasta);
+            Destinos.Children.Add(linha);
+        }
     }
 
     Button Linha(Projeto projeto, DateTime agora)

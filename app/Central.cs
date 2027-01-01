@@ -186,7 +186,10 @@ public partial class Central : Window
     {
         if (!config.SalvarEm(RaizTeste ?? Config.Pasta)) return false;
         if (RaizTeste == null && LembrarTamanho)
+        {
             Personalidade.De(config.Personalidade).Entregar(config.Agentes.Avaliar("Claude", Recurso.Daily) != Permissao.Bloquear);
+            Ligacao.EntregarDaily(config.Agentes);
+        }
         return true;
     }
 

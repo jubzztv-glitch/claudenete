@@ -103,7 +103,9 @@ public partial class Personagem : Window
     {
         Sino.Visibility = total == 0 ? Visibility.Collapsed : Visibility.Visible;
         Pendencias.Text = total > 99 ? "99+" : total.ToString();
-        Sino.ToolTip = total == 1 ? "1 aprovação pendente" : $"{total} aprovações pendentes";
+        var quem = Fila.Quem;
+        QuemPede.Text = quem.Length > 1 ? $"{quem[0]} +{quem.Length - 1}" : quem.FirstOrDefault();
+        Sino.ToolTip = (total == 1 ? "1 aprovação pendente: " : $"{total} aprovações pendentes: ") + string.Join(", ", quem);
         AutomationProperties.SetName(Sino, Sino.ToolTip.ToString());
         if (!chegou) return;
         static void Balancar(System.Windows.Media.RotateTransform parte, double amplitude, int atraso)
@@ -329,7 +331,7 @@ public partial class Personagem : Window
         FecharOpcoes();
         if (!abrir) return;
         var lembradas = config.Pastas.ToArray();
-        var (destinos, projetos) = await Task.Run(() => (Destino.Achar(), Projeto.Juntar(Projeto.Listar(), lembradas)));
+        var (destinos, projetos) = await Task.Run(() => (Destino.Achar(), Projeto.Juntar(Projeto.Listar().Concat(Agentes.Projetos()), lembradas)));
         foreach (var p in projetos) config.Pastas[p.Pasta] = p.Quando;
         config.Salvar();
         if (!IsVisible || JanelinhaPainel.IsOpen) return; // ele já foi fazer outra coisa
@@ -343,7 +345,7 @@ public partial class Personagem : Window
         try
         {
             destino.Abrir(pasta);
-            config.AbrirEm = destino.Nome;
+            (config.AbrirEm, config.AbrirCom) = (destino.Nome, destino.Agente);
             if (Projeto.Arrumar(pasta) is { } arrumada) config.Pastas[arrumada] = DateTime.UtcNow;
             config.Salvar();
         }
@@ -375,7 +377,7 @@ public partial class Personagem : Window
         Quantas.Text = $"{quantas}";
         Pergunta.Visibility = espera ? Visibility.Visible : Visibility.Collapsed;
         Pontos.Visibility = espera ? Visibility.Collapsed : Visibility.Visible;
-        AutomationProperties.SetName(Pensamento, $"Ver as conversas do Claude: {quantas} em andamento");
+        AutomationProperties.SetName(Pensamento, $"Ver as conversas: {quantas} em andamento");
         pensa.IsEnabled = quantas > 0 && !espera && IsVisible && WindowState != WindowState.Minimized;
     }
 
@@ -402,7 +404,7 @@ public partial class Personagem : Window
         FecharOpcoes();
         try
         {
-            if (!Sessao.Mostrar(Sessao.Ler().GetValueOrDefault(aberta.Sessao), aberta.Pasta)) NaoAbriu?.Invoke($"Não achei a janela de {aberta.Projeto}.");
+            if (!(aberta.Agente == Evento.Claude ? Sessao.Mostrar(Sessao.Ler().GetValueOrDefault(aberta.Sessao), aberta.Pasta) : Agentes.Mostrar(aberta))) NaoAbriu?.Invoke($"Não achei a janela de {aberta.Projeto}.");
         }
         catch (Exception erro) when (erro is Win32Exception or InvalidOperationException or System.IO.IOException)
         {

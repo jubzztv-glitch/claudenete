@@ -58,7 +58,7 @@ try
     Caso("há quanto tempo", tempos == "agora, há 30 min, há 5 h, há 1 dia, há 3 dias, há 2 meses", tempos);
 
     var destinos = Destino.Achar();
-    Console.WriteLine($"      neste computador: {string.Join(", ", destinos.Select(d => d.Nome))}");
+    Console.WriteLine($"      neste computador: {string.Join(", ", destinos.Select(d => $"{d.Agente} {d.Nome}"))}");
     foreach (var d in destinos)
     {
         var p = d.Preparar(novo);
@@ -66,9 +66,9 @@ try
         {
             "VS Code" or "IntelliJ" => p.ArgumentList.Single() == novo && File.Exists(p.FileName) && !p.UseShellExecute,
             "Terminal" => p.WorkingDirectory == novo && File.Exists(p.FileName) && p.ArgumentList.Count == 0 && p.Arguments == "",
-            _ => Uri.UnescapeDataString(p.FileName.Split("folder=")[1]) == novo && !p.FileName.Contains('&') && !p.FileName.Contains('#'),
+            _ => Uri.UnescapeDataString(p.FileName.Split(d.Agente == "Codex" ? "?path=" : "?folder=")[1]) == novo && !p.FileName.Contains('&') && !p.FileName.Contains('#'),
         };
-        Caso($"{d.Nome} recebe a pasta inteira", certo, $"{p.FileName} {p.Arguments}");
+        Caso($"{d.Nome} do {d.Agente} recebe a pasta inteira", certo, $"{p.FileName} {p.Arguments}");
     }
 
     void Programa(string pasta, int horas)

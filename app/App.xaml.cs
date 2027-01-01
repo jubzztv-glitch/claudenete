@@ -89,6 +89,7 @@ public partial class App : Application
             if (!Abertura.Aplicar(config)) balao.Dizer("O Windows não me deixou mudar isso.", personagem);
         };
         Abertura.Aplicar(config);
+        foreach (var agente in Ligacao.Quais) Ligacao.De(agente).Atualizar();
         personagem.Bateu += () =>
         {
             filaSonora.Batida();
@@ -124,7 +125,7 @@ public partial class App : Application
         }
         catch (Exception erro) when (erro is System.Net.HttpListenerException)
         {
-            balao.Dizer($"Não consigo ouvir o Claude: a porta {Escuta.Porta} está ocupada.", personagem);
+            balao.Dizer($"Não consigo ouvir os agentes: a porta {Escuta.Porta} está ocupada.", personagem);
         }
     }
 
@@ -183,6 +184,7 @@ public partial class App : Application
         config.Personalidade = jeito.Nome;
         config.Salvar();
         jeito.Entregar(config.Agentes.Avaliar("Claude", Recurso.Daily) != Permissao.Bloquear);
+        Ligacao.EntregarDaily(config.Agentes);
         personagem.Vestir(jeito);
     }
 
@@ -226,7 +228,11 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        if (bandeja is not null) Personalidade.Recolher(); // a segunda cópia, que só chama a primeira, não mexe nisso
+        if (bandeja is not null) // a segunda cópia, que só chama a primeira, não mexe nisso
+        {
+            Personalidade.Recolher();
+            Ligacao.EntregarDaily(null);
+        }
         escuta?.Dispose();
         filaSonora?.Parar();
         PararAgenda();

@@ -23,8 +23,10 @@
     <Resource Include="..\sons\*.wav" LinkBase="sons" />
     <Resource Include="claudenete.ico" />
     <EmbeddedResource Include="personagens.json" LogicalName="personagens.json" />
+    <EmbeddedResource Include="registrar.md" LogicalName="registrar.md" />
     <EmbeddedResource Include="miniaturas/*.png" LogicalName="miniaturas/%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="TesteBichos" />
+    <InternalsVisibleTo Include="TesteAgentes" />
     <None Include="..\personagem\pronto\figurino.zip" Condition="Exists('..\personagem\pronto\figurino.zip')" Link="figurino.zip" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\personagem\pronto\claudinei.zip" Condition="Exists('..\personagem\pronto\claudinei.zip')" Link="claudinei.zip" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\personagem\pronto\busto.zip" Link="busto.zip" CopyToOutputDirectory="PreserveNewest" />

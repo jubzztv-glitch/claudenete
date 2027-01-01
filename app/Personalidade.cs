@@ -71,8 +71,8 @@ public record Personalidade(string Nome, string CaraDaConversa, string CaraDoPed
         return frases[Random.Shared.Next(frases.Length)];
     }
 
-    const string RegistroDaily = " A pessoa ativou o registro de atividades na Daily da Claudenete. " +
-        "Ao concluir uma tarefa relevante neste projeto, use a habilidade claudenete:registrar com o tipo daily uma vez por tarefa. " +
+    public static string PedirDaily(string habilidade) => " A pessoa ativou o registro de atividades na Daily da Claudenete. " +
+        $"Ao concluir uma tarefa relevante neste projeto, use a habilidade {habilidade} com o tipo daily uma vez por tarefa. " +
         "Resuma só o resultado, sem dados pessoais, segredos ou trechos da conversa. Respeite recusas e bloqueios.";
 
     /// <summary>A resposta do hook, no formato do Claude Code. Os acentos saem escapados.</summary>
@@ -82,7 +82,7 @@ public record Personalidade(string Nome, string CaraDaConversa, string CaraDoPed
         {
             hookEventName = "UserPromptSubmit",
             additionalContext = (Jeito == null ? "" : $"O usuário escolheu a personalidade \"{Nome}\" no app Claudenete. {Jeito}{Regras}")
-                + (daily ? RegistroDaily : ""),
+                + (daily ? PedirDaily("claudenete:registrar") : ""),
         },
     });
 

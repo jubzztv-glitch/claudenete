@@ -17,11 +17,12 @@ static class Testes
     [STAThread]
     static void Main(string[] partes)
     {
-        // Sem argumento roda tudo. "base", "revisao" e "sugestoes" não dependem uma da outra e podem rodar ao mesmo tempo.
-        if (partes is ["revisao" or "sugestoes"])
+        // Sem argumento roda tudo. "base", "revisao", "sugestoes" e "conexoes" não dependem uma da outra e podem rodar ao mesmo tempo.
+        if (partes is ["revisao" or "sugestoes" or "conexoes"])
         {
             new App { SomenteRecursos = true, ShutdownMode = ShutdownMode.OnExplicitShutdown }.InitializeComponent();
-            if (partes[0] == "sugestoes") Revisao.RodarSugestoes();
+            if (partes[0] == "conexoes") Conexoes.Rodar();
+            else if (partes[0] == "sugestoes") Revisao.RodarSugestoes();
             else { Revisao.Rodar(); Revisao.RodarSegunda(); }
             return;
         }
@@ -165,6 +166,7 @@ static class Testes
             Revisao.Rodar();
             Revisao.RodarSegunda();
             Revisao.RodarSugestoes();
+            Conexoes.Rodar();
         }
         finally { Directory.Delete(raiz, true); }
     }
@@ -441,6 +443,8 @@ static class Testes
         Foto("agentes-amplo", 1600, 920);
         Exigir(Reabrir().Agentes.Ativa && painelAgentes.Codex.IsChecked == true
             && central.Rolagem.ScrollableWidth == 0 && central.Rolagem.ScrollableHeight == 0);
+        painelAgentes.Ligar = nome => new(nome, raiz, @"C:\Claudenete.exe");
+        painelAgentes.MostrarLigacoes();
         Foto("agentes-compacto");
         Clicar(central.Lembretes);
         Botao("+ Novo lembrete");

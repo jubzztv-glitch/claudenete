@@ -33,9 +33,10 @@ public partial record Sessao(string Id, int Processo, string Pasta, string Progr
         return todas;
     }
 
-    /// <summary>Janela fechada sem despedida: a conversa parada que não está mais no registro já acabou.</summary>
+    /// <summary>Janela fechada sem despedida: a conversa parada que não está mais no registro já acabou. O Codex e o Copilot
+    /// não têm registro, e as paradas deles se acumulariam na lista.</summary>
     public static bool Acabou(Aberta aberta, Dictionary<string, Sessao> sessoes) =>
-        aberta.Momento == Momento.Ociosa && sessoes.Count > 0 && !sessoes.ContainsKey(aberta.Sessao);
+        aberta.Momento == Momento.Ociosa && (aberta.Agente != Evento.Claude || sessoes.Count > 0 && !sessoes.ContainsKey(aberta.Sessao));
 
     static bool Vive(int processo)
     {
@@ -86,6 +87,15 @@ public partial record Sessao(string Id, int Processo, string Pasta, string Progr
         if (pasta == "" || !Directory.Exists(pasta) || Destino.Achar().Find(d => d.Nome == "VS Code") is not { } code) return false;
         code.Abrir(pasta);
         return true;
+    }
+
+    /// <summary>Traz o terminal onde este programa está rodando.</summary>
+    public static bool MostrarTerminal(string programa)
+    {
+        foreach (var processo in Process.GetProcessesByName(programa))
+            using (processo)
+                if (Focar(JanelaDoTerminal(processo.Id))) return true;
+        return false;
     }
 
     /// <summary>O terminal novo do Windows não é pai do processo; quem sabe dele é o console.</summary>

@@ -16,7 +16,7 @@ public static class Interrupcao
     static readonly TimeSpan Despedida = TimeSpan.FromSeconds(3);
     static bool conferindo;
 
-    /// <summary>Confere as conversas no meio de um trabalho e conta as interrompidas, como o hook contaria. Chamar na thread da janela.</summary>
+    /// <summary>Confere as conversas no meio de um trabalho e conta as que pararam sem avisar, como o hook contaria. Chamar na thread da janela.</summary>
     public static async Task Conferir(Humor humor)
     {
         if (conferindo || humor.EmAndamento() is not { Count: > 0 } andando) return;
@@ -27,12 +27,15 @@ public static class Interrupcao
             (var paradas, ocupadas) = await Task.Run(() =>
             {
                 var sessoes = Sessao.Ler();
-                var paradas = andando.Where(a => Houve(a.Transcricao, a.Pedido)
-                    || sessoes.TryGetValue(a.Sessao, out var s) && Parou(s, a.Pedido, a.Ultimo, DateTime.UtcNow)).ToList();
+                var paradas = andando.Select(a => (Conversa: a, Fim: a.Agente != Evento.Claude ? FimDeTurno.Procurar(a.Agente, a.Sessao, a.Transcricao, a.Pedido, DateTime.UtcNow)
+                    : Houve(a.Transcricao, a.Pedido) || sessoes.TryGetValue(a.Sessao, out var s) && Parou(s, a.Pedido, a.Ultimo, DateTime.UtcNow)
+                        ? new Evento("Interrupt", Sessao: a.Sessao) : null)).Where(p => p.Fim is not null).ToList();
                 return (paradas, sessoes.Values.Where(s => s.Ocupada).Select(s => s.Id).ToHashSet());
             });
             // Enquanto lia, pode ter chegado um pedido novo.
-            foreach (var parada in paradas.Intersect(humor.EmAndamento())) humor.Receber(new("Interrupt", Sessao: parada.Sessao), DateTime.UtcNow);
+            var agora = humor.EmAndamento();
+            foreach (var (conversa, fim) in paradas)
+                if (agora.Contains(conversa)) humor.Receber(fim!, DateTime.UtcNow);
         }
         finally { (conferindo, humor.Ocupadas) = (false, ocupadas); } // uma falha não pode impedir as próximas conferências
     }

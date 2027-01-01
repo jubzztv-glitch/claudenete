@@ -4,7 +4,7 @@
              Width="320" FontFamily="Segoe UI" FontSize="14" Foreground="White">
     <Border CornerRadius="18" Padding="13" Background="#F2123A40" BorderBrush="#4DB8FF" BorderThickness="1.5">
         <StackPanel>
-            <TextBlock Style="{StaticResource Titulo}" Text="Conversas do Claude" />
+            <TextBlock Style="{StaticResource Titulo}" Text="Conversas" />
             <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto" Focusable="False">
                 <StackPanel x:Name="Conversas" />
             </ScrollViewer>

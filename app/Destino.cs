@@ -6,8 +6,8 @@ using Microsoft.Win32;
 
 namespace Claudenete;
 
-/// <summary>Um lugar onde dá para abrir um projeto. Só entra na lista o que existe neste computador.</summary>
-public partial record Destino(string Nome, string Dica, Func<string, ProcessStartInfo> Preparar)
+/// <summary>Um lugar onde dá para abrir um projeto com um dos agentes. Só entra na lista o que existe neste computador.</summary>
+public partial record Destino(string Nome, string Dica, Func<string, ProcessStartInfo> Preparar, string Agente = Evento.Claude)
 {
     const uint SoProtocolo = 0x1000, SemPalpite = 0x400;
     const int Executavel = 2, NomeDoPrograma = 4;
@@ -18,21 +18,43 @@ public partial record Destino(string Nome, string Dica, Func<string, ProcessStar
     public static List<Destino> Achar()
     {
         var achados = new List<Destino>();
-        if (Associado("vscode", Executavel) is { } code && File.Exists(code))
-            achados.Add(new("VS Code", "Abre a pasta", pasta => new(code) { ArgumentList = { pasta }, WorkingDirectory = pasta }));
-        if (AcharIntelliJ() is { } idea)
-            achados.Add(new(IntelliJ, DicaDoIntelliJ, pasta => new(idea) { ArgumentList = { pasta }, WorkingDirectory = pasta }));
+        var code = Associado("vscode", Executavel) is { } programa && File.Exists(programa) ? programa : null;
+        var idea = AcharIntelliJ();
+        void Editores(string agente, string noCode, string noIntelliJ)
+        {
+            if (code is not null) achados.Add(new("VS Code", noCode, pasta => new(code) { ArgumentList = { pasta }, WorkingDirectory = pasta }, agente));
+            if (idea is not null) achados.Add(new("IntelliJ", noIntelliJ, pasta => new(idea) { ArgumentList = { pasta }, WorkingDirectory = pasta }, agente));
+        }
+
+        Editores(Evento.Claude, "Abre a pasta", "Abre a pasta. Lá, com o plugin Claude Code, use Ctrl+Esc");
         if (AcharClaude() is not null)
             // Procura de novo na hora: a extensão muda de pasta a cada versão. O Windows abre no terminal preferido da pessoa.
-            achados.Add(new("Terminal", "Abre o Claude Code, já na pasta", pasta => new(AcharClaude() ?? "claude") { UseShellExecute = true, WorkingDirectory = pasta }));
+            achados.Add(new("Terminal", "Abre o Claude Code, já na pasta", pasta => NoTerminal(AcharClaude() ?? "claude", pasta)));
         if (Associado("claude", NomeDoPrograma) is not null)
             achados.Add(new("App", "Começa uma conversa na pasta", pasta => new($"claude://code/new?folder={Uri.EscapeDataString(pasta)}") { UseShellExecute = true }));
+
+        var codex = Agentes.Codex() is not null;
+        var appDoCodex = Associado("codex", NomeDoPrograma) is not null;
+        if (codex || appDoCodex)
+        {
+            Editores(Evento.Codex, "Abre a pasta. O Codex fica na barra lateral", "Abre a pasta. O Codex fica no AI Chat");
+            if (codex) achados.Add(new("Terminal", "Abre o Codex, já na pasta", pasta => NoTerminal(Agentes.Codex() ?? "codex", pasta), Evento.Codex));
+            if (appDoCodex)
+                achados.Add(new("App", "Começa uma conversa na pasta", pasta => new($"codex://new?path={Uri.EscapeDataString(pasta)}") { UseShellExecute = true }, Evento.Codex));
+        }
+        if (Agentes.UsaCopilot())
+        {
+            // O app do Copilot fica de fora: o link dele só aceita repositório do GitHub, não uma pasta daqui.
+            Editores(Evento.Copilot, "Abre a pasta. O chat do Copilot abre com Ctrl+Alt+I", "Abre a pasta. O Copilot fica no plugin dele");
+            if (Agentes.Copilot() is not null)
+                achados.Add(new("Terminal", "Abre o Copilot, já na pasta", pasta => NoTerminal(Agentes.Copilot() ?? "copilot", pasta), Evento.Copilot));
+        }
         return achados;
     }
 
     public void Abrir(string pasta) => Process.Start(Preparar(pasta))?.Dispose();
 
-    const string IntelliJ = "IntelliJ", DicaDoIntelliJ = "Abre a pasta. Lá, com o plugin Claude Code, use Ctrl+Esc";
+    static ProcessStartInfo NoTerminal(string programa, string pasta) => new(programa) { UseShellExecute = true, WorkingDirectory = pasta };
 
     static string? AcharIntelliJ() =>
         AcharIntelliJ(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "JetBrains"),
@@ -59,22 +81,9 @@ public partial record Destino(string Nome, string Dica, Func<string, ProcessStar
     }
 
     /// <summary>O que a pessoa instalou ou, na falta dele, o que vem dentro da extensão do VS Code.</summary>
-    static string? AcharClaude()
-    {
-        var casa = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        var pastas = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Append(Path.Combine(casa, ".local", "bin"));
-        foreach (var pasta in pastas)
-        foreach (var nome in new[] { "claude.exe", "claude.cmd" })
-            if (Path.Combine(pasta.Trim('"'), nome) is var arquivo && File.Exists(arquivo)) return arquivo;
-        try
-        {
-            return new DirectoryInfo(Path.Combine(casa, ".vscode", "extensions")).EnumerateDirectories("anthropic.claude-code-*")
-                .OrderByDescending(d => d.CreationTimeUtc)
-                .Select(d => Path.Combine(d.FullName, "resources", "native-binary", "claude.exe")).FirstOrDefault(File.Exists);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
-    }
+    static string? AcharClaude() =>
+        Agentes.AcharPrograma("claude", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "bin"))
+            ?? Agentes.NaExtensao("anthropic.claude-code", "resources", "native-binary", "claude.exe");
 
     /// <summary>Aberta pelo Claude Code, ela herda as variáveis daquela conversa, e o que ela abrisse pensaria que
     /// faz parte dela. Ficam só as que a pessoa configurou no Windows.</summary>

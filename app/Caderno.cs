@@ -125,7 +125,12 @@ internal record Pedido(string Agente, string Pasta, bool Bug, string Titulo, str
     public Compromisso? Agenda { get; init; }
     public Recurso Tipo => Agenda?.Categoria == Categoria.Atividade ? Recurso.Daily : Agenda != null ? Recurso.Lembrete : Bug ? Recurso.Bug : Recurso.Nota;
     public string Detalhes => Agenda == null || Tipo == Recurso.Daily ? Texto : Agenda.Resumo + "\n" + Texto;
-    public string Pergunta() => $"Permitir {(Alvo == 0 ? "criar" : "editar")} {(Tipo == Recurso.Daily ? "atividade da Daily" : Agenda?.Categoria == Categoria.Personalizado ? "rito" : Agenda != null ? "lembrete" : Bug ? "bug" : "anotação")}{(Alvo == 0 ? "" : $" #{Alvo}")}?";
+    public string Pergunta()
+    {
+        var (artigo, nome) = Tipo switch { Recurso.Daily => ("a", "atividade da Daily"), Recurso.Bug => ("o", "bug"), Recurso.Nota => ("a", "anotação"),
+            _ => ("o", Agenda?.Categoria == Categoria.Personalizado ? "rito" : "lembrete") };
+        return Alvo == 0 ? $"{Agente} quer criar {(artigo == "a" ? "uma" : "um")} {nome}" : $"{Agente} quer editar {artigo} {nome} #{Alvo}";
+    }
     public string? Apelido { get; init; }
 
     public Pedido ComProjeto(PastaTrabalho projeto) => this with

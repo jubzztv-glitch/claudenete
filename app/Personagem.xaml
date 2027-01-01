@@ -108,10 +108,16 @@
                                 CornerRadius="35" BorderBrush="#FFF5E5" BorderThickness="5">
                             <TextBlock x:Name="Pendencias" Foreground="White" FontSize="42" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-4,0,0"/>
                         </Border>
+                        <!-- Quem está pedindo: com dois agentes abertos, só o sino não diz. -->
+                        <Grid Width="260" Canvas.Left="-22" Canvas.Top="172">
+                            <Border Background="#FFFDF8" BorderBrush="#123A40" BorderThickness="5" CornerRadius="26" Padding="16,0,16,4" HorizontalAlignment="Center">
+                                <TextBlock x:Name="QuemPede" FontFamily="Segoe UI" FontSize="36" FontWeight="SemiBold" Foreground="#123A40"/>
+                            </Border>
+                        </Grid>
                     </Canvas>
                 </Button>
                 <Button x:Name="Pensamento" Canvas.Left="756" Canvas.Top="26" Width="224" Height="220" Visibility="Collapsed"
-                        Cursor="Hand" Focusable="False" Click="AlternarPainel" ToolTip="Ver as conversas do Claude">
+                        Cursor="Hand" Focusable="False" Click="AlternarPainel" ToolTip="Ver as conversas">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
                             <Canvas>

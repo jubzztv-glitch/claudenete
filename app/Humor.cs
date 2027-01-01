@@ -3,7 +3,8 @@ namespace Claudenete;
 public enum Momento { Ociosa, Cochilando, Conversando, Pedido, Trabalhando, Esperando, Terminou, Erro }
 
 /// <summary>Uma conversa que ela acompanha, para mostrar no painel.</summary>
-public record Aberta(string Sessao, string Projeto, string Assunto, string Pasta, Momento Momento, DateTime Desde);
+public record Aberta(string Sessao, string Projeto, string Assunto, string Pasta, Momento Momento, DateTime Desde,
+    string Agente = Evento.Claude, string Transcricao = "");
 
 /// <summary>Traduz os hooks em momentos. Cada conversa tem o seu, e ela mostra o mais urgente.
 /// Não conhece janela nem relógio: a hora vem de fora.</summary>
@@ -25,7 +26,8 @@ public class Humor
     {
         public Momento Momento = Momento.Ociosa;
         public DateTime Desde, Ultimo, Pedido;
-        public string Projeto = "", Assunto = "", Pasta = "", Transcricao = "";
+        public string Projeto = "", Assunto = "", Pasta = "", Transcricao = "", Agente = Evento.Claude;
+        public string Encerrado = ""; // o último turno que acabou, nos agentes que dizem o turno
         public string? Espera; // a ferramenta que pediu a resposta
     }
 
@@ -48,7 +50,7 @@ public class Humor
     public string UltimaQueChamou { get; private set; } = "";
     public Momento Atual { get; private set; } = Momento.Ociosa;
     public event Action<Momento>? Mudou;
-    /// <summary>O momento e o nome da conversa que chamou.</summary>
+    /// <summary>O momento e o nome da conversa que chamou, com o agente na frente.</summary>
     public event Action<Momento, string>? Avisar;
     /// <summary>Em silêncio só sai o aviso de fim. Erro também é fim: o Claude parou.</summary>
     public bool Quieta { get; set; }
@@ -62,7 +64,12 @@ public class Humor
             Decidir(agora);
             return;
         }
-        if (!conversas.TryGetValue(e.Sessao, out var c)) conversas[e.Sessao] = c = new() { Desde = agora };
+        if (!conversas.TryGetValue(e.Sessao, out var c)) conversas[e.Sessao] = c = new() { Desde = agora, Agente = e.Agente };
+        if (e.Turno != "")
+        {
+            if (c.Encerrado == e.Turno) return; // os hooks do Codex correm soltos, e este chegou depois do fim
+            if (e.Nome is "Stop" or "StopFailure" or "Interrupt") c.Encerrado = e.Turno;
+        }
         c.Ultimo = agora;
         if (c.Projeto == "") (c.Projeto, c.Pasta) = (e.Projeto, e.Pasta); // vale o primeiro: a pasta muda se o Claude andar por aí
         if (e.Assunto != "") c.Assunto = e.Assunto;
@@ -102,7 +109,7 @@ public class Humor
     /// <summary>Todas as conversas abertas: primeiro as que pedem atenção, por último as paradas.</summary>
     public List<Aberta> Abertas() =>
         [.. conversas.OrderBy(x => Array.IndexOf(Urgencia, x.Value.Momento) is var i and >= 0 ? i : int.MaxValue).ThenByDescending(x => x.Value.Desde)
-            .Select(x => new Aberta(x.Key, x.Value.Projeto, x.Value.Assunto, x.Value.Pasta, x.Value.Momento, x.Value.Desde))];
+            .Select(x => new Aberta(x.Key, x.Value.Projeto, x.Value.Assunto, x.Value.Pasta, x.Value.Momento, x.Value.Desde, x.Value.Agente, x.Value.Transcricao))];
 
     /// <summary>Quantas conversas estão no meio de um trabalho, e se alguma espera resposta.</summary>
     public (int Quantas, bool Espera) Andamento() =>
@@ -110,11 +117,11 @@ public class Humor
             conversas.Values.Any(c => c.Momento == Momento.Esperando));
 
     /// <summary>Das que estão no meio de um trabalho: a sessão, onde a conversa está gravada, a hora do último pedido e a da última notícia.</summary>
-    public List<(string Sessao, string Transcricao, DateTime Pedido, DateTime Ultimo)> EmAndamento() =>
+    public List<(string Sessao, string Transcricao, DateTime Pedido, DateTime Ultimo, string Agente)> EmAndamento() =>
         [.. conversas.Where(x => x.Value.Momento is Momento.Pedido or Momento.Trabalhando or Momento.Esperando)
-            .Select(x => (x.Key, x.Value.Transcricao, x.Value.Pedido, x.Value.Ultimo))];
+            .Select(x => (x.Key, x.Value.Transcricao, x.Value.Pedido, x.Value.Ultimo, x.Value.Agente))];
 
-    static bool Pergunta(Evento e) => e.Nome == "PermissionRequest" || e.Nome == "PreToolUse" && e.Ferramenta is "AskUserQuestion" or "ExitPlanMode";
+    static bool Pergunta(Evento e) => e.Nome == "PermissionRequest" || e.Nome == "PreToolUse" && e.Ferramenta is "AskUserQuestion" or "ExitPlanMode" or "request_user_input";
 
     static Momento Traduzir(Evento e, Conversa c, DateTime agora) => e.Nome switch
     {
@@ -132,10 +139,10 @@ public class Humor
         _ => c.Momento,
     };
 
-    /// <summary>O projeto e, com outra conversa aberta nele, também o começo do último pedido.</summary>
-    string Nome(Conversa c) =>
-        c.Assunto != "" && conversas.Values.Any(outra => outra != c && outra.Projeto == c.Projeto)
-            ? $"{c.Projeto}: {c.Assunto}" : c.Projeto;
+    /// <summary>O agente, o projeto e, com outra conversa dele aberta ali, também o começo do último pedido.</summary>
+    string Nome(Conversa c) => $"{c.Agente} · " +
+        (c.Assunto != "" && conversas.Values.Any(outra => outra != c && outra.Projeto == c.Projeto && outra.Agente == c.Agente)
+            ? $"{c.Projeto}: {c.Assunto}" : c.Projeto);
 
     /// <summary>Com a chamada de voz aberta ela conversa, em vez de ficar entediada ou dormir.</summary>
     public void Chamada(bool aberta, DateTime agora)

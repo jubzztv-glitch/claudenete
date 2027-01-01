@@ -11,6 +11,8 @@ public partial class Aprovacoes : Window
     readonly DispatcherTimer espera = new() { Interval = TimeSpan.FromMilliseconds(500) };
     int atual;
     internal event Action<int, bool>? Mudou;
+    /// <summary>Os agentes com pedido na fila, na ordem de chegada.</summary>
+    internal string[] Quem => [.. fila.Select(e => e.Pedido.Agente).Distinct()];
 
     internal Aprovacoes()
     {
