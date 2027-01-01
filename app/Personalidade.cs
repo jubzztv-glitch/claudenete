@@ -75,6 +75,12 @@ public record Personalidade(string Nome, string CaraDaConversa, string CaraDoPed
         $"Ao concluir uma tarefa relevante neste projeto, use a habilidade {habilidade} com o tipo daily uma vez por tarefa. " +
         "Resuma só o resultado, sem dados pessoais, segredos ou trechos da conversa. Respeite recusas e bloqueios.";
 
+#if LINUX
+    const string Registrar = "claudenete-linux:registrar";
+#else
+    const string Registrar = "claudenete:registrar";
+#endif
+
     /// <summary>A resposta do hook, no formato do Claude Code. Os acentos saem escapados.</summary>
     public string ParaOClaude(bool daily = false) => JsonSerializer.Serialize(new
     {
@@ -82,7 +88,7 @@ public record Personalidade(string Nome, string CaraDaConversa, string CaraDoPed
         {
             hookEventName = "UserPromptSubmit",
             additionalContext = (Jeito == null ? "" : $"O usuário escolheu a personalidade \"{Nome}\" no app Claudenete. {Jeito}{Regras}")
-                + (daily ? PedirDaily("claudenete:registrar") : ""),
+                + (daily ? PedirDaily(Registrar) : ""),
         },
     });
 

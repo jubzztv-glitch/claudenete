@@ -1,0 +1,75 @@
+# Monta a versão para Linux e usa de verdade em vários Ubuntus e versões do Claude Code (testes/linux.sh).
+name: Linux
+on:
+  workflow_dispatch:
+  push:
+    branches: [linux-1.5.0]
+permissions:
+  contents: read
+concurrency:
+  group: linux
+  cancel-in-progress: true
+jobs:
+  pacote:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        timeout-minutes: 2
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      # As animações não vão para o git: vêm do pacote já publicado.
+      - run: |
+          mkdir -p personagem/pronto obra
+          curl -fsSL https://github.com/jubzztv-glitch/claudenete/releases/download/v1.5.0/Claudenete-1.5.0.zip -o /tmp/w.zip
+          unzip -q -j /tmp/w.zip busto.zip claudinei.zip figurino.zip -d personagem/pronto && rm /tmp/w.zip
+          python3 plugin/empacotar_linux.py
+          mv plugin/pronto/Claudenete-linux-*.tar.gz obra/pacote.tar.gz
+          cp -r plugin obra/plugin && rm -rf obra/plugin/pronto
+      - uses: actions/upload-artifact@v4
+        with: { name: obra, path: obra, include-hidden-files: true, compression-level: 0, retention-days: 3 }
+  usar:
+    needs: pacote
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { imagem: "ubuntu:22.04", claude: 2.1.330, gerente: mutter }
+          - { imagem: "ubuntu:22.04", claude: 2.1.260, gerente: openbox }
+          - { imagem: "ubuntu:22.04", claude: 2.1.248, gerente: openbox }
+          - { imagem: "ubuntu:22.04", claude: 2.1.358, gerente: openbox }
+          - { imagem: "ubuntu:20.04", claude: 2.1.330, gerente: openbox }
+          - { imagem: "ubuntu:24.04", claude: 2.1.330, gerente: mutter }
+          - { imagem: "ubuntu:26.04", claude: 2.1.358, gerente: openbox }
+          - { imagem: "debian:12", claude: 2.1.330, gerente: openbox }
+    container: ${{ matrix.imagem }}
+    env: { DEBIAN_FRONTEND: noninteractive, LANG: C.UTF-8 }
+    steps:
+      - run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends ca-certificates curl procps python3 xvfb dbus-x11 x11-utils x11-xserver-utils xdotool wmctrl imagemagick desktop-file-utils libgtk-3-0 libfontconfig1 libsm6 libice6 libglib2.0-bin xterm ${{ matrix.gerente }} ${{ matrix.gerente == 'mutter' && 'gnome-terminal' || '' }} >/dev/null
+      - uses: actions/checkout@v4
+        timeout-minutes: 2
+      - uses: actions/download-artifact@v4
+        timeout-minutes: 3
+        with: { name: obra, path: obra }
+      - run: timeout 420 bash testes/linux.sh obra ${{ matrix.claude }} ${{ matrix.gerente }} fotos
+      - if: always()
+        id: nome
+        run: echo "nome=$(echo '${{ matrix.imagem }}-${{ matrix.claude }}' | tr ':' '-')" >> "$GITHUB_OUTPUT"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "fotos-${{ steps.nome.outputs.nome }}", path: fotos, if-no-files-found: ignore, retention-days: 3 }
+  # O pacote é grande e só serve para este teste.
+  limpar:
+    needs: usar
+    if: always()
+    runs-on: ubuntu-24.04
+    permissions: { actions: write }
+    steps:
+      - run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=obra" --jq '.artifacts[].id' |
+            xargs -r -I{} gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/{}"
+        env: { GH_TOKEN: "${{ github.token }}" }

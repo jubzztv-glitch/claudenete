@@ -1,6 +1,11 @@
+#if LINUX
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+#else
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+#endif
 
 namespace Claudenete;
 
@@ -17,6 +22,7 @@ public partial class Lista : UserControl
     /// <summary>Quer uma pasta que não está na lista: por onde começar a procurar.</summary>
     public event Action<string?>? PediuOutra;
 
+#if !LINUX
     public Lista()
     {
         InitializeComponent();
@@ -49,21 +55,32 @@ public partial class Lista : UserControl
     void Paginar(bool programas) =>
         (PaginaDestinos.Visibility, PaginaProjetos.Visibility) = programas ? (Visibility.Visible, Visibility.Collapsed) : (Visibility.Collapsed, Visibility.Visible);
 
+#endif
+
     /// <summary>Mostra os agentes e os programas para abrir a pasta. Com um só, já abre nele e devolve falso.</summary>
     public bool Perguntar(string pasta)
     {
         this.pasta = pasta;
         if (destinos.Count == 1) { Escolheu?.Invoke(destinos[0], pasta); return false; }
-        Escolhido.Text = System.IO.Path.GetFileName(pasta.TrimEnd('\\')) is { Length: > 0 } nome ? nome : pasta;
-        Escolhido.ToolTip = pasta;
+        Escolhido.Text = System.IO.Path.GetFileName(pasta.TrimEnd(System.IO.Path.DirectorySeparatorChar)) is { Length: > 0 } nome ? nome : pasta;
         var usado = agente;
         var nomes = destinos.Select(d => d.Agente).Distinct().ToList();
         // Com um agente só, não há o que escolher, e a tela fica como sempre foi.
+#if LINUX
+        ToolTip.SetTip(Escolhido, pasta);
+        EscolhaDeAgente.IsVisible = nomes.Count > 1;
+#else
+        Escolhido.ToolTip = pasta;
         EscolhaDeAgente.Visibility = nomes.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+#endif
         QuaisAgentes.Children.Clear();
         foreach (var outro in nomes)
         {
+#if LINUX
+            var botao = new ToggleButton { Classes = { "opcao" }, Content = outro };
+#else
             var botao = new ToggleButton { Style = (Style)FindResource("Opcao"), Content = outro };
+#endif
             botao.Click += (_, _) => Trocar(outro, usado);
             QuaisAgentes.Children.Add(botao);
         }
@@ -75,7 +92,7 @@ public partial class Lista : UserControl
     /// <summary>Marca o agente e mostra só onde ele abre.</summary>
     void Trocar(string nome, string usado)
     {
-        foreach (ToggleButton botao in QuaisAgentes.Children) botao.IsChecked = (string)botao.Content == nome;
+        foreach (ToggleButton botao in QuaisAgentes.Children) botao.IsChecked = Equals(botao.Content, nome);
         Destinos.Children.Clear();
         foreach (var d in destinos.Where(d => d.Agente == nome))
         {
@@ -85,6 +102,7 @@ public partial class Lista : UserControl
         }
     }
 
+#if !LINUX
     Button Linha(Projeto projeto, DateTime agora)
     {
         var linha = Linha(projeto.Nome, Projeto.HaQuanto(agora - projeto.Quando));
@@ -103,4 +121,5 @@ public partial class Lista : UserControl
         System.Windows.Automation.AutomationProperties.SetName(linha, nome);
         return linha;
     }
+#endif
 }

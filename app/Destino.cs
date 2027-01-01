@@ -9,16 +9,27 @@ namespace Claudenete;
 /// <summary>Um lugar onde dá para abrir um projeto com um dos agentes. Só entra na lista o que existe neste computador.</summary>
 public partial record Destino(string Nome, string Dica, Func<string, ProcessStartInfo> Preparar, string Agente = Evento.Claude)
 {
+#if !LINUX
     const uint SoProtocolo = 0x1000, SemPalpite = 0x400;
     const int Executavel = 2, NomeDoPrograma = 4;
 
     [LibraryImport("shlwapi.dll", EntryPoint = "AssocQueryStringW", StringMarshalling = StringMarshalling.Utf16)]
     private static partial int AssocQueryString(uint opcoes, int oQue, string protocolo, string? acao, [Out] char[]? saida, ref uint tamanho);
 
+    static bool TemApp(string protocolo) => Associado(protocolo, NomeDoPrograma) is not null;
+    static ProcessStartInfo Link(string endereco) => new(endereco) { UseShellExecute = true };
+#endif
+
     public static List<Destino> Achar()
     {
         var achados = new List<Destino>();
+#if LINUX
+        var code = Programas.Achar("code");
+        bool terminal = AcharTerminal() != null;
+#else
+        bool terminal = true;
         var code = Associado("vscode", Executavel) is { } programa && File.Exists(programa) ? programa : null;
+#endif
         var idea = AcharIntelliJ();
         void Editores(string agente, string noCode, string noIntelliJ)
         {
@@ -27,26 +38,26 @@ public partial record Destino(string Nome, string Dica, Func<string, ProcessStar
         }
 
         Editores(Evento.Claude, "Abre a pasta", "Abre a pasta. Lá, com o plugin Claude Code, use Ctrl+Esc");
-        if (AcharClaude() is not null)
+        if (terminal && AcharClaude() is not null)
             // Procura de novo na hora: a extensão muda de pasta a cada versão. O Windows abre no terminal preferido da pessoa.
             achados.Add(new("Terminal", "Abre o Claude Code, já na pasta", pasta => NoTerminal(AcharClaude() ?? "claude", pasta)));
-        if (Associado("claude", NomeDoPrograma) is not null)
-            achados.Add(new("App", "Começa uma conversa na pasta", pasta => new($"claude://code/new?folder={Uri.EscapeDataString(pasta)}") { UseShellExecute = true }));
+        if (TemApp("claude"))
+            achados.Add(new("App", "Começa uma conversa na pasta", pasta => Link($"claude://code/new?folder={Uri.EscapeDataString(pasta)}")));
 
         var codex = Agentes.Codex() is not null;
-        var appDoCodex = Associado("codex", NomeDoPrograma) is not null;
+        var appDoCodex = TemApp("codex");
         if (codex || appDoCodex)
         {
             Editores(Evento.Codex, "Abre a pasta. O Codex fica na barra lateral", "Abre a pasta. O Codex fica no AI Chat");
-            if (codex) achados.Add(new("Terminal", "Abre o Codex, já na pasta", pasta => NoTerminal(Agentes.Codex() ?? "codex", pasta), Evento.Codex));
+            if (terminal && codex) achados.Add(new("Terminal", "Abre o Codex, já na pasta", pasta => NoTerminal(Agentes.Codex() ?? "codex", pasta), Evento.Codex));
             if (appDoCodex)
-                achados.Add(new("App", "Começa uma conversa na pasta", pasta => new($"codex://new?path={Uri.EscapeDataString(pasta)}") { UseShellExecute = true }, Evento.Codex));
+                achados.Add(new("App", "Começa uma conversa na pasta", pasta => Link($"codex://new?path={Uri.EscapeDataString(pasta)}"), Evento.Codex));
         }
         if (Agentes.UsaCopilot())
         {
             // O app do Copilot fica de fora: o link dele só aceita repositório do GitHub, não uma pasta daqui.
             Editores(Evento.Copilot, "Abre a pasta. O chat do Copilot abre com Ctrl+Alt+I", "Abre a pasta. O Copilot fica no plugin dele");
-            if (Agentes.Copilot() is not null)
+            if (terminal && Agentes.Copilot() is not null)
                 achados.Add(new("Terminal", "Abre o Copilot, já na pasta", pasta => NoTerminal(Agentes.Copilot() ?? "copilot", pasta), Evento.Copilot));
         }
         return achados;
@@ -54,6 +65,7 @@ public partial record Destino(string Nome, string Dica, Func<string, ProcessStar
 
     public void Abrir(string pasta) => Process.Start(Preparar(pasta))?.Dispose();
 
+#if !LINUX
     static ProcessStartInfo NoTerminal(string programa, string pasta) => new(programa) { UseShellExecute = true, WorkingDirectory = pasta };
 
     static string? AcharIntelliJ() =>
@@ -97,4 +109,5 @@ public partial record Destino(string Nome, string Dica, Func<string, ProcessStar
                 ?? Environment.GetEnvironmentVariable(nome, EnvironmentVariableTarget.Machine));
         }
     }
+#endif
 }

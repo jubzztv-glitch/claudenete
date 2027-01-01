@@ -4,7 +4,7 @@
              Width="320" FontSize="14" Foreground="White">
     <Border Classes="quadro">
         <StackPanel>
-            <TextBlock Classes="titulo" Text="Conversas do Claude" />
+            <TextBlock Classes="titulo" Text="Conversas" />
             <ScrollViewer MaxHeight="300" AllowAutoHide="False">
                 <StackPanel x:Name="Conversas" />
             </ScrollViewer>

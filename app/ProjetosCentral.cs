@@ -222,7 +222,6 @@ public partial class Central
             });
             pagina.Children.Add(Rotulo("Ocultar não apaga nada: os registros continuam em Todos os projetos, e os lembretes continuam avisando.", 13));
         }
-#if !LINUX
         if (p == null) return;
         Botao(Linha(pagina), "Permissões globais", () => Abrir(false, Agentes));
         pagina.Children.Add(Rotulo("Teste de registro real neste projeto", 16, true));
@@ -265,47 +264,5 @@ public partial class Central
         }
         Permissoes();
         agente.SelectionChanged += (_, _) => Tentar(Permissoes);
-#else
-        if (p == null) { pagina.Children.Add(Rotulo("Salve a pasta para liberar a configuração dos agentes.")); return; }
-        pagina.Children.Add(Rotulo("Permissões dos agentes", 19, true));
-        pagina.Children.Add(Rotulo("Valem para a pasta salva. Mudar a pasta desativa as permissões. As chaves são salvas imediatamente.", 13));
-        var agente = Caixa(pagina, Caderno.Agentes);
-        var painel = new StackPanel();
-        pagina.Children.Add(painel);
-        void Permissoes()
-        {
-            painel.Children.Clear();
-            var origem = (string)agente.SelectedItem!;
-            foreach (var bug in new[] { true, false })
-            {
-                var modo = banco.Acesso(p.Id, bug, origem);
-                var botoes = Linha(painel);
-                var permitir = ChaveUI(botoes, bug ? "Permitir criar bugs" : "Permitir criar anotações", modo != Permissao.Bloquear);
-                var perguntar = ChaveUI(botoes, "Sempre perguntar antes de salvar", modo != Permissao.Permitir);
-                perguntar.IsEnabled = permitir.IsChecked == true;
-                var resumo = Rotulo("", 13, true);
-                painel.Children.Add(resumo);
-                void Explicar(Permissao valor) => resumo.Text = valor switch
-                {
-                    Permissao.Bloquear => "Bloqueado. Nenhum pedido será salvo.",
-                    Permissao.Perguntar => "A Claudenete vai pedir sua confirmação a cada novo registro.",
-                    _ => "Automático. O agente pode salvar sem perguntar."
-                };
-                Explicar(modo);
-                void Salvar()
-                {
-                    if (permitir.IsChecked != true) perguntar.IsChecked = true;
-                    perguntar.IsEnabled = permitir.IsChecked == true;
-                    var valor = permitir.IsChecked != true ? Permissao.Bloquear : perguntar.IsChecked == true ? Permissao.Perguntar : Permissao.Permitir;
-                    if (!Tentar(() => banco.Acesso(p.Id, bug, origem, valor))) { Permissoes(); return; }
-                    Explicar(valor);
-                }
-                permitir.Click += (_, _) => Salvar();
-                perguntar.Click += (_, _) => Salvar();
-            }
-        }
-        Permissoes();
-        agente.SelectionChanged += (_, _) => Tentar(Permissoes);
-#endif
     }
 }

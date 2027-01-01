@@ -81,6 +81,7 @@ public partial class Personagem : Window
         Projetos.Escolheu += AbrirProjeto;
         Projetos.PediuOutra += AbrirOutra;
         Conversas.Escolheu += IrPara;
+        LigarSino();
         pensa.Tick += (_, _) => Pensar();
         Opened += (_, _) => Posicionar();
         Closed += (_, _) => { central?.Close(); palco.Dispose(); };
@@ -95,6 +96,7 @@ public partial class Personagem : Window
         if (mudou.Property != IsVisibleProperty && mudou.Property != WindowStateProperty) return;
         if (JanelinhaPainel is null) return; // ainda montando
         FecharOpcoes();
+        if (!IsVisible || WindowState == WindowState.Minimized) Fila.Hide();
         palco.Tocar(IsVisible && WindowState != WindowState.Minimized); // escondida ou minimizada, ela para e não gasta nada
     }
 
@@ -302,6 +304,7 @@ public partial class Personagem : Window
             palco.Configurar(config);
             VisualAplicado?.Invoke();
         }, palco.Caminho);
+        LigarTeste(central);
         central.Closed += (_, _) => central = null;
         central.Show();
     }
@@ -312,7 +315,7 @@ public partial class Personagem : Window
         FecharOpcoes();
         if (!abrir) return;
         var lembradas = config.Pastas.ToArray();
-        var (destinos, projetos) = await Task.Run(() => (Destino.Achar(), Projeto.Juntar(Projeto.Listar(), lembradas)));
+        var (destinos, projetos) = await Task.Run(() => (Destino.Achar(), Projeto.Juntar(Projeto.Listar().Concat(Agentes.Projetos()), lembradas)));
         foreach (var p in projetos) config.Pastas[p.Pasta] = p.Quando;
         config.Salvar();
         if (!IsVisible || JanelinhaPainel.IsOpen) return; // ele já foi fazer outra coisa
@@ -326,7 +329,7 @@ public partial class Personagem : Window
         try
         {
             destino.Abrir(pasta);
-            config.AbrirEm = destino.Nome;
+            (config.AbrirEm, config.AbrirCom) = (destino.Nome, destino.Agente);
             if (Projeto.Arrumar(pasta) is { } arrumada) config.Pastas[arrumada] = DateTime.UtcNow;
             config.Salvar();
         }
@@ -364,7 +367,7 @@ public partial class Personagem : Window
         Quantas.Text = $"{quantas}";
         Pergunta.IsVisible = espera;
         Pontos.IsVisible = !espera;
-        AutomationProperties.SetName(Pensamento, $"Ver as conversas do Claude: {quantas} em andamento");
+        AutomationProperties.SetName(Pensamento, $"Ver as conversas: {quantas} em andamento");
         pensa.IsEnabled = quantas > 0 && !espera && IsVisible && WindowState != WindowState.Minimized;
     }
 
@@ -391,7 +394,7 @@ public partial class Personagem : Window
         FecharOpcoes();
         try
         {
-            if (!Sessao.Mostrar(Sessao.Ler().GetValueOrDefault(aberta.Sessao), aberta.Pasta)) NaoAbriu?.Invoke($"Não achei a janela de {aberta.Projeto}.");
+            if (!Sessao.Mostrar(aberta)) NaoAbriu?.Invoke($"Não achei a janela de {aberta.Projeto}.");
         }
         catch (Exception erro) when (erro is Win32Exception or InvalidOperationException or IOException)
         {

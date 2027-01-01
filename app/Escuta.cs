@@ -58,6 +58,13 @@ public sealed class Escuta : IDisposable
                     using var json = await JsonDocument.ParseAsync(pedido.Request.InputStream);
                     var evento = caminho.Length == 4 ? Evento.Ler(json.RootElement, caminho[2], caminho[3]) : Evento.Ler(json.RootElement);
                     if (evento is null) return 400;
+#if LINUX
+                    if (evento.Agente != Evento.Claude)
+                    {
+                        int.TryParse(pedido.Request.Headers["X-Claudenete-Pid"], out int pid);
+                        evento = evento with { Sessao = $"{evento.Agente}/{evento.Sessao}", Linhagem = Processos.Linhagem(pid) };
+                    }
+#endif
                     aoReceber(evento);
                     return 204;
                 }

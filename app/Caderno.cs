@@ -424,12 +424,6 @@ internal sealed partial class Caderno : IDisposable
         return item;
     }
 
-#if LINUX
-    static string Regra(long projeto, bool bug, string agente) => $"agente/{projeto}/{bug}/{agente}";
-    public Permissao Acesso(long projeto, bool bug, string agente) => (Permissao)Opcao(Regra(projeto, bug, agente));
-    public void Acesso(long projeto, bool bug, string agente, Permissao modo) => Opcao(Regra(projeto, bug, agente), (long)modo);
-
-#else
     public Permissao Acesso(Pedido p, Registro? alvo = null)
     {
         var regras = Autorizacao.Ler(diretorio);
@@ -500,7 +494,6 @@ internal sealed partial class Caderno : IDisposable
         finally { transacao = null; }
     }
 
-#endif
     public string[] Copias() => Directory.GetFiles(backups, "*.db").OrderByDescending(File.GetLastWriteTimeUtc).ToArray();
     public void Diario()
     {

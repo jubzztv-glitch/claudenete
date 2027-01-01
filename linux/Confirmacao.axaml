@@ -1,0 +1,15 @@
+<Window x:Class="Claudenete.Confirmacao"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Claudenete · Aprovar registro" Width="540" Height="414" MinWidth="400" MinHeight="320"
+        WindowStartupLocation="CenterScreen" Background="#103238" Foreground="White">
+    <DockPanel Margin="22">
+        <TextBlock DockPanel.Dock="Top" x:Name="Rotulo" FontSize="16" TextWrapping="Wrap" Margin="0,0,0,14"/>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0" Spacing="10">
+            <Button x:Name="Nao" Content="Recusar" Padding="16,8"/>
+            <Button x:Name="Sim" Content="Salvar uma vez" Padding="16,8"/>
+        </StackPanel>
+        <TextBox x:Name="Conteudo" IsReadOnly="True" TextWrapping="Wrap" FontSize="15" Padding="12"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+    </DockPanel>
+</Window>

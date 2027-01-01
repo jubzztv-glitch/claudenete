@@ -4,8 +4,7 @@ using System.Diagnostics;
 
 namespace Claudenete;
 
-/// <summary>Um lugar onde dá para abrir um projeto. Só entra na lista o que existe neste computador.</summary>
-public record Destino(string Nome, string Dica, Func<string, ProcessStartInfo> Preparar)
+public partial record Destino
 {
     /// <summary>Cada terminal pede a pasta e o comando do seu jeito. Do padrão do Ubuntu para os outros.</summary>
     static readonly (string Programa, Func<string, string[]> Antes)[] Terminais =
@@ -22,21 +21,7 @@ public record Destino(string Nome, string Dica, Func<string, ProcessStartInfo> P
         ("xterm", _ => ["-e"]),
     ];
 
-    public static List<Destino> Achar()
-    {
-        var achados = new List<Destino>();
-        if (Programas.Achar("code") is { } code)
-            achados.Add(new("VS Code", "Abre a pasta", pasta => new(code, [pasta]) { WorkingDirectory = pasta }));
-        if (AcharIntelliJ() is { } idea)
-            achados.Add(new("IntelliJ", "Abre a pasta. Lá, com o plugin Claude Code, use Ctrl+Esc", pasta => new(idea, [pasta]) { WorkingDirectory = pasta }));
-        if (AcharClaude() is not null && AcharTerminal() is not null)
-            achados.Add(new("Terminal", "Abre o Claude Code, já na pasta", NoTerminal));
-        if (TemApp())
-            achados.Add(new("App", "Começa uma conversa na pasta", pasta => Link($"claude://code/new?folder={Uri.EscapeDataString(pasta)}")));
-        return achados;
-    }
-
-    public void Abrir(string pasta) => Process.Start(Preparar(pasta))?.Dispose();
+    static string? AcharClaude() => Programas.Agente("claude");
 
     public static ProcessStartInfo Link(string endereco) => new(Programas.Achar("xdg-open") ?? "xdg-open", [endereco]);
 
@@ -73,36 +58,18 @@ public record Destino(string Nome, string Dica, Func<string, ProcessStartInfo> P
     }
 
     /// <summary>Pelo bash interativo, que carrega o que a pessoa configurou: sem isso um Claude instalado com o nvm não acha o Node.</summary>
-    static ProcessStartInfo NoTerminal(string pasta)
+    static ProcessStartInfo NoTerminal(string programa, string pasta)
     {
         var (caminho, antes) = AcharTerminal()!.Value;
-        var claude = (AcharClaude() ?? "claude").Replace("'", "'\\''");
-        return new(caminho, [.. antes(pasta), "bash", "-ic", $"exec '{claude}'"]) { WorkingDirectory = pasta };
+        return new(caminho, [.. antes(pasta), "bash", "-ic", $"exec {Programas.Literal(programa)}"]) { WorkingDirectory = pasta };
     }
 
-    /// <summary>O que a pessoa instalou ou, na falta dele, o que vem dentro da extensão do VS Code.</summary>
-    static string? AcharClaude()
-    {
-        if (Programas.Achar("claude") is { } instalado) return instalado;
-        return Mais(".nvm/versions/node", "*", "bin/claude") ?? Mais(".vscode/extensions", "anthropic.claude-code-*", "resources/native-binary/claude");
-
-        static string? Mais(string raiz, string pastas, string arquivo)
-        {
-            try
-            {
-                return new DirectoryInfo(Path.Combine(Programas.Casa, raiz)).EnumerateDirectories(pastas).OrderByDescending(d => d.LastWriteTimeUtc)
-                    .Select(d => Path.Combine(d.FullName, arquivo)).FirstOrDefault(File.Exists);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
-        }
-    }
-
-    static bool TemApp()
+    static bool TemApp(string protocolo)
     {
         if (Programas.Achar("xdg-mime") is not { } pergunta) return false;
         try
         {
-            using var p = Process.Start(new ProcessStartInfo(pergunta, ["query", "default", "x-scheme-handler/claude"])
+            using var p = Process.Start(new ProcessStartInfo(pergunta, ["query", "default", $"x-scheme-handler/{protocolo}"])
                 { RedirectStandardOutput = true, RedirectStandardError = true })!;
             var resposta = p.StandardOutput.ReadToEndAsync();
             if (p.WaitForExit(1500)) return resposta.Result.Trim() != "";

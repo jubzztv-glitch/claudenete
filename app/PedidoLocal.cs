@@ -1,11 +1,13 @@
 using System.IO;
+#if !LINUX
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+#endif
 
 namespace Claudenete;
 
-internal static class PedidoLocal
+internal static partial class PedidoLocal
 {
     // Chamado antes de mudar o diretório ou sinalizar a instância do avatar.
     public static int Executar(string[] args, string? raizTeste = null)
@@ -39,6 +41,7 @@ internal static class PedidoLocal
         catch (Exception) { return 5; }
     }
 
+#if !LINUX
     public static bool Confirmar(PastaTrabalho projeto, Pedido pedido)
     {
         var janela = new Window
@@ -83,4 +86,5 @@ internal static class PedidoLocal
         janela.Loaded += (_, _) => nao.Focus();
         return janela.ShowDialog() == true;
     }
+#endif
 }

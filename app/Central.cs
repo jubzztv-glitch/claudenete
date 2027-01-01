@@ -30,20 +30,19 @@ public partial class Central : Window
 
 #if LINUX
     public Central() : this(new Config(), new Opcoes(), () => { }) { }
-#else
+#endif
     public bool LembrarTamanho { get; init; } = true;
     internal Aprovacoes? FilaAprovacoes { get; set; }
-#endif
     public Central(Config config, Opcoes menu, Action confirmar, string? caminho = null)
     {
         InitializeComponent();
         previa = new Busto(caminho ?? System.IO.Path.Combine(AppContext.BaseDirectory, "busto.zip"));
         this.config = config;
         this.confirmar = confirmar;
-#if !LINUX
         PainelAgentes.DataContext = config.Agentes;
-        Loaded += (_, _) => PainelAgentes.IsEnabled = LembrarTamanho || RaizTeste != null;
         PainelAgentes.Alterado += PersistirAgentes;
+#if !LINUX
+        Loaded += (_, _) => PainelAgentes.IsEnabled = LembrarTamanho || RaizTeste != null;
         menu.DadosRitos.Click += AbrirDados;
         menu.Lapis.Click += ApelidarAviso;
         Closed += (_, _) => { menu.DadosRitos.Click -= AbrirDados; menu.Lapis.Click -= ApelidarAviso; };
@@ -104,12 +103,14 @@ public partial class Central : Window
         trabalho |= agendaAtiva;
 #endif
         Visivel(Trabalho, trabalho);
-#if !LINUX
         Visivel(PainelAgentes, outra == Agentes);
+#if !LINUX
         Rolagem.VerticalAlignment = outra != null ? System.Windows.VerticalAlignment.Top : System.Windows.VerticalAlignment.Center;
         Rolagem.ScrollToTop();
 #else
-        Visivel(RolagemTrabalho, trabalho);
+        Visivel(RolagemTrabalho, trabalho || outra == Agentes);
+        RolagemTrabalho.ScrollToHome();
+        if (outra == Agentes) PainelAgentes.MostrarLigacoes();
 #endif
         var ativa = outra ?? (editar ? Avatar : Ajustes);
         TituloPagina.Text = ativa.Content?.ToString() ?? "";
@@ -126,7 +127,7 @@ public partial class Central : Window
 #endif
         if (trabalho) IniciarTrabalho(outra == Bugs, destino, nota);
 #if LINUX
-        Button[] paginas = [Avatar, Ajustes, Bugs, Notas];
+        Button[] paginas = [Avatar, Ajustes, Bugs, Notas, Agentes];
 #else
         Button[] paginas = [Avatar, Ajustes, Bugs, Notas, Lembretes, Daily, Agentes];
 #endif
@@ -182,6 +183,8 @@ public partial class Central : Window
         catch (Exception erro) { Dizer("Não foi possível concluir. " + erro.Message); }
     }
 
+#endif
+
     bool PersistirAgentes()
     {
         if (!config.SalvarEm(RaizTeste ?? Config.Pasta)) return false;
@@ -201,6 +204,7 @@ public partial class Central : Window
             throw new InvalidOperationException("Não foi possível salvar as permissões.");
     }
 
+#if !LINUX
     void AcompanharContorno()
     {
         // O recorte deixa visível só a metade interna do traço, sem folga nos cantos.

@@ -27,7 +27,7 @@ principal() {
     no_claude() { texto=$("$claude" plugin "$@" 2>&1 </dev/null); }
     exige() { no_claude "$@" || erro "O Claude Code não conseguiu instalar o plugin. Ele disse:"$'\n'"$texto"; }
 
-    printf '\n\033[36mClaudenete, um rosto para o Claude Code\033[0m\n\n'
+    printf '\n\033[36mClaudenete, um rosto para o Claude Code, o Codex e o Copilot\033[0m\n\n'
     [ "$(uname -s)" = Linux ] && [ "$(uname -m)" = x86_64 ] || erro "Ela precisa de um Linux de 64 bits (x86_64). Este é $(uname -s) $(uname -m)."
     for programa in curl tar sha256sum setsid pgrep; do
         command -v $programa >/dev/null || erro "Falta o programa $programa. No Ubuntu: sudo apt install curl tar coreutils util-linux procps"
@@ -72,7 +72,10 @@ Achei esse em $claude"
     done
     case $saida in
         ABRIU*)
-            printf '\n\033[32mPronto! Ela já está na sua tela. Comece uma conversa nova no Claude Code para ela acompanhar.\033[0m\n'
+            printf '\n\033[32mPronto! Ela já está na sua tela.\033[0m\n'
+            printf '\nPara ela acompanhar o seu trabalho:\n'
+            echo '  - Claude Code: já está conectado. Comece uma conversa nova.'
+            echo '  - Codex e Copilot: conecte na Central dela, em Agentes > Conexões, e depois comece uma conversa nova.'
             printf '\nPara abrir de novo: procure Claudenete no menu de programas, ou digite claudenete no terminal.\n'
             case :$PATH: in *":$HOME/.local/bin:"*) ;; *) echo "O comando só vale depois de sair da sua conta do sistema e entrar de novo." ;; esac ;;
         DOWNLOAD_FALHOU*) erro "O download parou no meio. Rode o mesmo comando de novo: ele continua de onde parou." ;;

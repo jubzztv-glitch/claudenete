@@ -1,7 +1,11 @@
 using System.IO;
 using System.IO.Pipes;
 using System.Text.Json;
+#if LINUX
+using Avalonia.Threading;
+#else
 using System.Windows.Threading;
+#endif
 
 namespace Claudenete;
 
@@ -64,7 +68,11 @@ internal sealed class CanalAprovacoes(Dispatcher ui, Func<Pedido, CancellationTo
                 pedido.Titulo == null || pedido.Texto == null) return;
             vida.CancelAfter(Timeout.Infinite);
             var saiu = canal.ReadAsync(new byte[1].AsMemory(), vida.Token).AsTask();
+#if LINUX
+            var resposta = ui.InvokeAsync(() => perguntar(pedido, vida.Token));
+#else
             var resposta = ui.InvokeAsync(() => perguntar(pedido, vida.Token)).Task.Unwrap();
+#endif
             if (await Task.WhenAny(saiu, resposta).ConfigureAwait(false) == resposta)
                 await canal.WriteAsync(new byte[] { await resposta ? (byte)1 : (byte)0 }, vida.Token);
         }

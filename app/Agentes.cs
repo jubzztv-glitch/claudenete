@@ -10,6 +10,7 @@ static partial class Agentes
     static readonly string Casa = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     static readonly string Local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
+#if !LINUX
     /// <summary>O primeiro que existir no PATH e nas pastas a mais.</summary>
     public static string? AcharPrograma(string nome, params string[] amais)
     {
@@ -38,6 +39,11 @@ static partial class Agentes
 
     public static string? Copilot() => AcharPrograma("copilot", Npm, Path.Combine(Local, "Microsoft", "WinGet", "Links"));
 
+#else
+    public static string? Codex() => Programas.Agente("codex");
+    public static string? Copilot() => Programas.Agente("copilot");
+#endif
+
     /// <summary>O Copilot já vem com o VS Code, então só conta para quem já conversou com ele ou o instalou no terminal.</summary>
     public static bool UsaCopilot() => Copilot() is not null || Conversas(Evento.Copilot).Any();
 
@@ -56,12 +62,14 @@ static partial class Agentes
     {
         const int bastante = 300;
         string[] fora = [Path.GetTempPath(), Local, FimDeTurno.Casa(Evento.Codex), FimDeTurno.Casa(Evento.Copilot)];
-        var achados = new Dictionary<string, Projeto>(StringComparer.OrdinalIgnoreCase);
+        var comparar = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var barra = Path.DirectorySeparatorChar;
+        var achados = new Dictionary<string, Projeto>(StringComparer.FromComparison(comparar));
         foreach (var agente in new[] { Evento.Codex, Evento.Copilot })
         foreach (var conversa in Conversas(agente).Take(bastante))
         {
             if (Campo(conversa.FullName, "cwd") is not { } bruta || Projeto.Arrumar(bruta) is not { } pasta) continue;
-            if (pasta.Equals(Casa, StringComparison.OrdinalIgnoreCase) || fora.Any(f => (pasta + '\\').StartsWith(f.TrimEnd('\\') + '\\', StringComparison.OrdinalIgnoreCase))) continue;
+            if (pasta.Equals(Casa, comparar) || fora.Any(f => f != "" && (pasta + barra).StartsWith(f.TrimEnd(barra) + barra, comparar))) continue;
             if (!achados.TryGetValue(pasta, out var outro) || outro.Quando < conversa.LastWriteTimeUtc) achados[pasta] = new(pasta, conversa.LastWriteTimeUtc);
         }
         return [.. achados.Values];
@@ -86,12 +94,19 @@ static partial class Agentes
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { return null; }
     }
 
+    public static string Cliente(Aberta aberta)
+    {
+        var codex = aberta.Agente == Evento.Codex;
+        var arquivo = codex ? aberta.Transcricao : Path.Combine(Path.GetDirectoryName(aberta.Transcricao) ?? "", "workspace.yaml");
+        return Campo(arquivo, codex ? "originator" : "client_name") ?? "";
+    }
+
+#if !LINUX
     /// <summary>Leva à conversa. Quem a abriu está escrito no começo dela: o app, o VS Code ou o terminal.</summary>
     public static bool Mostrar(Aberta aberta)
     {
         var codex = aberta.Agente == Evento.Codex;
-        var arquivo = codex ? aberta.Transcricao : Path.Combine(Path.GetDirectoryName(aberta.Transcricao) ?? "", "workspace.yaml");
-        var quem = Campo(arquivo, codex ? "originator" : "client_name") ?? "";
+        var quem = Cliente(aberta);
         if (codex && quem.Contains("Desktop") && Guid.TryParse(aberta.Sessao, out _))
         {
             Process.Start(new ProcessStartInfo($"codex://threads/{aberta.Sessao}") { UseShellExecute = true })?.Dispose();
@@ -100,4 +115,5 @@ static partial class Agentes
         if (!quem.Contains("vscode", StringComparison.OrdinalIgnoreCase) && Sessao.MostrarTerminal(codex ? "codex" : "copilot")) return true;
         return Sessao.Mostrar(null, aberta.Pasta);
     }
+#endif
 }

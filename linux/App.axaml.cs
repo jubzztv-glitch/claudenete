@@ -20,6 +20,8 @@ public partial class App : Application
     Personagem personagem = null!;
     Personalidade jeito = null!;
     Escuta? escuta;
+    CanalAprovacoes? aprovacoes;
+    readonly Aviso sino = new();
     NativeMenuItem itemMostrar = null!, itemSilenciar = null!;
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
@@ -59,6 +61,13 @@ public partial class App : Application
             if (!Abertura.Aplicar(config)) balao.Dizer("O sistema não me deixou mudar isso.", personagem);
         };
         Abertura.Aplicar(config);
+        foreach (var agente in Ligacao.Quais) Ligacao.De(agente).Atualizar();
+        personagem.Fila.Mudou += (_, chegou) =>
+        {
+            if (!chegou) return;
+            Calar();
+            if (!humor.Quieta) sino.TocarSino(config.Volume);
+        };
         personagem.Bateu += () =>
         {
             if (pendente is not { } som) return;
@@ -69,14 +78,35 @@ public partial class App : Application
         humor.Mudou += personagem.Mostrar;
         humor.Avisar += Avisar;
         var relogio = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
-        relogio.Tick += (_, _) => { Calar(); humor.Passar(DateTime.UtcNow); _ = Interrupcao.Conferir(humor); Ocupar(); Janelas.Firmar(personagem); Janelas.Firmar(balao); };
+        relogio.Tick += (_, _) =>
+        {
+            Calar();
+            humor.Passar(DateTime.UtcNow);
+            _ = Interrupcao.Conferir(humor);
+            Ocupar();
+            Janelas.Firmar(personagem);
+            Janelas.Firmar(balao);
+            Janelas.Firmar(personagem.Fila);
+        };
         relogio.Start();
 
-        vida.Exit += (_, _) => { Personalidade.Recolher(); escuta?.Dispose(); };
+        vida.Exit += (_, _) =>
+        {
+            Personalidade.Recolher();
+            Ligacao.EntregarDaily(null);
+            escuta?.Dispose();
+            aprovacoes?.Dispose();
+        };
         foreach (var sinal in new[] { PosixSignal.SIGTERM, PosixSignal.SIGINT, PosixSignal.SIGHUP })
             sinais.Add(PosixSignalRegistration.Create(sinal, s => { s.Cancel = true; Dispatcher.UIThread.Post(Encerrar); }));
 
         Mostrar();
+        aprovacoes = new(Dispatcher.UIThread, (pedido, cancelamento) =>
+        {
+            if (!personagem.IsVisible || personagem.WindowState == WindowState.Minimized) Mostrar();
+            return personagem.Fila.Pedir(pedido, cancelamento);
+        });
+        _ = aprovacoes.Escutar();
         try
         {
             escuta = new Escuta(evento => Dispatcher.UIThread.Post(() => Receber(evento)),
@@ -84,7 +114,7 @@ public partial class App : Application
         }
         catch (HttpListenerException)
         {
-            balao.Dizer($"Não consigo ouvir o Claude: a porta {Escuta.Porta} está ocupada.", personagem);
+            balao.Dizer($"Não consigo ouvir os agentes: a porta {Escuta.Porta} está ocupada.", personagem);
         }
     }
 
@@ -147,7 +177,8 @@ public partial class App : Application
         jeito = Personalidade.De(config.Personalidade);
         config.Personalidade = jeito.Nome;
         config.Salvar();
-        jeito.Entregar();
+        jeito.Entregar(config.Agentes.Avaliar(Evento.Claude, Recurso.Daily) != Permissao.Bloquear);
+        Ligacao.EntregarDaily(config.Agentes);
         personagem.Vestir(jeito);
     }
 

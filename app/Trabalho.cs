@@ -379,15 +379,6 @@ public partial class Central
         if (projeto > 0) Botao(linha, "Projeto e agentes", () => Configurar(pastas.Single(p => p.Id == projeto)));
         Botao(linha, "Dados", Dados);
         Botao(linha, "Atualizar", Lista);
-#if LINUX
-        if (projeto <= 0) pagina.Children.Add(Rotulo("Selecione uma pasta para configurar as permissões dos agentes.", 13, true));
-        else
-        {
-            var ativos = Caderno.Agentes.Where(a => banco.Acesso(projeto, bugs, a) != Permissao.Bloquear)
-                .Select(a => a + (banco.Acesso(projeto, bugs, a) == Permissao.Perguntar ? " (pergunta)" : " (automático)"));
-            pagina.Children.Add(Rotulo("Agentes   ·   " + (ativos.Any() ? string.Join("   ·   ", ativos) : "Gravação bloqueada"), 13, true));
-        }
-#endif
         var busca = Campo(pagina, "Pesquisar por título, conteúdo, número ou tag", Limites.Busca);
         var itens = banco.Itens();
         var filtros = Linha(pagina);
@@ -656,10 +647,8 @@ public partial class Central
         Botao(Linha(pagina), "Restaurar backup", () =>
         {
             if (confirmar.IsChecked != true) throw new ArgumentException("Confirme a restauração.");
-#if !LINUX
             config.Agentes.Ativa = false;
             SalvarRegras();
-#endif
             banco.Restaurar(arquivos[seletor.SelectedIndex]);
 #if !LINUX
             datasRitos.Clear();

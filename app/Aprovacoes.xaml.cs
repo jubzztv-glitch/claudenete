@@ -1,6 +1,13 @@
+#if LINUX
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+#else
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
+#endif
 
 namespace Claudenete;
 
@@ -14,15 +21,31 @@ public partial class Aprovacoes : Window
     /// <summary>Os agentes com pedido na fila, na ordem de chegada.</summary>
     internal string[] Quem => [.. fila.Select(e => e.Pedido.Agente).Distinct()];
 
+#if LINUX
+    internal Personagem? Avatar { get; set; }
+
+    public Aprovacoes()
+#else
     internal Aprovacoes()
+#endif
     {
         InitializeComponent();
         Closing += (_, e) =>
         {
+#if LINUX
+            if (e.CloseReason is WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown) return;
+            if (Avatar is { PodeFechar: false }) { e.Cancel = true; Hide(); }
+#else
             if (Owner is Personagem { PodeFechar: false }) { e.Cancel = true; Hide(); }
+#endif
         };
         espera.Tick += (_, _) => { espera.Stop(); Sim.IsEnabled = true; };
+#if LINUX
+        KeyDown += (_, e) => { if (e.Key == Key.Escape) Hide(); };
+        SizeChanged += (_, _) => Posicionar();
+#else
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Hide(); };
+#endif
         Closed += (_, _) =>
         {
             espera.Stop();
@@ -36,7 +59,11 @@ public partial class Aprovacoes : Window
         if (cancelamento.IsCancellationRequested) return false;
         var entrada = new Entrada(pedido, simulado, new(TaskCreationOptions.RunContinuationsAsynchronously));
         fila.Add(entrada);
+#if LINUX
+        using var registro = cancelamento.Register(() => Dispatcher.UIThread.Post(() => Resolver(entrada, false)));
+#else
         using var registro = cancelamento.Register(() => Dispatcher.BeginInvoke(() => Resolver(entrada, false)));
+#endif
         Atualizar(fila.Count == 1);
         Mudou?.Invoke(fila.Count, true);
         return await entrada.Resposta.Task;
@@ -68,7 +95,11 @@ public partial class Aprovacoes : Window
         Pasta.Text = p.Identificacao();
         Titulo.Text = p.Titulo;
         Texto.Text = p.Detalhes;
+#if LINUX
+        Rolagem.ScrollToHome();
+#else
         Rolagem.ScrollToTop();
+#endif
         // Evita aprovar o próximo pedido com o segundo clique do mesmo gesto.
         Sim.IsEnabled = false;
         espera.Stop();
@@ -77,12 +108,24 @@ public partial class Aprovacoes : Window
 
     internal void Posicionar()
     {
+#if LINUX
+        if (!IsVisible || Avatar == null) return;
+        var avatar = Tela.Onde(Avatar);
+        var area = Tela.AreaDe(this, avatar);
+        var tamanho = Tela.Onde(this);
+        int x = avatar.Right + 10;
+        if (x + tamanho.Width > area.Right) x = avatar.X - tamanho.Width - 10;
+        Position = new(Math.Clamp(x, area.X, Math.Max(area.X, area.Right - tamanho.Width)),
+            Math.Clamp(avatar.Y, area.Y, Math.Max(area.Y, area.Bottom - tamanho.Height)));
+        Janelas.Firmar(this);
+#else
         if (!IsVisible || Owner == null) return;
         var avatar = Tela.Onde(Owner);
         var area = Tela.AreaDe(avatar);
         if (Tela.AreaDe(Tela.Onde(this)) != area) Tela.Mover(this, area.Left, area.Top);
         var tamanho = Tela.Onde(this);
         Tela.Ajustar(this, Tela.AoLado(avatar, area, tamanho.Width, tamanho.Height, 10));
+#endif
     }
 
     internal void Alternar()

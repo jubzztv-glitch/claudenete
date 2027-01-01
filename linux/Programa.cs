@@ -11,6 +11,7 @@ static class Programa
     [STAThread]
     static int Main(string[] args)
     {
+        if (args.FirstOrDefault() is "--registrar" or "--editar") return PedidoLocal.Executar(args);
         Directory.CreateDirectory(Config.Pasta);
         FileStream unica;
         try { unica = new FileStream(Path.Combine(Config.Pasta, "aberta"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }

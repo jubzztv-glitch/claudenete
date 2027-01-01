@@ -6,7 +6,7 @@ using Avalonia.Media;
 
 namespace Claudenete;
 
-/// <summary>O que o Claude está fazendo em cada conversa. Um clique leva à janela dela.</summary>
+/// <summary>O que cada agente está fazendo em cada conversa. Um clique leva à janela dela.</summary>
 public partial class Painel : UserControl
 {
     string mostrando = "";
@@ -20,7 +20,7 @@ public partial class Painel : UserControl
     {
         var linhas = abertas.Where(a => !Sessao.Acabou(a, sessoes)).Select(a => (Aberta: a, Titulo: sessoes.GetValueOrDefault(a.Sessao)?.Titulo is { Length: > 0 } t ? t : a.Assunto,
             Estado: Estado(a, agora))).ToList();
-        var novo = string.Join('\n', linhas.Select(l => $"{l.Aberta.Sessao} {l.Aberta.Projeto} {l.Titulo} {l.Estado}"));
+        var novo = string.Join('\n', linhas.Select(l => $"{l.Aberta.Agente} {l.Aberta.Sessao} {l.Aberta.Projeto} {l.Titulo} {l.Estado}"));
         if (novo == mostrando) return;
         mostrando = novo;
         Conversas.Children.Clear();
@@ -43,11 +43,11 @@ public partial class Painel : UserControl
         var direita = new TextBlock { Text = estado, FontSize = 12, Foreground = tinta, Margin = new(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(direita, Dock.Right);
         var nomes = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        nomes.Children.Add(new TextBlock { Text = aberta.Projeto, TextTrimming = TextTrimming.CharacterEllipsis });
+        nomes.Children.Add(new TextBlock { Text = $"{aberta.Agente} · {aberta.Projeto}", TextTrimming = TextTrimming.CharacterEllipsis });
         if (titulo != "") nomes.Children.Add(new TextBlock { Text = titulo, FontSize = 12, Opacity = 0.75, TextTrimming = TextTrimming.CharacterEllipsis });
         var linha = new Button { Classes = { "linha" }, Content = new DockPanel { Children = { bolinha, direita, nomes } } };
         ToolTip.SetTip(linha, "Ir para a janela desta conversa");
-        AutomationProperties.SetName(linha, $"{aberta.Projeto}, {titulo}, {estado}");
+        AutomationProperties.SetName(linha, $"{aberta.Agente}, {aberta.Projeto}, {titulo}, {estado}");
         linha.Click += (_, _) => Escolheu?.Invoke(aberta);
         return linha;
     }

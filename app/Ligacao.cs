@@ -34,6 +34,12 @@ internal sealed class Ligacao(string agente, string casa, string programa)
         }
     }
 
+#if LINUX
+    string Contexto => "cat \"${XDG_CONFIG_HOME:-$HOME/.config}/Claudenete/" + ArquivoDaily(agente) + "\" 2>/dev/null";
+#else
+    string Contexto => $"cd /d %APPDATA%\\Claudenete 2>nul && type {ArquivoDaily(agente)} 2>nul";
+#endif
+
     public void Ligar()
     {
         var dados = Codex ? Ler() : new JsonObject { ["version"] = 1 }; // no Copilot o arquivo é inteiro nosso
@@ -45,9 +51,8 @@ internal sealed class Ligacao(string agente, string casa, string programa)
         }
         foreach (var nome in Eventos) Somar(nome, Entrada(nome));
         // O do Codex é lido a cada pedido; o Copilot só aceita contexto no começo da conversa.
-        var contexto = $"cd /d %APPDATA%\\Claudenete 2>nul && type {ArquivoDaily(agente)} 2>nul";
-        if (Codex) Somar("UserPromptSubmit", Grupo(Comando(contexto), false));
-        else Somar("SessionStart", Execucao(contexto));
+        if (Codex) Somar("UserPromptSubmit", Grupo(Comando(Contexto), false));
+        else Somar("SessionStart", Execucao(Contexto));
 
         dados["hooks"] = hooks;
         EscreverHabilidade();
@@ -65,7 +70,15 @@ internal sealed class Ligacao(string agente, string casa, string programa)
             else Gravar(Hooks, dados.ToJsonString(Formato));
         }
         else File.Delete(Hooks);
-        if (Path.GetDirectoryName(Habilidade) is { } pasta && Directory.Exists(pasta)) Directory.Delete(pasta, true);
+        if (Path.GetDirectoryName(Habilidade) is { } pasta && Directory.Exists(pasta))
+        {
+#if LINUX
+            File.Delete(Habilidade);
+            if (!Directory.EnumerateFileSystemEntries(pasta).Any()) Directory.Delete(pasta);
+#else
+            Directory.Delete(pasta, true);
+#endif
+        }
     }
 
     /// <summary>Numa versão nova ou instalada em outro lugar, a habilidade acompanha. Os hooks não mudam sozinhos: o Codex pediria
@@ -81,16 +94,33 @@ internal sealed class Ligacao(string agente, string casa, string programa)
         // Sem o PreToolUse: no Copilot, se ele falhar, a ferramenta é negada.
         : ["UserPromptSubmit", "PostToolUse", "PostToolUseFailure", "Notification", "ErrorOccurred", "Stop", "SessionEnd"];
 
+    string Linha(string nome) =>
+#if LINUX
+        $"curl -q -s -o /dev/null --noproxy '*' --connect-timeout 0.3 -m 1 -H X-Claudenete:1 -H X-Claudenete-Pid:$$ --data-binary @- http://127.0.0.1:{Escuta.Porta}/evento/{agente}/{nome} >/dev/null 2>&1";
+#else
+        $"%SystemRoot%\\System32\\curl.exe -s -o nul --noproxy * --connect-timeout 0.3 -m 1 -H X-Claudenete:1 --data-binary @- http://127.0.0.1:{Escuta.Porta}/evento/{agente}/{nome} >nul 2>nul";
+#endif
+
     JsonObject Entrada(string nome)
     {
-        var linha = $"%SystemRoot%\\System32\\curl.exe -s -o nul --noproxy * --connect-timeout 0.3 -m 1 -H X-Claudenete:1 --data-binary @- http://127.0.0.1:{Escuta.Porta}/evento/{agente}/{nome} >nul 2>nul";
+        var linha = Linha(nome);
         // Estes três o Codex espera: soltos, ele poderia fechar antes de entregar.
         return Codex ? Grupo(Comando(linha), nome is not ("Stop" or "Interrupt" or "SessionEnd")) : Execucao(linha);
     }
 
+#if LINUX
+    static string Comando(string linha) => $"sh -c {Programas.Literal(linha + " || :")} 2>/dev/null || :";
+
+    static JsonObject Execucao(string linha) => new()
+        { ["type"] = "command", ["bash"] = Comando(linha), ["timeoutSec"] = 3 };
+#else
     /// <summary>Entre aspas, para valer no cmd e no PowerShell, e sempre com fim normal: ela fechada não pode atrapalhar o agente.</summary>
     static string Comando(string linha) => $"{Cmd} /d /s /c \"{linha} & exit /b 0\"";
     static readonly string Cmd = Path.Combine(Environment.SystemDirectory, "cmd.exe");
+
+    static JsonObject Execucao(string linha) => new()
+        { ["type"] = "command", ["exec"] = Cmd, ["args"] = new JsonArray("/d", "/s", "/c", $"{linha} & exit /b 0"), ["timeoutSec"] = 3 };
+#endif
 
     static JsonObject Grupo(string comando, bool solto)
     {
@@ -99,18 +129,29 @@ internal sealed class Ligacao(string agente, string casa, string programa)
         return new() { ["hooks"] = new JsonArray(hook) };
     }
 
-    static JsonObject Execucao(string linha) => new()
-        { ["type"] = "command", ["exec"] = Cmd, ["args"] = new JsonArray("/d", "/s", "/c", $"{linha} & exit /b 0"), ["timeoutSec"] = 3 };
-
     /// <summary>O arquivo do Codex pode ter hooks da pessoa. Se não der para entender, é melhor não mexer.</summary>
     JsonObject Ler()
     {
         if (!File.Exists(Hooks)) return [];
         try
         {
-            if (JsonNode.Parse(File.ReadAllText(Hooks)) is JsonObject dados && dados["hooks"] is null or JsonObject) return dados;
+#if LINUX
+            if (new FileInfo(Hooks).LinkTarget != null)
+                throw new InvalidOperationException($"O arquivo {Hooks} é um link. Não mexi nele.");
+#endif
+            if (JsonNode.Parse(File.ReadAllText(Hooks)) is JsonObject dados && dados["hooks"] is null or JsonObject)
+            {
+#if LINUX
+                if (dados.ContainsKey("hooks") && (dados["hooks"] is not JsonObject hooks || hooks.Any(p => p.Value is not JsonArray)))
+                    throw new JsonException("Lista de hooks inválida.");
+#endif
+                return dados;
+            }
         }
         catch (JsonException e) { Trace.WriteLine(e.Message); }
+#if LINUX
+        catch (ArgumentException e) { Trace.WriteLine(e.Message); } // chave duplicada
+#endif
         throw new InvalidOperationException($"Não entendi o arquivo {Hooks}, e não mexi nele.");
     }
 
@@ -120,8 +161,21 @@ internal sealed class Ligacao(string agente, string casa, string programa)
         foreach (var (nome, grupos) in hooks.ToArray())
         {
             if (grupos is not JsonArray lista) continue;
+#if LINUX
+            if (lista.Count == 0) continue;
+            foreach (var grupo in lista.OfType<JsonObject>().ToArray())
+            {
+                if (grupo["hooks"] is not JsonArray comandos || comandos.Count == 0) continue;
+                foreach (var item in comandos.OfType<JsonObject>().ToArray())
+                    // Pelo endereço, e não pelo comando inteiro: os de uma versão anterior também saem.
+                    if (item["command"] is JsonValue valor && valor.TryGetValue<string>(out var linha) &&
+                        (linha.Contains(Marcas[0]) || linha.Contains("/Claudenete/" + Marcas[1]))) comandos.Remove(item);
+                if (comandos.Count == 0) lista.Remove(grupo);
+            }
+#else
             foreach (var grupo in lista.ToArray())
                 if (grupo is not null && Marcas.Any(grupo.ToJsonString(Formato).Contains)) lista.Remove(grupo);
+#endif
             if (lista.Count == 0) hooks.Remove(nome);
         }
         return hooks;
@@ -132,15 +186,33 @@ internal sealed class Ligacao(string agente, string casa, string programa)
         using var recurso = new StreamReader(typeof(Ligacao).Assembly.GetManifestResourceStream("registrar.md")!);
         var sandbox = Codex ? "\nO comando grava na pasta da pessoa e fala com o app aberto, e de dentro do sandbox nada disso funciona. Peça para rodar fora dele logo na primeira vez, " +
             "com `sandbox_permissions` em `require_escalated` e uma justificativa curta, como \"Salvar a anotação na Claudenete\".\n" : "";
+#if LINUX
+        var texto = recurso.ReadToEnd().Replace("\r\n", "\n").Replace("name: registrar", "name: claudenete-registrar")
+            .Replace(" Claude.", $" {agente}.").Replace(" Claude ", $" {agente} ")
+            .Replace("Exemplo de criação:", sandbox + "\nExemplo de criação:")
+            .Replace("programa=\"${XDG_DATA_HOME:-$HOME/.local/share}/Claudenete/Claudenete\"", "programa=" + Programas.Literal(programa));
+#else
         var texto = recurso.ReadToEnd().Replace("\r\n", "\n").Replace("{AGENTE}", agente).Replace("{SANDBOX}", sandbox).Replace("{PROGRAMA}", programa.Replace("'", "''"));
+#endif
         if (!File.Exists(Habilidade) || File.ReadAllText(Habilidade) != texto) Gravar(Habilidade, texto);
     }
 
     static void Gravar(string arquivo, string texto)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(arquivo)!);
+#if LINUX
+        var temporario = arquivo + "." + Path.GetRandomFileName();
+        using (var saida = new FileStream(temporario, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        {
+            if (!OperatingSystem.IsWindows())
+                File.SetUnixFileMode(temporario, File.Exists(arquivo) ? File.GetUnixFileMode(arquivo) : UnixFileMode.UserRead | UnixFileMode.UserWrite);
+            saida.Write(Encoding.UTF8.GetBytes(texto));
+        }
+        File.Move(temporario, arquivo, true);
+#else
         File.WriteAllText(arquivo + ".tmp", texto, new UTF8Encoding(false));
         File.Move(arquivo + ".tmp", arquivo, true);
+#endif
     }
 
     static string ArquivoDaily(string agente) => $"daily-{agente.ToLowerInvariant()}.json";

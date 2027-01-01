@@ -54,7 +54,7 @@
     $antes = [Console]::OutputEncoding
     try {
         [Console]::OutputEncoding = [Text.Encoding]::UTF8  # o Claude Code escreve assim, e a pasta da pessoa pode ter acento
-        Write-Host "`nClaudenete, um rosto para o Claude Code`n" -ForegroundColor Cyan
+        Write-Host "`nClaudenete, um rosto para o Claude Code, o Codex e o Copilot`n" -ForegroundColor Cyan
         if (-not [Environment]::Is64BitOperatingSystem) { throw 'Ela precisa do Windows de 64 bits.' }
         $achado = Find-Claude
         if (-not $achado) { throw 'Não achei o Claude Code neste computador. Instale, abra uma conversa nele uma vez e rode este comando de novo.' }
@@ -85,7 +85,10 @@
             [void](Read-Host 'A Claudenete está aberta. Saia dela pelo ícone perto do relógio (botão direito, Sair) e aperte Enter')
         }
         switch -Wildcard ($saida[-1]) {
-            'ABRIU*' { Write-Host "`nPronto! Ela já está na sua tela. Comece uma conversa nova no Claude Code para ela acompanhar." -ForegroundColor Green }
+            'ABRIU*' { Write-Host "`nPronto! Ela já está na sua tela." -ForegroundColor Green
+                Write-Host "`nPara ela acompanhar o seu trabalho:"
+                Write-Host '  - Claude Code: já está conectado. Comece uma conversa nova.'
+                Write-Host '  - Codex e Copilot: conecte na Central dela, em Agentes > Conexões, e depois comece uma conversa nova.' }
             'DOWNLOAD_FALHOU*' { throw 'O download parou no meio. Rode o mesmo comando de novo: ele continua de onde parou.' }
             'ARQUIVO_ERRADO*' { throw 'O arquivo baixado não é o esperado e foi recusado. Rode o mesmo comando de novo.' }
             default { throw "Não consegui instalar o app: $_" }

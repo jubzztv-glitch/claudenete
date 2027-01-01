@@ -3,8 +3,32 @@ using System.Diagnostics;
 
 namespace Claudenete;
 
+public partial record Evento
+{
+    internal List<int>? Linhagem { get; init; }
+}
+
+public partial record Aberta
+{
+    internal List<int>? Linhagem { get; init; }
+}
+
 public partial record Sessao
 {
+    public static bool Mostrar(Aberta aberta)
+    {
+        if (aberta.Agente == Evento.Claude) return Mostrar(Ler().GetValueOrDefault(aberta.Sessao), aberta.Pasta);
+        // O shell do hook já saiu. A conversa, o terminal e o editor continuam na mesma linhagem.
+        if (aberta.Linhagem is { } origem && IrAoTerminal(origem, aberta.Projeto)) return true;
+        if (aberta.Transcricao == "") return false;
+        var cliente = Agentes.Cliente(aberta);
+        var editor = cliente.Contains("idea", StringComparison.OrdinalIgnoreCase) || cliente.Contains("jetbrains", StringComparison.OrdinalIgnoreCase)
+            ? "IntelliJ" : cliente.Contains("vscode", StringComparison.OrdinalIgnoreCase) ? "VS Code" : null;
+        if (editor == null || !Directory.Exists(aberta.Pasta) || Destino.Achar().Find(d => d.Nome == editor) is not { } destino) return false;
+        destino.Abrir(aberta.Pasta);
+        return true;
+    }
+
     /// <summary>Traz para a frente a janela onde a conversa está. Falso se não achou nenhuma.</summary>
     public static bool Mostrar(Sessao? sessao, string pasta)
     {
@@ -32,14 +56,15 @@ public partial record Sessao
         Processos.Linhagem(processo).Select(p => Processos.Nome(p).ToLowerInvariant()).FirstOrDefault(n => n is "code-insiders" or "cursor" or "windsurf" or "codium");
 
     /// <summary>Um terminal, ou o de dentro do VS Code ou do IntelliJ: o primeiro programa com janela, subindo de quem abriu o processo.</summary>
-    static bool IrAoTerminal(int processo, string projeto)
+    static bool IrAoTerminal(int processo, string projeto) => IrAoTerminal(Processos.Linhagem(processo), projeto);
+
+    static bool IrAoTerminal(List<int> linhagem, string projeto)
     {
-        var linhagem = Processos.Linhagem(processo);
-        // A variável passa para o que for aberto dali, então só vale se o terminal for mesmo ele.
-        if (Processos.Variavel(processo, "GNOME_TERMINAL_SCREEN") is { } aba && linhagem.Any(p => Processos.Nome(p).StartsWith("gnome-terminal")) && IrParaAba(aba)) return true;
         var janelas = Janelas.Abertas();
         foreach (var dono in linhagem)
         {
+            if (Processos.Nome(dono).StartsWith("gnome-terminal") &&
+                linhagem.Select(p => Processos.Variavel(p, "GNOME_TERMINAL_SCREEN")).FirstOrDefault(a => a != null) is { } aba && IrParaAba(aba)) return true;
             var dele = janelas.FindAll(j => j.Processo == dono);
             if (dele.Count == 0) continue;
             // Várias janelas do mesmo programa: o VS Code e o IntelliJ põem a pasta no título. Sem isso, vale a usada por último.

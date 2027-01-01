@@ -41,7 +41,11 @@ public partial record Evento(string Nome, string? Ferramenta = null, string? Tip
         }
         var pasta = Texto(json, "cwd")?.TrimEnd('/', '\\') ?? "";
         var transcricao = agente == Copilot ? FimDeTurno.DoCopilot(sessao) : Texto(json, "transcript_path") ?? "";
-        return new(nome, Texto(json, "tool_name", "toolName"), Texto(json, "notification_type"), sessao, Path.GetFileName(pasta),
+        var tipo = Texto(json, "notification_type");
+#if LINUX
+        if (agente == Copilot) tipo ??= Texto(json, "notificationType");
+#endif
+        return new(nome, Texto(json, "tool_name", "toolName"), tipo, sessao, Path.GetFileName(pasta),
             Resumir(Texto(json, "prompt")), pasta, transcricao, agente, Texto(json, "turn_id") ?? "");
     }
 

@@ -13,6 +13,7 @@ espera() { local i; for i in $(seq 40); do estado | grep -q "$1" && return 0; sl
 viva() { pgrep -f "^$casa/Claudenete" >/dev/null; }
 
 export HOME=$(mktemp -d "/home/casa ação.XXXX") DISABLE_AUTOUPDATER=1 CLAUDENETE_SIM=1
+export CODEX_HOME="$HOME/codex d'água" COPILOT_HOME="$HOME/copilot d'água"
 export CLAUDENETE_LISTA=$obra/plugin CLAUDENETE_PACOTE=$obra/pacote.tar.gz
 casa=$HOME/.local/share/Claudenete conf=$HOME/.config/Claudenete
 mkdir -p "$HOME/.local/bin" "$HOME/falsos" "$HOME/projetos/meu projeto é" "$HOME/projetos/nova"
@@ -27,14 +28,14 @@ case $gerente in mutter) mutter --x11 --sm-disable >/tmp/gerente.txt 2>&1 & ;; *
 sleep 3; echo "gerenciador: $(xprop -root _NET_SUPPORTING_WM_CHECK 2>/dev/null | grep -oE '0x[0-9a-f]+' | head -n1 | xargs -I{} xprop -id {} _NET_WM_NAME 2>/dev/null)"
 xsetroot -solid '#6a7f94' 2>/dev/null
 
-saida=$(bash "$repo/publico/instalar.sh" 2>&1); [ $? != 0 ] && grep -q 'Não achei o Claude Code' <<<"$saida"; caso "sem Claude Code, explica" $? "$saida"
+saida=$(bash "$repo/instalar.sh" 2>&1); [ $? != 0 ] && grep -q 'Não achei o Claude Code' <<<"$saida"; caso "sem Claude Code, explica" $? "$saida"
 curl -fsS "https://downloads.claude.ai/claude-code-releases/$versao_claude/linux-x64/claude" -o "$HOME/.local/bin/claude" && chmod +x "$HOME/.local/bin/claude"
 versao_claude=$(claude --version | cut -d' ' -f1); echo "Claude Code $versao_claude"
 if [ "$(printf '%s\n2.1.260\n' "$versao_claude" | sort -V | head -n1)" != 2.1.260 ]; then
-    saida=$(bash "$repo/publico/instalar.sh" 2>&1); [ $? != 0 ] && grep -q "precisa do 2.1.260" <<<"$saida"; caso "Claude Code antigo, pede para atualizar" $? "$saida"
+    saida=$(bash "$repo/instalar.sh" 2>&1); [ $? != 0 ] && grep -q "precisa do 2.1.260" <<<"$saida"; caso "Claude Code antigo, pede para atualizar" $? "$saida"
     exit $falhas
 fi
-saida=$(cat "$repo/publico/instalar.sh" | timeout 120 bash 2>&1); caso "instala pelo curl | bash" $? "$saida $(cat "$conf/diario.txt" 2>/dev/null)"
+saida=$(cat "$repo/instalar.sh" | timeout 120 bash 2>&1); caso "instala pelo curl | bash" $? "$saida $(cat "$conf/diario.txt" 2>/dev/null)"
 grep -q Pronto <<<"$saida"; caso "diz que está pronto" $? "$saida"
 viva; caso "está aberta" $?
 claude plugin list --json | tr -d '\n' | grep -q '"errors"'; [ $? != 0 ]; caso "o Claude Code aceita o plugin" $? "$(claude plugin list --json)"
@@ -160,10 +161,116 @@ manda Stop '' s8; sleep 1; [ "$(tocou)" -gt "$antes" ]; caso "mas avisa quando t
 kill $jogo; sleep 1.5; antes=$(tocou); manda PermissionRequest '' s8; sleep 1; [ "$(tocou)" -gt "$antes" ]; caso "sem o jogo, volta a chamar" $?
 manda SessionEnd '' s8; xdotool mousemove 5 5; sleep 1
 
+# Os outros dois só aparecem depois de instalados. Cada terminal executa o comando que recebeu.
+for p in codex copilot; do
+    cat > "$HOME/.local/bin/$p" <<'FIM'
+#!/usr/bin/env bash
+nome=$(basename "$0")
+echo "$PWD" > "$HOME/falsos/$nome.txt"
+python3 - "$nome" <<'P'
+import json, os, subprocess, sys, time
+nome = sys.argv[1]
+codex = nome == "codex"
+casa = os.environ[nome.upper() + "_HOME"]
+hooks = json.load(open(casa + ("/hooks.json" if codex else "/hooks/claudenete.json")))["hooks"]
+for evento in ("UserPromptSubmit", "Stop", "SessionEnd"):
+    if evento != "UserPromptSubmit":
+        for _ in range(900):
+            if os.path.exists(casa + "/" + evento): break
+            time.sleep(.1)
+        else: break
+    hook = hooks[evento][0]
+    comando = hook["hooks"][0]["command"] if codex else hook["bash"]
+    dados = json.dumps(dict(session_id=nome, cwd=os.getcwd(), prompt="ação"))
+    subprocess.run(["sh" if codex else "bash", "-c", comando], input=dados, text=True, check=True, timeout=4)
+P
+FIM
+    chmod +x "$HOME/.local/bin/$p"
+done
+cat > "$HOME/.local/bin/gnome-terminal" <<'FIM'
+#!/usr/bin/env bash
+cd "${1#--working-directory=}" || exit 1
+printf '%s\n' "$PWD" > "$HOME/falsos/pasta-terminal.txt"
+shift 2
+exec xterm -T "teste-${*: -1}" -e "$@"
+FIM
+chmod +x "$HOME/.local/bin/gnome-terminal"
+mkdir -p "$CODEX_HOME" "$COPILOT_HOME"
+echo '{"hooks":{"outra":[{"hooks":[{"type":"command","command":"echo meu"}]}]}}' > "$CODEX_HOME/hooks.json"
+medir
+# Deixa livre o lado direito da Central.
+xdotool mousemove $((JX + 90)) $((JY + 100)) mousedown 1
+for i in $(seq 10); do xdotool mousemove_relative 29 0; sleep .04; done
+xdotool mouseup 1; sleep 1
+botao 3
+central=$(xdotool search --onlyvisible --name '^Central da Claudenete$' | head -n1)
+eval "$(xdotool getwindowgeometry --shell "$central" | sed 's/^/C/')"
+na_central() { clica $((CX + $1)) $((CY + $2)); }
+na_central 48 166 # Bugs cadastra a pasta da lista de projetos
+na_central 48 239 # Agentes
+na_central 710 104 # chave geral
+na_central 532 450; na_central 710 450 # Codex e Copilot
+na_central 410 546 # criar bugs, mantendo a confirmação
+foto 18-permissoes
+na_central 686 346; foto 19-conectar-copilot
+[ -f "$COPILOT_HOME/skills/claudenete-registrar/SKILL.md" ] && [ -f "$COPILOT_HOME/hooks/claudenete.json" ] && ! grep -qi pretooluse "$COPILOT_HOME/hooks/claudenete.json"; caso "conecta Copilot sem PreToolUse" $?
+na_central 686 310; foto 20-conectar-codex
+[ -f "$CODEX_HOME/skills/claudenete-registrar/SKILL.md" ] && grep -q 'evento/Codex' "$CODEX_HOME/hooks.json" && grep -q 'echo meu' "$CODEX_HOME/hooks.json"; caso "conecta Codex sem perder hook" $?
+xdotool key alt+F4; sleep 1
+
+abrir_agente() {
+    botao 2; sleep 1
+    topo=$((JY + JHEIGHT - 64))
+    clica "$(meio -60)" $((topo - 81))
+    clica "$(meio "$2")" $((topo - 230)); foto "abrir-$1"
+    clica "$(meio -60)" $((topo - 41))
+    espera Pedido; caso "evento de pedido do $1" $? "$(estado)"
+    # As conversas reais do Claude podem ter mudado a ordem dos dois projetos.
+    local pasta
+    pasta=$(cat "$HOME/falsos/pasta-terminal.txt" 2>/dev/null)
+    [[ "$pasta" == "$HOME/projetos/meu projeto é" || "$pasta" == "$HOME/projetos/nova" ]] &&
+        grep -Fxq "$pasta" "$HOME/falsos/$1.txt" 2>/dev/null; caso "abre o projeto com $1" $? "$pasta"
+    espera Trabalhando; caso "$1 trabalhando" $? "$(estado)"
+}
+abrir_agente copilot 90
+abrir_agente codex 0
+foto 21-dois-agentes
+touch "$COPILOT_HOME/Stop"; espera Terminou; caso "fim do Copilot" $? "$(estado)"
+sleep 1; foto 22-copilot
+medir; clica $((JX + JWIDTH / 2)) $((JY + JHEIGHT / 3))
+xdotool getactivewindow getwindowname | grep -q copilot; caso "clique vai ao terminal do Copilot com o Codex aberto" $?
+touch "$COPILOT_HOME/SessionEnd"; espera Trabalhando; caso "Codex continua trabalhando" $? "$(estado)"
+touch "$CODEX_HOME/Stop"; espera Terminou; caso "fim do Codex" $? "$(estado)"
+touch "$CODEX_HOME/SessionEnd"; espera Ociosa; caso "os dois encerraram" $? "$(estado)"
+
+pedir_registro() {
+    local agente=$1 aceitar=$2 cliente fila codigo
+    (cd "$HOME/projetos/meu projeto é" && exec timeout 18 "$casa/Claudenete" --registrar "$agente" bug "pedido-$agente" "Erro de importação" $'Primeira linha\n$valor e aspas') &
+    cliente=$!
+    sleep 2; medir; foto "sino-$agente"
+    clica $((JX + JWIDTH * 16 / 100)) $((JY + JHEIGHT * 13 / 100))
+    fila=$(xdotool search --onlyvisible --name '^Claudenete · Aprovações$' | head -n1)
+    if [ -n "$fila" ]; then
+        eval "$(xdotool getwindowgeometry --shell "$fila" | sed 's/^/F/')"
+        foto "pedido-$agente"
+        clica $((FX + (aceitar ? 370 : 290))) $((FY + FHEIGHT - 37))
+    else caso "mostrou aprovação do $agente" 1; fi
+    wait "$cliente"; codigo=$?
+    [ "$codigo" = "$((aceitar ? 0 : 4))" ]; caso "registro do $agente, aprovar=$aceitar" $? "código $codigo"
+}
+pedir_registro Copilot 1
+pedir_registro Codex 0
+python3 - "$conf/dados/claudenete.db" <<'P'
+import sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as db:
+    assert db.execute("select agente from pedidos where chave like 'pedido-%'").fetchall() == [("Copilot",)]
+P
+caso "só o pedido aprovado ficou no banco" $?
+
 botao 5; sleep 1; [ -z "$(janela)" ] && viva; caso "fechar só esconde" $?
 "$casa/Claudenete" --discreta; [ -z "$(janela)" ]; caso "aberta de novo sozinha, continua escondida" $?
 (cd / && claudenete); sleep 1.5; [ -n "$(janela)" ]; caso "o comando claudenete a traz de volta" $?
-saida=$(bash "$repo/publico/instalar.sh" 2>&1); grep -q 'está aberta' <<<"$saida"; caso "não troca o app com ela aberta" $? "$saida"
+saida=$(bash "$repo/instalar.sh" 2>&1); grep -q 'está aberta' <<<"$saida"; caso "não troca o app com ela aberta" $? "$saida"
 
 ps -o rss=,pcpu= -C Claudenete | awk '{printf "peso: %d MB, %s%% de um núcleo (sem placa de vídeo)\n", $1/1024, $2}'
 pkill -TERM -f "^$casa/Claudenete"; for i in $(seq 20); do viva || break; sleep 0.25; done
@@ -174,7 +281,7 @@ pkill -TERM -f "^$casa/Claudenete"; sleep 2; inicio=$HOME/.config/autostart/clau
 claudenete; espera Ociosa; caso "o comando claudenete a abre do zero" $? "$(estado)"
 grep -q '^X-GNOME-Autostart-enabled=false' "$inicio"; caso "desligada pelo sistema, continua desligada" $? "$(cat "$inicio" 2>&1)"
 pkill -TERM -f "^$casa/Claudenete"; sleep 2
-saida=$(timeout 120 bash "$repo/publico/instalar.sh" 2>&1); caso "reinstala por cima" $? "$saida"
+saida=$(timeout 120 bash "$repo/instalar.sh" 2>&1); caso "reinstala por cima" $? "$saida"
 grep -q Fofinha "$conf/config.json"; caso "as preferências ficam" $?
 echo "diário: $(head -c 1500 "$conf/diario.txt")"
 pkill -TERM -f "^$casa/Claudenete"

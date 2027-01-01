@@ -12,6 +12,10 @@
                     <TextBlock x:Name="Escolhido" TextTrimming="CharacterEllipsis" />
                 </DockPanel>
             </Button>
+            <StackPanel x:Name="EscolhaDeAgente">
+                <TextBlock Classes="titulo" Text="Agente" Margin="4,12,0,6"/>
+                <UniformGrid x:Name="QuaisAgentes" Rows="1"/>
+            </StackPanel>
             <TextBlock Classes="titulo" Text="Abrir com" Margin="4,12,0,6" />
             <StackPanel x:Name="Destinos" />
         </StackPanel>
@@ -23,7 +27,7 @@
             <TextBlock x:Name="Recado" Margin="4,0,4,4" TextWrapping="Wrap" IsVisible="False" />
             <!-- Fora da rolagem, para nunca sumir embaixo de uma lista comprida. -->
             <Button x:Name="Outra" Classes="linha" Margin="3,9,3,3" Click="PedirOutra"
-                    ToolTip.Tip="Escolher uma pasta em que você ainda não usou o Claude" AutomationProperties.Name="Outra pasta">
+                    ToolTip.Tip="Escolher uma pasta que ainda não está na lista" AutomationProperties.Name="Outra pasta">
                 <StackPanel Orientation="Horizontal" Spacing="7">
                     <Path Classes="icone" Data="M12,6 L12,18 M6,12 L18,12" Stroke="#4DB8FF" Height="19" Width="19" Stretch="None" Margin="-4,-3,0,0" />
                     <TextBlock Text="Outra pasta..." />

@@ -17,12 +17,25 @@ public class Aviso
     /// <summary>Do mais comum no Ubuntu para o menos. O aplay vai direto na placa, então fica por último.</summary>
     static readonly string[] Tocadores = ["paplay", "pw-play", "aplay"];
 
-    static readonly string Pronto = Path.Combine(Config.Pasta, "aviso.wav");
+    string pronto = "";
+
+    internal void TocarSino(int volume)
+    {
+        Carregar("sino", volume, "sino.wav");
+        Tocar();
+    }
 
     /// <summary>Devolve o som que ficou valendo: o padrão, se o nome não existir.</summary>
     public string Escolher(string nome, int volume)
     {
         if (!Nomes.Contains(nome)) nome = Padrao;
+        Carregar(nome, volume, "aviso.wav");
+        return nome;
+    }
+
+    void Carregar(string nome, int volume, string destino)
+    {
+        pronto = Path.Combine(Config.Pasta, destino);
         var recurso = new Uri($"avares://Claudenete/sons/{nome.ToLowerInvariant()}.wav");
         using var arquivo = AssetLoader.Open(recurso);
         using var memoria = new MemoryStream();
@@ -34,16 +47,15 @@ public class Aviso
         try
         {
             Directory.CreateDirectory(Config.Pasta);
-            File.WriteAllBytes(Pronto, wav);
+            File.WriteAllBytes(pronto, wav);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // fica sem som, ou com o anterior
-        return nome;
     }
 
     public void Tocar()
     {
         if (Tocadores.Select(Programas.Achar).FirstOrDefault(t => t is not null) is not { } tocador) return;
-        try { Process.Start(new ProcessStartInfo(tocador, [Pronto]) { RedirectStandardError = true })?.Dispose(); }
+        try { Process.Start(new ProcessStartInfo(tocador, [pronto]) { RedirectStandardError = true })?.Dispose(); }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException) { }
     }
 }

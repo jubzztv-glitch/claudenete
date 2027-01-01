@@ -1,7 +1,14 @@
 using System.IO;
+#if LINUX
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+#else
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+#endif
 
 namespace Claudenete;
 
@@ -14,12 +21,20 @@ public partial class OpcoesAgentes : UserControl
     public OpcoesAgentes()
     {
         InitializeComponent();
+#if LINUX
+        AddHandler(Button.ClickEvent, Salvar);
+#else
         IsVisibleChanged += (_, _) => { if (IsVisible) MostrarLigacoes(); }; // a pessoa pode ter instalado um agente com a Central aberta
+#endif
     }
 
-    void Salvar(object sender, RoutedEventArgs e)
+    void Salvar(object? sender, RoutedEventArgs e)
     {
+#if LINUX
+        if (e.Source is CheckBox) Erro.IsVisible = Alterado?.Invoke() == false;
+#else
         Erro.Visibility = Alterado?.Invoke() == false ? Visibility.Visible : Visibility.Collapsed;
+#endif
     }
 
     internal void MostrarLigacoes()
@@ -58,6 +73,10 @@ public partial class OpcoesAgentes : UserControl
             (titulo, aviso) = ($"Não consegui mudar a ligação do {agente}", e.Message);
         }
         MostrarLigacoes();
+#if LINUX
+        (TituloDaLigacao.Text, AvisoDaLigacao.Text, CaixaDoAviso.IsVisible) = (titulo, aviso, true);
+#else
         (TituloDaLigacao.Text, AvisoDaLigacao.Text, CaixaDoAviso.Visibility) = (titulo, aviso, Visibility.Visible);
+#endif
     }
 }

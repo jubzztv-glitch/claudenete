@@ -3,7 +3,7 @@ namespace Claudenete;
 public enum Momento { Ociosa, Cochilando, Conversando, Pedido, Trabalhando, Esperando, Terminou, Erro }
 
 /// <summary>Uma conversa que ela acompanha, para mostrar no painel.</summary>
-public record Aberta(string Sessao, string Projeto, string Assunto, string Pasta, Momento Momento, DateTime Desde,
+public partial record Aberta(string Sessao, string Projeto, string Assunto, string Pasta, Momento Momento, DateTime Desde,
     string Agente = Evento.Claude, string Transcricao = "");
 
 /// <summary>Traduz os hooks em momentos. Cada conversa tem o seu, e ela mostra o mais urgente.
@@ -27,6 +27,9 @@ public class Humor
         public Momento Momento = Momento.Ociosa;
         public DateTime Desde, Ultimo, Pedido;
         public string Projeto = "", Assunto = "", Pasta = "", Transcricao = "", Agente = Evento.Claude;
+#if LINUX
+        public List<int>? Linhagem;
+#endif
         public string Encerrado = ""; // o último turno que acabou, nos agentes que dizem o turno
         public string? Espera; // a ferramenta que pediu a resposta
     }
@@ -70,6 +73,9 @@ public class Humor
             if (c.Encerrado == e.Turno) return; // os hooks do Codex correm soltos, e este chegou depois do fim
             if (e.Nome is "Stop" or "StopFailure" or "Interrupt") c.Encerrado = e.Turno;
         }
+#if LINUX
+        if (e.Linhagem is { Count: > 0 }) c.Linhagem = e.Linhagem;
+#endif
         c.Ultimo = agora;
         if (c.Projeto == "") (c.Projeto, c.Pasta) = (e.Projeto, e.Pasta); // vale o primeiro: a pasta muda se o Claude andar por aí
         if (e.Assunto != "") c.Assunto = e.Assunto;
@@ -109,7 +115,11 @@ public class Humor
     /// <summary>Todas as conversas abertas: primeiro as que pedem atenção, por último as paradas.</summary>
     public List<Aberta> Abertas() =>
         [.. conversas.OrderBy(x => Array.IndexOf(Urgencia, x.Value.Momento) is var i and >= 0 ? i : int.MaxValue).ThenByDescending(x => x.Value.Desde)
-            .Select(x => new Aberta(x.Key, x.Value.Projeto, x.Value.Assunto, x.Value.Pasta, x.Value.Momento, x.Value.Desde, x.Value.Agente, x.Value.Transcricao))];
+            .Select(x => new Aberta(x.Key, x.Value.Projeto, x.Value.Assunto, x.Value.Pasta, x.Value.Momento, x.Value.Desde, x.Value.Agente, x.Value.Transcricao)
+#if LINUX
+                { Linhagem = x.Value.Linhagem }
+#endif
+            )];
 
     /// <summary>Quantas conversas estão no meio de um trabalho, e se alguma espera resposta.</summary>
     public (int Quantas, bool Espera) Andamento() =>

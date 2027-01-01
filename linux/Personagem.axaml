@@ -36,8 +36,54 @@
         <!-- Nas medidas do desenho dela (1024x976), para ficar ao lado da cabeça em qualquer tamanho. -->
         <Viewbox>
             <Canvas Width="1024" Height="976">
+                <Button x:Name="Sino" Canvas.Left="54" Canvas.Top="30" Width="222" Height="218"
+                        IsVisible="False" Cursor="Hand" Focusable="False" Click="VerAprovacoes">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border Background="Transparent"><ContentPresenter Content="{TemplateBinding Content}"/></Border>
+                        </ControlTemplate>
+                    </Button.Template>
+                    <Canvas Width="222" Height="218">
+                        <Canvas x:Name="Pendulo" RenderTransformOrigin="108,30">
+                            <Ellipse Width="38" Height="40" Canvas.Left="89" Canvas.Top="14" Fill="#FFAE27" Stroke="#52301B" StrokeThickness="8"/>
+                            <Ellipse Width="146" Height="37" Canvas.Left="35" Canvas.Top="138" Fill="#8D390F" Stroke="#52301B" StrokeThickness="6"/>
+                            <Ellipse Width="46" Height="46" Canvas.Left="85" Canvas.Top="142" x:Name="Badalo" RenderTransformOrigin="23,-48" Stroke="#633011" StrokeThickness="6">
+                                <Ellipse.Fill>
+                                    <RadialGradientBrush GradientOrigin="30%,30%">
+                                        <GradientStop Color="#FFF4A4" Offset="0"/>
+                                        <GradientStop Color="#E97516" Offset="1"/>
+                                    </RadialGradientBrush>
+                                </Ellipse.Fill>
+                            </Ellipse>
+                            <Path Data="M 34,143 C 69,109 33,42 108,35 C 183,42 147,109 182,143 Q 193,156 178,162 Q 108,150 38,162 Q 23,156 34,143 Z"
+                                  Stroke="#52301B" StrokeThickness="7">
+                                <Path.Fill>
+                                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,20%">
+                                        <GradientStop Color="#F18014" Offset="0"/>
+                                        <GradientStop Color="#FFF599" Offset="0.32"/>
+                                        <GradientStop Color="#FFC127" Offset="0.6"/>
+                                        <GradientStop Color="#E6700E" Offset="0.84"/>
+                                        <GradientStop Color="#FFCB44" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Path.Fill>
+                            </Path>
+                            <Path Data="M 43,140 Q 108,127 173,140" Stroke="#BB590E" StrokeThickness="6"/>
+                            <Path Data="M 78,90 Q 78,67 96,60" Stroke="#FFFBD3" StrokeThickness="10" StrokeLineCap="Round"/>
+                        </Canvas>
+                        <Border Canvas.Left="141" Canvas.Top="2" MinWidth="70" Height="70" Padding="10,0" Background="#CF3436"
+                                CornerRadius="35" BorderBrush="#FFF5E5" BorderThickness="5">
+                            <TextBlock x:Name="Pendencias" Foreground="White" FontSize="42" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-4,0,0"/>
+                        </Border>
+                        <!-- Quem está pedindo: com dois agentes abertos, só o sino não diz. -->
+                        <Grid Width="260" Canvas.Left="-22" Canvas.Top="172">
+                            <Border Background="#FFFDF8" BorderBrush="#123A40" BorderThickness="5" CornerRadius="26" Padding="16,0,16,4" HorizontalAlignment="Center">
+                                <TextBlock x:Name="QuemPede" FontSize="36" FontWeight="SemiBold" Foreground="#123A40"/>
+                            </Border>
+                        </Grid>
+                    </Canvas>
+                </Button>
                 <Button x:Name="Pensamento" Canvas.Left="756" Canvas.Top="26" Width="224" Height="220" IsVisible="False"
-                        Cursor="Hand" Focusable="False" Click="AlternarPainel" ToolTip.Tip="Ver as conversas do Claude">
+                        Cursor="Hand" Focusable="False" Click="AlternarPainel" ToolTip.Tip="Ver as conversas">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
                             <Canvas Background="Transparent">
