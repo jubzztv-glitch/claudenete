@@ -72,7 +72,7 @@ Achei esse em $claude"
     echo "  - baixar o app, cerca de 410 MB, para ${XDG_DATA_HOME:-$HOME/.local/share}/Claudenete;"
     echo "  - criar um atalho no menu de programas e o comando claudenete no terminal."
     echo
-    echo "Ela passa a abrir junto com o sistema${claude:+ e com o Claude Code}. Dá para desligar no menu de 3 pontinhos dela."
+    echo "Ela passa a abrir junto com o sistema${claude:+ e com o Claude Code}. Dá para desligar na engrenagem dela, em Preferências."
     echo
     if [ "${CLAUDENETE_SIM:-}" != 1 ]; then
         # Pelo curl | bash a entrada é este arquivo, então a resposta vem direto do terminal.

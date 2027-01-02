@@ -2,11 +2,11 @@
 
 > **Novo na 1.5.0, no Windows e no Linux:** a [Central](#novidades-da-150), quatro personagens novos e a companhia dela também no Codex e no Copilot.
 
-**Um rosto para o Claude Code.** Ela fica no canto da sua tela, mostra o que o Claude está fazendo e chama você quando ele termina ou precisa de uma resposta.
+**Um rosto para o Claude Code, o Codex e o Copilot.** Ela fica no canto da sua tela, mostra o que o agente está fazendo e chama você quando ele termina ou precisa de uma resposta. Windows e Linux.
 
 ![A Claudenete trabalhando no notebook, mexendo no celular, tomando café e batendo na tela](capa.png)
 
-*An animated desktop companion for Claude Code on Windows and Linux. The app and this page are in Brazilian Portuguese.*
+*An animated desktop companion for Claude Code, Codex and Copilot on Windows and Linux. The app and this page are in Brazilian Portuguese.*
 
 ## A ideia
 
@@ -16,18 +16,6 @@ A Claudenete resolve isso com uma pessoa em vez de uma notificação. Uma olhada
 
 ![Vídeo: três tarefas do Claude rodando, a Claudenete avisa que uma terminou, o balãozinho mostra como está cada conversa e um projeto é aberto no terminal por ela](demo.webp)
 
-## Novidades da 1.5.0
-
-Clique na engrenagem dela para abrir a **Central**:
-
-![Vídeo: os personagens da Central, as abas de bugs, anotações, lembretes e ritos já preenchidas, um pedido de permissão do Copilot e o aviso da Daily](central.webp)
-
-- **Personagens novos:** o Claudenei, a Kyra, a Lua e a Estrela. A Claudenete ganhou cortes de cabelo e cores.
-- **Bugs, anotações e lembretes:** separados por projeto, com histórico e cópias de segurança. Tudo fica no seu computador.
-- **Ritos:** na hora da Daily, ela chama você e já traz o que foi feito desde o último dia de trabalho. O Fechamento encerra o dia, e você pode criar os seus.
-- **Codex e Copilot:** ela reage ao trabalho deles e diz qual agente está chamando.
-- **Registro pelos agentes:** se você permitir, o Claude, o Codex e o Copilot anotam na Central. Ela pode pedir a sua aprovação antes de cada registro.
-
 ## Para que serve
 
 - **Ver o que o Claude está fazendo:** ela recebe o pedido, digita no notebook enquanto ele trabalha, estranha quando ele espera você, comemora quando termina e fica triste quando dá erro.
@@ -35,7 +23,7 @@ Clique na engrenagem dela para abrir a **Central**:
 - **Acompanhar várias conversas:** o balãozinho ao lado da cabeça mostra quantas estão em andamento, e vira um **?** quando alguma espera você. Clique nele para ver o que cada uma está fazendo e ir direto para a janela dela.
 - **Jogar em paz:** com um jogo em tela cheia, ela se silencia sozinha e só avisa quando o Claude termina ou para por causa de um erro. Dá para silenciar na mão também.
 - **Abrir seus projetos:** ela lista as pastas em que você já usou o Claude Code. Clique numa e escolha onde abrir: VS Code, IntelliJ, terminal ou app do Claude. Só aparecem os que você tem. Para começar numa pasta nova, use **Outra pasta...**.
-- **Escolher o jeito dela:** padrão, fofinha ou putassa (boca suja, para adultos). As duas últimas também mudam como o Claude fala no chat.
+- **Escolher o jeito dela:** padrão (sem palavrão), fofinha ou putassa (boca suja, para adultos). As duas últimas também mudam como o Claude fala no chat.
 - **Trocar de companhia:** além dela, há o Claudenei e três bichos: a Kyra e a Lua, cachorras, e a Estrela, gata. Cada bicho tem as próprias cores, cenas e som, e só é baixado quando você o escolhe.
 - **Anotar o trabalho:** a Central guarda bugs, anotações e lembretes de cada projeto e prepara a sua Daily com o que foi feito desde o último dia de trabalho. Se você deixar, o próprio agente registra o que concluiu.
 - **Acompanhar o Codex e o Copilot:** ela reage a eles como ao Claude e diz qual dos três está chamando. Conecte em **Engrenagem → Agentes → Conexões** e comece uma conversa nova. No Codex, aprove também os hooks, em **Configurações → Hooks** ou com `/hooks`.
@@ -47,6 +35,8 @@ Clique na engrenagem dela para abrir a **Central**:
 
 - [No Windows](#no-windows)
 - [No Linux](#no-linux)
+
+O que ela lê, guarda e gasta do seu limite está em [Privacidade](#privacidade).
 
 ### No Windows
 
@@ -60,7 +50,7 @@ Você precisa do **Windows 10 ou 11 de 64 bits** e de pelo menos um destes já f
    ```
 
 3. Ele diz o que vai fazer e pergunta se pode. Digite `S` e aperte Enter.
-4. Quando ela aparecer na tela, comece uma conversa nova no Claude Code. Para o Copilot e o Codex, conecte antes em **Engrenagem → Agentes → Conexões**.
+4. Quando ela aparecer na tela, comece uma conversa nova no Claude Code. Para o Copilot e o Codex, conecte antes em **Engrenagem → Agentes → Conexões**; no Codex, aprove também os hooks, em **Configurações → Hooks** ou com `/hooks`.
 
 [O instalador](instalar.ps1) coloca o plugin no Claude Code, se você o tiver, e baixa o app (cerca de 440 MB) para a sua pasta de usuário, sem pedir administrador. Depois, abra pelo atalho no menu Iniciar ou na área de trabalho, ou digite `/claudenete:abrir` no Claude Code.
 
@@ -88,6 +78,8 @@ Depois, numa conversa nova, digite `/claudenete:abrir`. O Claude pergunta se pod
 
 Você precisa de um **Linux de 64 bits (x86_64)** com área de trabalho e de pelo menos um destes já funcionando: o **Claude Code**, na versão 2.1.260 ou mais nova, o **Copilot** ou o **Codex** (no terminal ou no VS Code). Testada no Ubuntu 20.04, 22.04, 24.04 e 26.04 e no Debian 12.
 
+No Wayland, padrão nos Ubuntu mais novos, algumas coisas funcionam diferente: veja [o que muda em relação ao Windows](#o-que-muda-no-linux).
+
 1. Abra o terminal, cole esta linha e aperte Enter:
 
    ```bash
@@ -95,13 +87,15 @@ Você precisa de um **Linux de 64 bits (x86_64)** com área de trabalho e de pel
    ```
 
 2. Ele diz o que vai fazer e pergunta se pode. Digite `S` e aperte Enter.
-3. Quando ela aparecer na tela, comece uma conversa nova no Claude Code. Para o Copilot e o Codex, conecte antes em **Engrenagem → Agentes → Conexões**.
+3. Quando ela aparecer na tela, comece uma conversa nova no Claude Code. Para o Copilot e o Codex, conecte antes em **Engrenagem → Agentes → Conexões**; no Codex, aprove também os hooks, em **Configurações → Hooks** ou com `/hooks`.
 
 [O instalador](instalar.sh) coloca o plugin no Claude Code, se você o tiver, e baixa o app (cerca de 410 MB) para `~/.local/share/Claudenete`, sem pedir `sudo`. Ela também passa a abrir com o sistema e com o Claude Code, e dá para desligar em **Engrenagem → Preferências**.
 
 **Para abrir de novo**, se você saiu dela ou a fechou: procure `Claudenete` no menu de programas, digite `claudenete` no terminal ou `/claudenete-linux:abrir` no Claude Code. Se ela só estiver escondida, reaparece.
 
-O que muda em relação ao Windows:
+#### O que muda no Linux
+
+Em relação ao Windows:
 
 - Ela ainda não percebe a chamada de voz, então a boca não acompanha a fala do Claude.
 - No Wayland, padrão nos Ubuntu mais novos, ela pode aparecer em outro lugar da tela, se comportar diferente ao arrastar e não conseguir ir até a janela de alguns programas nem perceber um jogo.
@@ -117,6 +111,18 @@ O que muda em relação ao Windows:
 ### Como atualizar
 
 Rode a mesma linha da instalação. Se ela estiver aberta e houver versão nova, o instalador pede para você fechá-la. Suas preferências continuam.
+
+## Novidades da 1.5.0
+
+Clique na engrenagem dela para abrir a **Central**:
+
+![Vídeo: os personagens da Central, as abas de bugs, anotações, lembretes e ritos já preenchidas, um pedido de permissão do Copilot e o aviso da Daily](central.webp)
+
+- **Personagens novos:** o Claudenei, a Kyra, a Lua e a Estrela. A Claudenete ganhou cortes de cabelo e cores.
+- **Bugs, anotações e lembretes:** separados por projeto, com histórico e cópias de segurança. Tudo fica no seu computador.
+- **Ritos:** na hora da Daily, ela chama você e já traz o que foi feito desde o último dia de trabalho. O Fechamento encerra o dia, e você pode criar os seus.
+- **Codex e Copilot:** ela reage ao trabalho deles e diz qual agente está chamando.
+- **Registro pelos agentes:** se você permitir, o Claude, o Codex e o Copilot anotam na Central. Ela pode pedir a sua aprovação antes de cada registro.
 
 ## Como usar
 
@@ -150,6 +156,8 @@ Fechar a janela só a esconde na bandeja. No Linux, a bandeja é a barra do sist
 - As personalidades fofinha e putassa acrescentam uma instrução curta a cada mensagem, o que gasta um pouco do seu limite. A padrão não gasta nada.
 
 ## Como remover
+
+> **Quer guardar bugs, anotações e lembretes?** Antes de apagar, copie a pasta `%APPDATA%\Claudenete` (no Linux, `~/.config/Claudenete`) para outro lugar. As cópias de segurança ficam dentro dela. Para uma versão em um arquivo só, use **Dados → Exportar JSON**, na aba de bugs ou de anotações da Central.
 
 No Windows:
 

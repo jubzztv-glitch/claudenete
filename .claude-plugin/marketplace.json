@@ -1,6 +1,6 @@
 {
   "name": "claudenete",
-  "description": "A Claudenete, um rosto para o Claude Code no Windows e no Linux.",
+  "description": "A Claudenete, um rosto para o Claude Code, o Codex e o Copilot no Windows e no Linux.",
   "owner": {
     "name": "Jubs"
   },
@@ -8,12 +8,12 @@
     {
       "name": "claudenete",
       "source": "./plugin/claudenete",
-      "description": "Dá um rosto ao Claude Code: ela mostra o que o Claude está fazendo e avisa quando ele termina. Só para Windows."
+      "description": "Dá um rosto ao Claude Code, ao Codex e ao Copilot: ela mostra o que o agente está fazendo e avisa quando ele termina. Só para Windows."
     },
     {
       "name": "claudenete-linux",
       "source": "./plugin/claudenete-linux",
-      "description": "A Claudenete para Linux: ela mostra o que o Claude está fazendo e avisa quando ele termina."
+      "description": "A Claudenete para Linux: ela mostra o que o Claude Code, o Codex ou o Copilot está fazendo e avisa quando ele termina."
     }
   ]
 }

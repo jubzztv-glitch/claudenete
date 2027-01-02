@@ -1,6 +1,6 @@
 {
   "name": "claudenete",
-  "description": "A Claudenete, um rosto para o Claude Code no Windows e no Linux.",
+  "description": "A Claudenete, um rosto para o Claude Code, o Codex e o Copilot no Windows e no Linux.",
   "owner": {
     "name": "Jubs"
   },
@@ -12,7 +12,7 @@
         "sha256": "4c40755ebd83dde4d07881012487499ab3e6c62c11e6f954373ea3f0f83941c2",
         "url": "https://github.com/jubzztv-glitch/claudenete/releases/download/v1.5.0/plugin-4c40755ebd83.zip"
       },
-      "description": "Dá um rosto ao Claude Code: ela mostra o que o Claude está fazendo e avisa quando ele termina. Só para Windows."
+      "description": "Dá um rosto ao Claude Code, ao Codex e ao Copilot: ela mostra o que o agente está fazendo e avisa quando ele termina. Só para Windows."
     },
     {
       "name": "claudenete-linux",
@@ -21,7 +21,7 @@
         "sha256": "ddf36925c5554610b071f106c701c85ba371a26866bdc36b98383d0d22c7d9a6",
         "url": "https://github.com/jubzztv-glitch/claudenete/releases/download/linux-v1.5.0/plugin-linux-ddf36925c555.zip"
       },
-      "description": "A Claudenete para Linux: ela mostra o que o Claude está fazendo e avisa quando ele termina."
+      "description": "A Claudenete para Linux: ela mostra o que o Claude Code, o Codex ou o Copilot está fazendo e avisa quando ele termina."
     }
   ]
 }
